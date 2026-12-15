@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: stands in for a UPI app on emulators. Never in the release APK. -->
+        <activity android:name=".FakeUpiActivity" android:exported="true" android:label="Test UPI app (not real)" android:theme="@style/Theme.Gaddi">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="upi" android:host="pay" /></intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,274 @@
+package com.axiom.gaddi.data
+
+import androidx.room.withTransaction
+import com.axiom.gaddi.rules.*
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
+fun newId(): String = UUID.randomUUID().toString()
+fun today(): LocalDate = LocalDate.now()
+fun Long.toDay(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
+private fun known(id: String, name: String, aliases: String) = KnownName(id, name, aliases.split(",").map(String::trim).filter(String::isNotEmpty))
+
+data class DealForm(
+    val actionId: String, val kind: DealKind, val partyId: String, val itemId: String, val qtyMilli: Long, val unit: MandiUnit,
+    val ratePaise: Long, val rateUnit: MandiUnit, val bagGrams: Long?, val inboxId: String? = null,
+    /** The warnings the owner saw and accepted. Saving fails if the real warnings are different. */
+    val acceptedWarnings: List<String> = emptyList(), val fields: List<ReadField> = emptyList(),
+)
+
+sealed interface SaveDeal {
+    data class Saved(val id: String) : SaveDeal
+    data class NeedsOwner(val warnings: List<Finding>) : SaveDeal
+}
+
+data class BillView(val bill: Bill, val supplier: Party?, val deal: Deal?, val saved: BankAccount?, val claim: AccountClaim?, val verdict: Verdict)
+
+/** The only place that writes. Each owner action is one transaction: the record, its ledger row and its audit line land together or not at all. */
+@Singleton
+class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
+    private fun now() = System.currentTimeMillis()
+    private suspend fun log(text: String, ref: String? = null) = dao.add(AuditEntry(at = now(), text = text, refId = ref))
+
+    suspend fun setUp(name: String, owner: String, role: String) = db.withTransaction {
+        require(name.isNotBlank() && owner.isNotBlank())
+        dao.save(Business(name = name.trim(), owner = owner.trim(), role = role)); log("Business set up: ${name.trim()}")
+    }
+    suspend fun setOverdueDays(days: Int) = db.withTransaction {
+        require(days in 1..365); dao.save(dao.businessNow()!!.copy(maxOverdueDays = days)); log("Overdue limit set to $days days")
+    }
+
+    suspend fun knownParties() = dao.partiesNow().map { known(it.id, it.name, it.aliases) }
+    suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { known(it.id, it.name, it.aliases) }
+    suspend fun knownItems() = dao.itemsNow().map { known(it.id, it.name, it.aliases) }
+
+    suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String): String = db.withTransaction {
+        require(name.isNotBlank()) { "Enter a name" }
+        val others = dao.partiesNow().filter { it.id != id }
+        require(others.none { it.name.equals(name.trim(), ignoreCase = true) && it.type == type }) { "${name.trim()} is already saved" }
+        val old = id?.let { dao.partyNow(it) }
+        val number = phone?.trim()?.takeIf { it.isNotEmpty() }
+        require(number == null || number.count(Char::isDigit) in 10..13) { "Enter a 10-digit phone number" }
+        val p = Party(old?.id ?: newId(), name.trim(), type, number, if (number == old?.phone) old?.phoneSavedAt else number?.let { now() }, aliases.trim(), limitPaise, old?.createdAt ?: now())
+        dao.save(p)
+        log(when {
+            old == null -> "${type.label} added: ${p.name}"
+            old.phone != p.phone -> "Phone number changed for ${p.name}"
+            old.creditLimitPaise != p.creditLimitPaise -> "Credit limit for ${p.name}: ${old.creditLimitPaise?.let(Money::format) ?: "none"} → ${p.creditLimitPaise?.let(Money::format) ?: "none"}"
+            else -> "${p.name} updated"
+        }, p.id)
+        p.id
+    }
+    suspend fun saveItem(id: String?, name: String, aliases: String, bagGrams: Long?): String = db.withTransaction {
+        require(name.isNotBlank()) { "Enter a name" }
+        require(dao.itemsNow().none { it.id != id && it.name.equals(name.trim(), true) }) { "${name.trim()} is already saved" }
+        Item(id ?: newId(), name.trim(), aliases.trim(), bagGrams).also { dao.save(it); log("Item saved: ${it.name}${bagGrams?.let { g -> ", ${Quantity.format(g)} kg per bag" }.orEmpty()}", it.id) }.id
+    }
+
+    // ---- Inbox ----
+    suspend fun receive(text: String, source: String, photo: String? = null, as_: InboxKind? = null): String = db.withTransaction {
+        val kind = as_ ?: classify(text)
+        InboxItem(newId(), kind, text.trim(), source, photo, now()).also { dao.add(it); log("${kind.label} received ($source)", it.id) }.id
+    }
+    suspend fun classify(text: String): InboxKind {
+        val items = knownItems()
+        val bill = MandiReader.readBill(text, emptyList())
+        val saysNew = Regex("new|naya|nava|change|badal|badla|updated?|नया|नवीन|बदल|નવું|બદલ", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        val deal = MandiReader.readDeal(text, emptyList(), items)
+        return when {
+            bill.accountNo.value != null && saysNew && bill.billNo.value == null -> InboxKind.ACCOUNT_CHANGE
+            bill.billNo.value != null && bill.amountPaise.value != null -> InboxKind.BILL
+            deal.qtyMilli.value != null && text.trim().lines().size <= 3 -> InboxKind.ORDER
+            MandiReader.readPriceList(text, items).any { it.item.value != null } -> InboxKind.PRICE_LIST
+            else -> InboxKind.OTHER
+        }
+    }
+    suspend fun setKind(id: String, kind: InboxKind) = dao.setKind(id, kind)
+    suspend fun inboxDone(id: String) = dao.inboxDone(id, null)
+
+    // ---- Deals and credit ----
+    suspend fun credit(partyId: String, newPaise: Long): List<Finding> {
+        val rows = dao.ledgerNow(partyId)
+        val due = rows.sumOf { it.amountPaise }.coerceAtLeast(0)
+        return CreditRule.check(due, newPaise, dao.partyNow(partyId)?.creditLimitPaise, oldestDueDays(rows), dao.businessNow()?.maxOverdueDays)
+    }
+
+    suspend fun saveDeal(f: DealForm): SaveDeal = db.withTransaction {
+        dao.dealByAction(f.actionId)?.let { return@withTransaction SaveDeal.Saved(it.id) }
+        require(f.qtyMilli > 0 && f.ratePaise > 0) { "Quantity and rate must be more than zero" }
+        val total = Trade.lineTotal(f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams).amountPaise
+        require(total != null && total > 0) { "Set the bag weight first" }
+        val party = requireNotNull(dao.partyNow(f.partyId)) { "Choose a party" }
+        val warnings = if (f.kind == DealKind.SALE) credit(f.partyId, total) else emptyList()
+        if (warnings.map { it.reason } != f.acceptedWarnings) return@withTransaction SaveDeal.NeedsOwner(warnings)
+        val prefix = if (f.kind == DealKind.SALE) "DS" else "PU"
+        val d = Deal(newId(), "$prefix-%04d".format(dao.dealCount(f.kind) + 1), f.kind, f.partyId, f.itemId, f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams, total,
+            warnings.joinToString(" ") { it.reason }.ifEmpty { null }, f.inboxId, now(), f.actionId)
+        dao.add(d)
+        dao.add(LedgerEntry(newId(), d.partyId, if (f.kind == DealKind.SALE) total else -total, if (f.kind == DealKind.SALE) "Sale ${d.slipNo}" else "Purchase ${d.slipNo}", d.id, d.createdAt, "deal:${d.id}"))
+        if (f.fields.isNotEmpty()) dao.addFields(f.fields.map { it.copy(recordId = d.id) })
+        f.inboxId?.let { dao.inboxDone(it, d.id) }
+        log("${if (f.kind == DealKind.SALE) "Sale" else "Purchase"} ${d.slipNo} confirmed: ${party.name}, ${Money.format(total)}", d.id)
+        if (warnings.isNotEmpty()) log("Owner went ahead after WARN on ${d.slipNo}. ${d.creditNote}", d.id)
+        SaveDeal.Saved(d.id)
+    }
+
+    /** Money the owner has received from, or paid to, a party outside a supplier bill. */
+    suspend fun recordMoney(actionId: String, partyId: String, amountPaise: Long, received: Boolean, note: String) = db.withTransaction {
+        require(amountPaise > 0) { "Enter an amount" }
+        if (dao.ledgerHas(actionId) > 0) return@withTransaction
+        val name = dao.partyNow(partyId)!!.name
+        dao.add(LedgerEntry(newId(), partyId, if (received) -amountPaise else amountPaise, (if (received) "Money received" else "Money paid") + note.trim().let { if (it.isEmpty()) "" else ": $it" }, null, now(), actionId))
+        log("${Money.format(amountPaise)} ${if (received) "received from" else "paid to"} $name", partyId)
+    }
+
+    // ---- Buying ----
+    suspend fun saveQuotes(supplierId: String, rows: List<Triple<String, Long, MandiUnit>>, source: String, inboxId: String?) = db.withTransaction {
+        val day = today().toEpochDay()
+        rows.forEach { (item, rate, unit) -> dao.clearQuote(supplierId, item, day); dao.add(Quote(newId(), supplierId, item, rate, unit, day, source)) }
+        inboxId?.let { dao.inboxDone(it, supplierId) }
+        log("${rows.size} rates saved from ${dao.partyNow(supplierId)!!.name}", supplierId)
+    }
+    suspend fun rank(quotes: List<Quote>): List<RankedQuote> {
+        val bag = quotes.firstOrNull()?.let { dao.itemNow(it.itemId) }?.bagGrams
+        val since = now() - 90L * 86_400_000
+        return SupplierRule.rank(quotes.map { q ->
+            SupplierQuote(q.supplierId, dao.partyNow(q.supplierId)!!.name, Trade.perQuintal(q.ratePaise, q.unit, bag), dao.qualityNow(q.supplierId).map { it.rating }, dao.purchasesSince(q.supplierId, since))
+        })
+    }
+    suspend fun rate(dealId: String, quality: Quality) = db.withTransaction {
+        val d = dao.dealNow(dealId)!!
+        dao.save(QualityRating(dao.ratingOf(dealId)?.id ?: newId(), d.partyId, dealId, quality, now()))
+        log("Delivery ${d.slipNo} rated ${quality.name.lowercase()}", dealId)
+    }
+
+    // ---- Bills ----
+    suspend fun saveBill(b: Bill, fields: List<ReadField> = emptyList()): String = db.withTransaction {
+        dao.billByAction(b.actionId)?.let { return@withTransaction it.id }
+        require(b.billNo.isNotBlank() && b.amountPaise > 0) { "Bill number and amount are needed" }
+        dao.add(b); if (fields.isNotEmpty()) dao.addFields(fields.map { it.copy(recordId = b.id) })
+        val arrived = b.inboxId?.let { dao.inboxNow(it)?.createdAt } ?: b.createdAt
+        b.inboxId?.let { dao.inboxDone(it, b.id) }
+        val saved = b.supplierId?.let { dao.accountNow(it) }
+        if (saved != null && !b.accountNo.isNullOrBlank() && BillRule.normaliseAccount(b.accountNo) != BillRule.normaliseAccount(saved.accountNo)) {
+            claim(b.supplierId, b.accountNo, b.ifsc, "Bill ${b.billNo}", since = arrived)
+        }
+        val v = view(b)
+        log("Bill ${b.billNo} from ${v.supplier?.name ?: "unconfirmed supplier"} for ${Money.format(b.amountPaise)}: ${v.verdict.decision}. ${v.verdict.findings.joinToString(" ") { it.reason }}", b.id)
+        b.id
+    }
+    suspend fun linkDeal(billId: String, dealId: String) = db.withTransaction {
+        val b = dao.billNow(billId)!!; val d = dao.dealNow(dealId)!!
+        check(b.status == BillStatus.OPEN && d.partyId == b.supplierId && d.kind == DealKind.PURCHASE)
+        dao.update(b.copy(dealId = dealId)); log("Bill ${b.billNo} linked to ${d.slipNo}", billId)
+    }
+
+    private suspend fun view(b: Bill): BillView {
+        val deal = b.dealId?.let { dao.dealNow(it) }
+        val saved = b.supplierId?.let { dao.accountNow(it) }
+        val claim = b.supplierId?.let { dao.openClaims(it) }?.firstOrNull { c -> saved == null || BillRule.normaliseAccount(c.accountNo) != BillRule.normaliseAccount(saved.accountNo) }
+        val line = if (b.qtyMilli != null && b.unit != null && b.ratePaise != null && b.rateUnit != null) TradeLine(b.qtyMilli, b.unit, b.ratePaise, b.rateUnit, deal?.bagGrams) else null
+        return BillView(b, b.supplierId?.let { dao.partyNow(it) }, deal, saved, claim, BillRule.check(
+            BillFacts(b.id, b.supplierId, b.billNo, b.amountPaise, LocalDate.ofEpochDay(b.day), b.accountNo, line),
+            b.supplierId?.let { dao.earlierBills(it, b.id) }.orEmpty().map { EarlierBill(it.id, it.supplierId!!, it.billNo, it.amountPaise, LocalDate.ofEpochDay(it.day)) },
+            deal?.let { SlipFacts(it.slipNo, it.amountPaise, line = TradeLine(it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.bagGrams)) },
+            AccountFacts(saved?.accountNo, claim?.accountNo),
+            dao.exceptions(b.id).map { OwnerException(it.rule, it.relatedId, it.reason) },
+        ))
+    }
+    fun billView(id: String) = combine(dao.bill(id), dao.billInputs()) { b, _ -> b }.map { b -> b?.let { view(dao.billNow(id)!!) } }
+    fun billViews() = combine(dao.bills(), dao.billInputs()) { rows, _ -> rows }.map { rows -> rows.map { view(it.bill) } }
+
+    suspend fun addException(billId: String, finding: Finding, reason: String) = db.withTransaction {
+        require(reason.trim().length >= 5) { "Write the reason" }
+        val b = dao.billNow(billId)!!
+        check(b.status == BillStatus.OPEN && finding.rule in BillRule.OVERRIDABLE && finding in view(b).verdict.findings)
+        dao.add(BillException(newId(), billId, finding.rule, finding.relatedId!!, finding.reason, reason.trim(), now()))
+        log("Owner marked bill ${b.billNo} as a genuine new bill. Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
+    }
+    suspend fun rejectBill(billId: String) = db.withTransaction {
+        val b = dao.billNow(billId)!!; check(b.status == BillStatus.OPEN)
+        dao.update(b.copy(status = BillStatus.REJECTED)); log("Bill ${b.billNo} rejected. Nothing was paid.", billId)
+    }
+
+    /** Called only after the phone has confirmed it is the owner. Re-checks every rule at that moment. */
+    suspend fun approve(billId: String) = db.withTransaction {
+        val b = dao.billNow(billId)!!; val v = view(b)
+        check(b.status == BillStatus.OPEN && v.verdict.decision == Decision.PAY) { "This bill is not ready to pay" }
+        dao.update(b.copy(status = BillStatus.APPROVED)); pay(v, PayEvent.APPROVED)
+        log("Owner approved bill ${b.billNo}: ${Money.format(b.amountPaise)} to ${BillRule.mask(v.saved!!.accountNo)}", billId)
+    }
+    suspend fun handedOff(billId: String) = db.withTransaction {
+        val b = dao.billNow(billId)!!; check(b.status == BillStatus.APPROVED || b.status == BillStatus.HANDED_OFF)
+        // An account warning that arrived after approval must stop the hand-off too.
+        val v = view(b); check(v.verdict.decision == Decision.PAY) { "Something changed after approval. Check this bill again." }
+        dao.update(b.copy(status = BillStatus.HANDED_OFF)); pay(v, PayEvent.HANDED_OFF); log("Bill ${b.billNo} opened in the UPI app (test mode)", billId)
+    }
+    suspend fun markResult(billId: String, paid: Boolean) = db.withTransaction {
+        val b = dao.billNow(billId)!!; check(b.status == BillStatus.HANDED_OFF); val v = view(b)
+        dao.update(b.copy(status = if (paid) BillStatus.PAID else BillStatus.APPROVED)); pay(v, if (paid) PayEvent.PAID else PayEvent.NOT_PAID)
+        if (paid) dao.add(LedgerEntry(newId(), b.supplierId!!, b.amountPaise, "Paid bill ${b.billNo}", b.id, now(), "paid:${b.id}"))
+        log("Owner marked bill ${b.billNo} as ${if (paid) "paid" else "not paid"}", billId)
+    }
+    suspend fun reopen(billId: String) = db.withTransaction {
+        val b = dao.billNow(billId)!!; check(b.status == BillStatus.APPROVED)
+        dao.update(b.copy(status = BillStatus.OPEN)); log("Approval withdrawn for bill ${b.billNo}", billId)
+    }
+    private suspend fun pay(v: BillView, e: PayEvent) = dao.add(PaymentEvent(newId(), v.bill.id, e, v.bill.amountPaise, v.saved?.accountNo.orEmpty(), now()))
+
+    // ---- Bank accounts ----
+    /** First account for a supplier, typed by the owner. A supplier that already has one must go through [claim]. */
+    suspend fun addFirstAccount(partyId: String, accountNo: String, ifsc: String?) = db.withTransaction {
+        check(dao.accountNow(partyId) == null) { "An account is already saved. Verify the change first." }
+        saveAccount(partyId, accountNo, ifsc, "Entered by the owner")
+    }
+    private suspend fun saveAccount(partyId: String, accountNo: String, ifsc: String?, how: String) {
+        val n = BillRule.normaliseAccount(accountNo)
+        require(n.length in 9..18 && n.all(Char::isDigit)) { "Enter the full account number (9–18 digits)" }
+        dao.retireAccounts(partyId); dao.add(BankAccount(newId(), partyId, n, ifsc?.trim()?.uppercase()?.ifEmpty { null }, now(), true, how))
+        log("Account ${BillRule.mask(n)} saved for ${dao.partyNow(partyId)!!.name}. $how", partyId)
+    }
+    suspend fun claim(partyId: String, accountNo: String, ifsc: String?, source: String, inboxId: String? = null, since: Long? = null): String = db.withTransaction {
+        val n = BillRule.normaliseAccount(accountNo); require(n.length >= 4) { "Enter the account number" }
+        // Dated from when the request arrived, so a number saved after it can never be used to verify it.
+        val arrived = since ?: inboxId?.let { dao.inboxNow(it)?.createdAt } ?: now()
+        inboxId?.let { dao.inboxDone(it, partyId) }
+        dao.openClaims(partyId).firstOrNull { it.accountNo == n }?.let { return@withTransaction it.id }
+        val c = AccountClaim(newId(), partyId, n, ifsc, source, ClaimStatus.OPEN, arrived); dao.add(c)
+        log("${dao.partyNow(partyId)!!.name}: request to pay a different account ${BillRule.mask(n)} ($source). Payments on HOLD.", partyId)
+        c.id
+    }
+    suspend fun canVerify(c: AccountClaim): Boolean = dao.partyNow(c.partyId)?.let { it.phone != null && (it.phoneSavedAt ?: Long.MAX_VALUE) < c.createdAt } == true
+    suspend fun called(claimId: String) = db.withTransaction {
+        val c = dao.claimNow(claimId)!!; check(canVerify(c)); dao.update(c.copy(calledAt = now())); log("Owner opened a call to the saved number of ${dao.partyNow(c.partyId)!!.name} about ${BillRule.mask(c.accountNo)}", c.partyId)
+    }
+    /** Needs a call to the number saved before the request; the owner's fingerprint alone is not enough. */
+    suspend fun verifyClaim(claimId: String) = db.withTransaction {
+        val c = dao.claimNow(claimId)!!
+        check(c.status == ClaimStatus.OPEN && c.calledAt != null && canVerify(c)) { "Call the saved number first" }
+        saveAccount(c.partyId, c.accountNo, c.ifsc, "Confirmed by calling the saved number")
+        dao.update(c.copy(status = ClaimStatus.VERIFIED, resolvedAt = now()))
+    }
+    suspend fun rejectClaim(claimId: String) = db.withTransaction {
+        val c = dao.claimNow(claimId)!!; check(c.status == ClaimStatus.OPEN)
+        dao.update(c.copy(status = ClaimStatus.REJECTED, resolvedAt = now())); log("${dao.partyNow(c.partyId)!!.name} did not confirm ${BillRule.mask(c.accountNo)}. Saved account kept.", c.partyId)
+    }
+
+    companion object {
+        /** Payments settle the oldest sale first; what is left tells how old the due is. */
+        fun oldestDueDays(rows: List<LedgerEntry>, today: LocalDate = today()): Long? {
+            var paid = -rows.filter { it.amountPaise < 0 }.sumOf { it.amountPaise }
+            for (r in rows.filter { it.amountPaise > 0 }.sortedBy { it.at }) {
+                if (paid < r.amountPaise) return today.toEpochDay() - r.at.toDay().toEpochDay()
+                paid -= r.amountPaise
+            }
+            return null
+        }
+    }
+}
