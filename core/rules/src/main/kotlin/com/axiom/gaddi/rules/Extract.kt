@@ -22,6 +22,8 @@ data class PriceRow(val item: Read<String>, val rawItem: String, val ratePaise: 
 data class BillRead(
     val supplier: Read<String>, val billNo: Read<String>, val amountPaise: Read<Long>,
     val date: Read<LocalDate>, val accountNo: Read<String>, val ifsc: Read<String>,
+    /** The bill talks about a bank account that could not be read. The owner must look, because it may be a different one. */
+    val accountUnread: Boolean = false,
 )
 
 /**
@@ -131,7 +133,9 @@ object MandiReader {
             named?.let { Read(it.first, it.second) } ?: guess?.let { Read(it.first, it.second, Sure.CHECK) } ?: Read(null),
             date,
             accountRx.find(t)?.let { m -> Read(m.groupValues[1].filter { it.isLetterOrDigit() }.uppercase(), m.value.trim()) } ?: Read(null),
-            Regex("$L([A-Z]{4}0[A-Z0-9]{6})$E").find(t.uppercase())?.let { Read(it.value, it.value) } ?: Read(null),
+            // The fifth IFSC character is always zero; cameras often read it as the letter O.
+            Regex("$L([A-Z]{4})[0O]([A-Z0-9]{6})$E").find(t.uppercase())?.let { Read(it.groupValues[1] + "0" + it.groupValues[2], it.value) } ?: Read(null),
+            rx("a\\s*/\\s*c|account|acct|ifsc|bank|खाता|ખાતા").containsMatchIn(t) && accountRx.find(t) == null,
         )
     }
 

@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
     val business = repo.dao.business(); val parties = repo.dao.parties(); val inbox = repo.dao.inbox(); val bills = repo.billViews(); val claims = repo.dao.allOpenClaims(); val deals = repo.dao.recentDeals()
 }
 val InboxKind.icon get() = when (this) { InboxKind.ORDER -> R.drawable.ic_mic; InboxKind.PRICE_LIST -> R.drawable.ic_trending_down; InboxKind.BILL -> R.drawable.ic_receipt_long; InboxKind.ACCOUNT_CHANGE -> R.drawable.ic_warning; InboxKind.OTHER -> R.drawable.ic_inbox }
-private val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?.take(80) ?: "Photo"
+private val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?.take(80)?.replace(Regex("\\d{5,}(?=\\d{4})"), "••") ?: "Photo"
 
 @Composable fun Aaj(open: (String) -> Unit, capture: () -> Unit) {
     val vm: HomeVm = hiltViewModel()

@@ -34,7 +34,7 @@ private fun day(s: String): LocalDate? = runCatching { LocalDate.parse(s.trim().
 private fun plain(p: Long) = Money.format(p).removePrefix("₹").replace(",", "")
 
 data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amount: Slot = Slot(), val date: Slot = Slot(), val account: Slot = Slot(), val ifsc: String = "", val deal: String? = null,
-    val qty: String = "", val unit: MandiUnit? = null, val rate: String = "", val rateUnit: MandiUnit? = null) { val slots get() = listOf(supplier, no, amount, date, account) }
+    val qty: String = "", val unit: MandiUnit? = null, val rate: String = "", val rateUnit: MandiUnit? = null, val accountUnread: Boolean = false) { val slots get() = listOf(supplier, no, amount, date, account) }
 
 @HiltViewModel class BillEditVm @Inject constructor(val repo: Repo, saved: SavedStateHandle) : BaseVm() {
     private val inboxId = saved.get<String>("inbox"); private val action = newId()
@@ -44,7 +44,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     var deals by mutableStateOf<List<DealRow>>(emptyList()); private set
     init { viewModelScope.launch { inboxId?.let { repo.dao.inboxNow(it) }?.let { i ->
         original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers())
-        f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty()); match()
+        f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty(), accountUnread = r.accountUnread); match()
     } } }
     fun set(n: BillForm) { val again = n.supplier.value != f.supplier.value || n.amount.value != f.amount.value; f = n; if (again) viewModelScope.launch { match() } }
     /** Suggests the purchase whose total equals the bill, else the newest one. The owner can change it. */
@@ -52,7 +52,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         deals = if (f.supplier.value.isEmpty()) emptyList() else repo.dao.purchasesNow(f.supplier.value)
         f = f.copy(deal = (deals.firstOrNull { it.deal.amountPaise == Money.parse(f.amount.value) } ?: deals.firstOrNull())?.deal?.id)
     }
-    val ready get() = f.supplier.value.isNotEmpty() && f.no.value.isNotBlank() && (Money.parse(f.amount.value) ?: 0) > 0 && day(f.date.value) != null && f.slots.none { it.needsCheck } && lineOk
+    val ready get() = f.supplier.value.isNotEmpty() && f.no.value.isNotBlank() && (Money.parse(f.amount.value) ?: 0) > 0 && day(f.date.value) != null && f.slots.none { it.needsCheck } && lineOk && (!f.accountUnread || f.account.value.isNotBlank())
     private val lineOk get() = (f.qty.isBlank() && f.rate.isBlank()) || (Quantity.parse(f.qty) != null && f.unit != null && Money.parse(f.rate) != null && f.rateUnit != null)
     fun save(done: (String) -> Unit) = act {
         val line = f.qty.isNotBlank()
@@ -73,6 +73,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         Entry("Bill amount (₹)", f.amount.value, { vm.set(f.copy(amount = f.amount.edit(it))) }, number = true, error = f.amount.value.isNotEmpty() && Money.parse(f.amount.value) == null); Heard(f.amount) { vm.set(f.copy(amount = f.amount.copy(checked = true))) }
         Entry("Bill date", f.date.value, { vm.set(f.copy(date = f.date.edit(it))) }, hint = "Day/month/year, like 16/12/2026", error = f.date.value.isNotEmpty() && day(f.date.value) == null); Heard(f.date) {}
         Entry("Account number on the bill", f.account.value, { vm.set(f.copy(account = f.account.edit(it))) }, number = true, hint = "Leave empty if the bill does not show one"); Heard(f.account) {}
+        if (f.accountUnread && f.account.value.isBlank()) { Problem("This bill mentions a bank account, but I could not read it. Type it from the bill, because it may not be the one you saved."); TextButton({ vm.set(f.copy(accountUnread = false)) }) { Text("There is no account number on it") } }
         if (more) { Entry("Quantity on the bill", f.qty, { vm.set(f.copy(qty = it)) }, number = true); Chips(MandiUnit.entries, f.unit, { it.label }) { vm.set(f.copy(unit = it)) }; Entry("Rate on the bill (₹)", f.rate, { vm.set(f.copy(rate = it)) }, number = true); Soft("Rate per"); Chips(MandiUnit.entries, f.rateUnit, { it.label }) { vm.set(f.copy(rateUnit = it)) } }
         else TextButton({ more = true }) { Text("Also compare quantity and rate") }
         Heading("Which purchase is this for?")

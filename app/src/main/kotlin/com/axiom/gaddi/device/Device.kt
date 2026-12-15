@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.FragmentActivity
+import com.axiom.gaddi.BuildConfig
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.rules.Money
@@ -50,7 +51,13 @@ object Owner {
     private const val ALLOWED = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
     fun canAsk(c: Context) = BiometricManager.from(c).canAuthenticate(ALLOWED) == BiometricManager.BIOMETRIC_SUCCESS
     fun ask(a: FragmentActivity, title: String, subtitle: String, onFail: (String) -> Unit, onOk: () -> Unit) {
-        if (!canAsk(a)) return onFail("Set a screen lock on this phone first. Gaddi needs it to know it is you.")
+        if (!canAsk(a)) {
+            // Emulators without a screen lock only. The compiler removes this from release builds.
+            if (BuildConfig.DEBUG && Mode.isPractice(a)) android.app.AlertDialog.Builder(a).setTitle("TEST ONLY: $title").setMessage("This device has no screen lock, so this stands in for your fingerprint. Practice data only.")
+                .setPositiveButton("Act as owner") { _, _ -> onOk() }.setNegativeButton("Cancel") { _, _ -> onFail("Not approved.") }.show()
+            else onFail("Set a screen lock on this phone first. Gaddi needs it to know it is you.")
+            return
+        }
         BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = onOk()
             override fun onAuthenticationError(code: Int, msg: CharSequence) = onFail("Not approved. $msg")
@@ -166,7 +173,7 @@ object Slip {
     fun pdf(c: Context, d: DealRow, business: String, practice: Boolean): File {
         val doc = PdfDocument(); val page = doc.startPage(PdfDocument.PageInfo.Builder(420, 595, 1).create()); val g = page.canvas
         val face = ResourcesCompat.getFont(c, R.font.manrope)
-        fun p(size: Float, color: Long = 0xFF1A1D23, bold: Boolean = false, right: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color.toInt(); typeface = Typeface.create(face, if (bold) 700 else 500, false); textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT }
+        fun p(size: Float, color: Long = 0xFF1A1D23, bold: Boolean = false, right: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color.toInt(); typeface = face; fontVariationSettings = "'wght' ${if (bold) 750 else 500}"; textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT }
         fun fit(s: String, paint: Paint, w: Float): String { var t = s; while (t.length > 1 && paint.measureText(t) > w) t = t.dropLast(2) + "…"; return t }
         g.drawRect(0f, 0f, 420f, 84f, Paint().apply { color = 0xFF1B2A4A.toInt() })
         val white = p(20f, 0xFFFFFFFF, true)

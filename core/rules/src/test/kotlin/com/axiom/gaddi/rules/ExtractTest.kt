@@ -35,6 +35,11 @@ class ExtractTest {
         assertEquals("p", b.supplier.value); assertEquals("PT-101", b.billNo.value); assertEquals(16_800_00L, b.amountPaise.value)
         assertEquals(LocalDate.of(2026, 12, 14), b.date.value); assertEquals("501000009083", b.accountNo.value); assertEquals("HDFC0001234", b.ifsc.value)
     }
+    @Test fun unreadableAccountIsReportedNotIgnored() {
+        assertTrue(MandiReader.readBill("Bill No 7\nTotal 500\nA/C No: ~~~~", parties).accountUnread)
+        assertFalse(MandiReader.readBill("Bill No 7\nTotal 500", parties).accountUnread)
+        MandiReader.readBill("A/C 50100000009083 IFSC: HDFCO001234", parties).let { assertFalse(it.accountUnread); assertEquals("HDFC0001234", it.ifsc.value) }
+    }
     @Test fun totalOnNextLineAndUnreadableBill() {
         assertEquals(9_500_00L, MandiReader.readBill("Total\n9,500", parties).amountPaise.value)
         MandiReader.readBill("~~ smudge ~~", parties).let { assertNull(it.amountPaise.value); assertNull(it.billNo.value); assertNull(it.accountNo.value) }
