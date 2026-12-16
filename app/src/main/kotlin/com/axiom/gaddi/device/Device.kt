@@ -118,7 +118,7 @@ object Papers {
 
     /** Copies a shared or picked photo (or a PDF's first page) into Gaddi's private storage, upright and at a sensible size. */
     suspend fun import(c: Context, uri: Uri): File = withContext(Dispatchers.IO) {
-        val out = newPhoto(c); val raw = File.createTempFile("in", null, c.cacheDir)
+        val out = newPhoto(c); val raw = File.createTempFile("incoming", null, c.cacheDir)
         try {
             (c.contentResolver.openInputStream(uri) ?: error("The file could not be opened")).use { i -> raw.outputStream().use { o ->
                 val buf = ByteArray(64 * 1024); var total = 0L

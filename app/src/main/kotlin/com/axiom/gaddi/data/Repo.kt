@@ -28,7 +28,10 @@ sealed interface SaveDeal {
     data class NeedsOwner(val warnings: List<Finding>) : SaveDeal
 }
 
-data class BillView(val bill: Bill, val supplier: Party?, val deal: Deal?, val saved: BankAccount?, val claim: AccountClaim?, val verdict: Verdict)
+data class BillView(val bill: Bill, val supplier: Party?, val deal: Deal?, val saved: BankAccount?, val claim: AccountClaim?, val verdict: Verdict) {
+    /** True while the rules, not the owner's earlier approval, should be what people see. */
+    val showVerdict get() = bill.status == BillStatus.OPEN || (bill.status in listOf(BillStatus.APPROVED, BillStatus.HANDED_OFF) && verdict.decision != Decision.PAY)
+}
 
 /** The only place that writes. Each owner action is one transaction: the record, its ledger row and its audit line land together or not at all. */
 @Singleton
@@ -173,11 +176,12 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         val deal = b.dealId?.let { dao.dealNow(it) }
         val saved = b.supplierId?.let { dao.accountNow(it) }
         val claim = b.supplierId?.let { dao.openClaims(it) }?.firstOrNull { c -> saved == null || BillRule.normaliseAccount(c.accountNo) != BillRule.normaliseAccount(saved.accountNo) }
+        val earlier = b.supplierId?.let { dao.earlierBills(it, b.id) }.orEmpty()
         val line = if (b.qtyMilli != null && b.unit != null && b.ratePaise != null && b.rateUnit != null) TradeLine(b.qtyMilli, b.unit, b.ratePaise, b.rateUnit, deal?.bagGrams) else null
         return BillView(b, b.supplierId?.let { dao.partyNow(it) }, deal, saved, claim, BillRule.check(
             BillFacts(b.id, b.supplierId, b.billNo, b.amountPaise, LocalDate.ofEpochDay(b.day), b.accountNo, line),
-            b.supplierId?.let { dao.earlierBills(it, b.id) }.orEmpty().map { EarlierBill(it.id, it.supplierId!!, it.billNo, it.amountPaise, LocalDate.ofEpochDay(it.day)) },
-            deal?.let { SlipFacts(it.slipNo, it.amountPaise, line = TradeLine(it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.bagGrams)) },
+            earlier.map { EarlierBill(it.id, it.supplierId!!, it.billNo, it.amountPaise, LocalDate.ofEpochDay(it.day)) },
+            deal?.let { SlipFacts(it.slipNo, it.amountPaise, line = TradeLine(it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.bagGrams), billedBy = earlier.firstOrNull { e -> e.dealId == it.id }?.billNo) },
             AccountFacts(saved?.accountNo, claim?.accountNo),
             dao.exceptions(b.id).map { OwnerException(it.rule, it.relatedId, it.reason) },
         ))

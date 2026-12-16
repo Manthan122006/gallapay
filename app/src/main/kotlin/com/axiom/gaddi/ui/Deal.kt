@@ -120,7 +120,7 @@ data class OrderState(
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 if (voice.listening) Box(Modifier.size(76.dp).scale(if (still) 1f else pulse + voice.level * .15f).background(Ink.Gold.copy(alpha = .25f), CircleShape))
-                FilledIconButton({ if (voice.listening) voice.stop() else if (ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else ask.launch(Manifest.permission.RECORD_AUDIO) },
+                FilledIconButton({ if (voice.listening) voice.stop() else if (!voice.available || ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else ask.launch(Manifest.permission.RECORD_AUDIO) },
                     Modifier.size(64.dp), colors = IconButtonDefaults.filledIconButtonColors(Ink.Navy, Color.White)) { Ico(if (voice.listening) R.drawable.ic_stop else R.drawable.ic_mic, if (voice.listening) "Stop listening" else "Speak the deal", size = 30) }
             }
             Column(Modifier.weight(1f)) {

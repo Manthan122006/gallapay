@@ -42,6 +42,15 @@ class DeviceTest {
     @Test fun readsHindi() = runBlocking { val t = Papers.read(page("रमेश ट्रेडर्स", "मूंग मोगर तीन बोरी", "कुल राशि 27450")); assertTrue(t, t.contains("मूंग") && t.contains("कुल")) }
     @Test fun blankPhotoInventsNothing() = runBlocking { val r = MandiReader.readBill(Papers.read(page("")), supplier); assertNull(r.amountPaise.value); assertNull(r.billNo.value) }
 
+    @Test fun importsPhotosAndPdfsAndRefusesOtherFiles() = runBlocking {
+        val photo = page("Trader B", "Bill No: TB-101", "Total|27,450")
+        val pdf = File(c.cacheDir, "bill.pdf").also { f -> val d = android.graphics.pdf.PdfDocument(); val p = d.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(420, 595, 1).create())
+            p.canvas.drawText("Bill No: PDF-77", 40f, 80f, Paint().apply { textSize = 18f }); p.canvas.drawText("Total 5,400", 40f, 130f, Paint().apply { textSize = 18f }); d.finishPage(p); f.outputStream().use(d::writeTo); d.close() }
+        val a = Papers.import(c, android.net.Uri.fromFile(photo)); assertTrue(Papers.read(a).contains("TB-101")); a.delete()
+        val b = Papers.import(c, android.net.Uri.fromFile(pdf)); assertEquals(5_400_00L, MandiReader.readBill(Papers.read(b), supplier).amountPaise.value); b.delete()
+        val junk = File(c.cacheDir, "junk.jpg").apply { writeText("not a photo") }
+        assertTrue(runCatching { Papers.import(c, android.net.Uri.fromFile(junk)) }.exceptionOrNull() is IllegalArgumentException); Unit
+    }
     @Test fun slipPdfOpensAndItsQrScans() {
         val d = DealRow(Deal("1", "DS-0001", DealKind.SALE, "p", "i", 3000, MandiUnit.BORI, 92_00, MandiUnit.KG, 100_000, 27_600_00, null, null, System.currentTimeMillis(), "a"), "Shah Kirana", "Moong Mogar A")
         val f = Slip.pdf(c, d, "Rameshbhai Trading", true)

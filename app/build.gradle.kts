@@ -24,6 +24,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Signed with the local debug key so judges and testers can install it. Use a real key before any store release.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

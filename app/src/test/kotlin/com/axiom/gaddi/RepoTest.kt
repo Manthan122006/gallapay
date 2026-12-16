@@ -87,7 +87,10 @@ class RepoTest {
         val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); val first = repo.saveBill(bill(s, d)); val copy = repo.saveBill(bill(s, d, "b 1"))
         assertEquals(Decision.PAY, verdict(first).decision); val v = verdict(copy); assertEquals(Decision.BLOCK, v.decision)
         val f = v.findings.first(); fails { repo.addException(copy, f, " ") }
-        repo.addException(copy, f, "Second truck, same amount"); assertEquals(Decision.PAY, verdict(copy).decision)
+        repo.addException(copy, f, "Second truck, same amount")
+        // The second truck needs its own purchase: one deal is never paid twice.
+        assertEquals(Decision.HOLD, verdict(copy).decision)
+        repo.linkDeal(copy, deal(form(s, db.dao().itemsNow().single().id, DealKind.PURCHASE))); assertEquals(Decision.PAY, verdict(copy).decision)
         assertTrue(db.dao().audit().first().any { it.text.contains("Second truck") && it.text.contains("already recorded") })
     }
     @Test fun exceptionDoesNotClearAnAccountHold() = runBlocking {

@@ -52,6 +52,10 @@ class RulesTest {
         assertEquals(2, check(TradeLine(2000, MandiUnit.BORI, 138_00, MandiUnit.KG, 100_000)).findings.size)
         assertEquals(Decision.PAY, check(TradeLine(3000, MandiUnit.QUINTAL, 9_200_00, MandiUnit.QUINTAL)).decision)
     }
+    @Test fun oneDealCannotBePaidTwiceUnderAnotherBillNumber() {
+        val v = BillRule.check(bill, listOf(old("OTHER", 27_600_00, 30)), slip.copy(billedBy = "OTHER"), saved)
+        assertEquals(Decision.HOLD, v.decision); assertTrue(v.findings.single().reason.contains("already covered by bill OTHER"))
+    }
     @Test fun missingFieldsAndMissingSlipHold() {
         assertEquals(Decision.HOLD, BillRule.check(bill.copy(billNo = " "), emptyList(), slip, saved).decision)
         assertEquals(Decision.HOLD, BillRule.check(bill.copy(amountPaise = null), emptyList(), slip, saved).decision)

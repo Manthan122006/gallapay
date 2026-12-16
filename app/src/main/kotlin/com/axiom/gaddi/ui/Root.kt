@@ -45,7 +45,7 @@ abstract class BaseVm : ViewModel() {
         if (busy) return
         busy = true; problem = null
         viewModelScope.launch {
-            try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { problem = e.message?.takeIf { e is IllegalArgumentException || e is IllegalStateException } ?: "That did not save. Try again." } finally { busy = false }
+            try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { if (com.axiom.gaddi.BuildConfig.DEBUG) android.util.Log.w("Gaddi", e); problem = when (e) { is IllegalArgumentException, is IllegalStateException -> e.message; is java.io.IOException, is SecurityException -> "That file could not be opened. Try sharing it again."; else -> null } ?: "That did not work. Try again." } finally { busy = false }
         }
     }
 }

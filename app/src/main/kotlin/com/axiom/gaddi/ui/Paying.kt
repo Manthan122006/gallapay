@@ -88,7 +88,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
 @Composable fun Bills(open: (String) -> Unit, back: () -> Unit) {
     val vm: BillVm = hiltViewModel(); val all by vm.bills.collectAsStateWithLifecycle(null); val list = all ?: return Loading()
     Page("Bills", back) { if (list.isEmpty()) Empty(R.drawable.ic_receipt_long, "No bills yet", "Scan a supplier's bill and Gaddi checks it before you pay.", "Add a bill") { open("billedit") }
-        else { Second("Add a bill by hand", icon = R.drawable.ic_add) { open("billedit") }; Panel { list.forEach { v -> Line(v.supplier?.name ?: "Unknown supplier", "${v.bill.billNo} · ${Money.format(v.bill.amountPaise)} · ${LocalDate.ofEpochDay(v.bill.day).format(dayFormat)}", trailing = { if (v.bill.status == BillStatus.OPEN) StatusChip(v.verdict.decision.look) else Soft(v.bill.status.label) }, onClick = { open("bill/${v.bill.id}") }) } } } }
+        else { Second("Add a bill by hand", icon = R.drawable.ic_add) { open("billedit") }; Panel { list.forEach { v -> Line(v.supplier?.name ?: "Unknown supplier", "${v.bill.billNo} · ${Money.format(v.bill.amountPaise)} · ${LocalDate.ofEpochDay(v.bill.day).format(dayFormat)}", trailing = { if (v.showVerdict) StatusChip(v.verdict.decision.look) else Soft(v.bill.status.label) }, onClick = { open("bill/${v.bill.id}") }) } } } }
 }
 
 @Composable fun BillScreen(id: String, open: (String) -> Unit, back: () -> Unit) {
@@ -107,7 +107,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
                 Main("Open UPI app (test mode)", enabled = !vm.busy) { vm.act { vm.repo.handedOff(id); if (!Hops.upiTest(c, b, v.supplier!!.name)) { vm.repo.markResult(id, false); error("No UPI app was found on this phone. Nothing was paid.") } } }
                 Soft("Test mode uses a payee that does not exist, so no money can move."); Second("Withdraw approval", enabled = !vm.busy) { vm.act { vm.repo.reopen(id) } }
             }
-            stopped -> Main("Withdraw approval", color = Ink.Hold, enabled = !vm.busy && b.status == BillStatus.APPROVED) { vm.act { vm.repo.reopen(id) } }
+            stopped -> { v.claim?.let { k -> Main("Verify with supplier", color = Ink.Hold, icon = R.drawable.ic_call) { open("verify/${k.id}") } }; Second("Withdraw approval", enabled = !vm.busy) { vm.act { vm.repo.reopen(id) } } }
             decision == Decision.PAY -> Main("Approve ${Money.format(b.amountPaise)}", color = Ink.Pay, icon = R.drawable.ic_fingerprint, enabled = !vm.busy) { Owner.ask(a, "Approve ${Money.format(b.amountPaise)}", "${v.supplier!!.name} · ${BillRule.mask(v.saved!!.accountNo)}", { vm.problem = it }) { vm.act { vm.repo.approve(id) } } }
             else -> {
                 when (first!!.rule) {

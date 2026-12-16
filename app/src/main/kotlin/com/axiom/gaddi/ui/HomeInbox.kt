@@ -70,7 +70,7 @@ private val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?
         if (open2.isEmpty() && fresh.isEmpty() && over.isEmpty() && claims.isEmpty()) Panel { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Column { Text("Nothing waiting", style = MaterialTheme.typography.titleMedium); Soft("New messages, bills and dues will show here.") } } }
         else Panel {
             claims.forEach { c -> Line(people.firstOrNull { it.party.id == c.partyId }?.party?.name ?: "Supplier", "Wants payment to ${BillRule.mask(c.accountNo)}. Verify first.", trailing = { StatusChip(Decision.HOLD.look) }, onClick = { open("verify/${c.id}") }) }
-            open2.take(5).forEach { v -> Line(v.supplier?.name ?: "Unknown supplier", "Bill ${v.bill.billNo} · ${Money.format(v.bill.amountPaise)}", trailing = { if (v.bill.status == BillStatus.OPEN) StatusChip(v.verdict.decision.look) else Soft(v.bill.status.label) }, onClick = { open("bill/${v.bill.id}") }) }
+            open2.take(5).forEach { v -> Line(v.supplier?.name ?: "Unknown supplier", "Bill ${v.bill.billNo} · ${Money.format(v.bill.amountPaise)}", trailing = { if (v.showVerdict) StatusChip(v.verdict.decision.look) else Soft(v.bill.status.label) }, onClick = { open("bill/${v.bill.id}") }) }
             over.forEach { p -> Line(p.party.name, "Owes ${Money.format(p.balancePaise)}. Limit ${Money.format(p.party.creditLimitPaise!!)}.", trailing = { StatusChip(Decision.WARN.look) }, onClick = { open("party/${p.party.id}") }) }
             fresh.take(5).forEach { i -> Line(i.kind.label, i.line, icon = i.kind.icon, onClick = { open("item/${i.id}") }) }
         }

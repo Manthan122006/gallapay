@@ -51,7 +51,9 @@ data class TradeLine(val qtyMilli: Long, val unit: MandiUnit, val ratePaise: Lon
 
 data class EarlierBill(val id: String, val supplierId: String, val billNo: String, val amountPaise: Long, val date: LocalDate)
 
-data class SlipFacts(val slipNo: String, val amountPaise: Long, val returnsPaise: Long = 0, val line: TradeLine? = null)
+data class SlipFacts(val slipNo: String, val amountPaise: Long, val returnsPaise: Long = 0, val line: TradeLine? = null,
+    /** An earlier bill already claims this deal, so paying again would pay twice for the same goods. */
+    val billedBy: String? = null)
 
 /** Everything the account check needs. [openClaim] is an unresolved "our account changed" message. */
 data class AccountFacts(val savedAccount: String?, val openClaim: String? = null)
@@ -60,6 +62,7 @@ data class AccountFacts(val savedAccount: String?, val openClaim: String? = null
 data class OwnerException(val rule: Rule, val relatedId: String, val reason: String)
 
 object BillRule {
+    private val day = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)
     const val DUPLICATE_WINDOW_DAYS = 7L
     val OVERRIDABLE = setOf(Rule.DUPLICATE_BILL_NO, Rule.DUPLICATE_AMOUNT)
 
@@ -87,8 +90,8 @@ object BillRule {
             val no = bill.billNo?.let(::normaliseBillNo).orEmpty()
             val sameNo = others.filter { no.isNotEmpty() && normaliseBillNo(it.billNo) == no }
             val sameAmount = (others - sameNo.toSet()).filter { it.amountPaise == bill.amountPaise && abs(ChronoUnit.DAYS.between(it.date, bill.date)) <= DUPLICATE_WINDOW_DAYS }
-            sameNo.forEach { found += Finding(Rule.DUPLICATE_BILL_NO, Decision.BLOCK, "Bill ${it.billNo} from this supplier is already recorded (${Money.format(it.amountPaise)}, ${it.date}).", it.id) }
-            sameAmount.forEach { found += Finding(Rule.DUPLICATE_AMOUNT, Decision.BLOCK, "This supplier already has a bill for the same ${Money.format(it.amountPaise)} within 7 days: ${it.billNo}, ${it.date}.", it.id) }
+            sameNo.forEach { found += Finding(Rule.DUPLICATE_BILL_NO, Decision.BLOCK, "Bill ${it.billNo} from this supplier is already recorded (${Money.format(it.amountPaise)}, ${it.date.format(day)}).", it.id) }
+            sameAmount.forEach { found += Finding(Rule.DUPLICATE_AMOUNT, Decision.BLOCK, "This supplier already has a bill for the same ${Money.format(it.amountPaise)} within 7 days: ${it.billNo}, ${it.date.format(day)}.", it.id) }
             if (sameNo.isEmpty() && sameAmount.isEmpty()) passed += "Not recorded before for this supplier"
         }
 
@@ -106,6 +109,7 @@ object BillRule {
 
         // 3. Does it match the deal, less returns?
         if (slip == null) found += Finding(Rule.NO_DEAL_SLIP, Decision.HOLD, "No deal slip is linked, so the amount cannot be checked.")
+        else if (slip.billedBy != null) found += Finding(Rule.DEAL_MISMATCH, Decision.HOLD, "Deal ${slip.slipNo} is already covered by bill ${slip.billedBy}. Link the purchase this bill is really for.", slip.slipNo)
         else if (bill.amountPaise != null) {
             val expected = slip.amountPaise - slip.returnsPaise
             val gap = bill.amountPaise - expected
