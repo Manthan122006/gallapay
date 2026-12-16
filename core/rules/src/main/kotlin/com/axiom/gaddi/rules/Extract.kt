@@ -15,6 +15,10 @@ data class DealRead(
     val ratePaise: Read<Long>, val rateUnit: Read<MandiUnit>,
     /** A name heard that matches no saved party; offered as a new one, never created silently. */
     val unknownName: String? = null,
+    /** "kal jaisa", "same as last time": fill the rate from this buyer's history. */
+    val sameAsLast: String? = null,
+    /** Days from today, when the words mention a delivery day or a payment promise. */
+    val deliverIn: Read<Int> = Read(null), val payIn: Read<Int> = Read(null),
 )
 
 data class PriceRow(val item: Read<String>, val rawItem: String, val ratePaise: Long, val unit: Read<MandiUnit>, val source: String)
@@ -95,8 +99,14 @@ object MandiReader {
         val unitRead: Read<MandiUnit> = q?.let { Read<MandiUnit>(unitOf(it.groupValues[2]), it.value.trim(), sure) } ?: Read(null)
         // "92 rupaye, 3 bori" does not say per what, so it is left for the owner rather than guessed.
         return DealRead(party, match(t, items), q?.let { m -> Quantity.parse(m.groupValues[1])?.let { Read(it, m.value.trim(), sure) } } ?: Read(null),
-            unitRead, rate, rateUnit, heard.takeIf { party.value == null })
+            unitRead, rate, rateUnit, heard.takeIf { party.value == null },
+            sameRx.find(t)?.value?.trim()?.takeIf { rate.value == null },
+            deliverRx.find(sameRx.replace(payRx.replace(t, " "), " "))?.let { m -> Read<Int>(when (m.groupValues[1].lowercase()) { "aaj", "today", "आज", "આજે", "આજ" -> 0; "parso", "parson", "परसों", "परवा", "પરમ દિવસે" -> 2; else -> 1 }, m.value.trim(), Sure.CHECK) } ?: Read(null),
+            payRx.find(t)?.let { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() }?.toIntOrNull()?.takeIf { it in 1..365 }?.let { Read<Int>(it, m.value.trim()) } } ?: Read(null))
     }
+    private val sameRx = rx("$L(?:(?:kal|pichli baar|pehle|last time|pichhle)\\s+(?:jaisa|jaise|wala|vala|ka|ki|as)(?:\\s+(?:rate|bhav))?|same(?:\\s+(?:as last time|rate))?|wahi(?:\\s+(?:purana|rate|bhav|wala))*|कल जैसा|वही(?:\\s+पुराना)?|पहले जैसा|कालचाच|तोच|ગઈકાલ જેવો|એ જ)$E")
+    private val deliverRx = rx("$L(aaj|today|kal|tomorrow|parso|parson|आज|कल|परसों|उद्या|परवा|આજે|આજ|કાલે|પરમ દિવસે)$E")
+    private val payRx = rx("(?:payment|paisa|paise|paise|पैसा|पैसे|भुगतान|પૈસા)\\s*(?:in|after)?\\s*(\\d{1,3})\\s*(?:din|days?|दिन|दिवस|દિવસ)|(\\d{1,3})\\s*(?:din|days?|दिन|दिवस|દિવસ)\\s*(?:mein|me|baad|ke baad|में|बाद|मध्ये|માં|પછી)?\\s*(?:payment|paisa|paise|udhaar|udhar|credit|पैसा|पैसे|भुगतान|उधार|પૈસા|ઉધાર)")
 
     fun readPriceList(text: String, items: List<KnownName>): List<PriceRow> = text.lines().mapNotNull { raw ->
         val line = prepare(raw).trim()

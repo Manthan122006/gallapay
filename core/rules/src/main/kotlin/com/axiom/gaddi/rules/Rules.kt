@@ -7,7 +7,7 @@ import kotlin.math.abs
 /** Ordered by severity: the strictest finding wins. PAY means "ready for the owner", never "paid". */
 enum class Decision { PAY, WARN, HOLD, BLOCK }
 
-enum class Rule { CREDIT_LIMIT, OVERDUE, SUPPLIER_UNCONFIRMED, MISSING_FIELD, DUPLICATE_BILL_NO, DUPLICATE_AMOUNT, ACCOUNT_CHANGED, NO_SAVED_ACCOUNT, NO_DEAL_SLIP, DEAL_MISMATCH }
+enum class Rule { CREDIT_LIMIT, OVERDUE, SUPPLIER_UNCONFIRMED, MISSING_FIELD, DUPLICATE_BILL_NO, DUPLICATE_AMOUNT, ACCOUNT_CHANGED, NO_SAVED_ACCOUNT, NO_DEAL_SLIP, DEAL_MISMATCH, WEEKLY_BUDGET, LOW_CASH, LOW_MARGIN }
 
 /** One failed check, in plain words, with the record it was compared against. */
 data class Finding(val rule: Rule, val decision: Decision, val reason: String, val relatedId: String? = null)
@@ -65,6 +65,9 @@ object BillRule {
     private val day = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)
     const val DUPLICATE_WINDOW_DAYS = 7L
     val OVERRIDABLE = setOf(Rule.DUPLICATE_BILL_NO, Rule.DUPLICATE_AMOUNT)
+    /** Limits the owner set on their own spending. The plan sends these to the owner, so the owner may allow one with a reason. */
+    val OWN_LIMITS = setOf(Rule.WEEKLY_BUDGET, Rule.LOW_CASH)
+    val ALLOWABLE = OVERRIDABLE + OWN_LIMITS
 
     fun normaliseBillNo(s: String) = s.asciiDigits().uppercase().filter(Char::isLetterOrDigit)
     fun normaliseAccount(s: String) = s.asciiDigits().uppercase().filter(Char::isLetterOrDigit)
@@ -76,8 +79,9 @@ object BillRule {
         slip: SlipFacts?,
         account: AccountFacts,
         exceptions: List<OwnerException> = emptyList(),
+        ownLimits: List<Finding> = emptyList(),
     ): Verdict {
-        val found = mutableListOf<Finding>()
+        val found = ownLimits.filter { it.rule in OWN_LIMITS }.toMutableList()
         val passed = mutableListOf<String>()
         val supplier = bill.supplierId
         if (supplier == null) found += Finding(Rule.SUPPLIER_UNCONFIRMED, Decision.HOLD, "Confirm which saved supplier sent this bill.")
@@ -123,7 +127,7 @@ object BillRule {
             if (found.none { it.rule == Rule.DEAL_MISMATCH }) passed += "Matches deal ${slip.slipNo}$less"
         }
 
-        fun exceptionFor(f: Finding) = exceptions.firstOrNull { f.rule in OVERRIDABLE && it.rule == f.rule && it.relatedId == f.relatedId && it.reason.isNotBlank() }
+        fun exceptionFor(f: Finding) = exceptions.firstOrNull { f.rule in ALLOWABLE && it.rule == f.rule && it.relatedId == f.relatedId && it.reason.isNotBlank() }
         val (excused, open) = found.partition { exceptionFor(it) != null }
         excused.forEach { passed += "Owner exception: ${exceptionFor(it)!!.reason}" }
         return Verdict(open.maxOfOrNull { it.decision } ?: Decision.PAY, open.sortedByDescending { it.decision }, passed)

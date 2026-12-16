@@ -90,15 +90,51 @@ interface GaddiDao {
     @Query("SELECT * FROM AuditEntry WHERE refId = :ref ORDER BY seq") fun auditOf(ref: String): Flow<List<AuditEntry>>
     @Insert suspend fun add(a: AuditEntry)
 
+    @Query("$DEAL ORDER BY d.createdAt DESC") fun deals(): Flow<List<DealRow>>
+    @Query("SELECT * FROM DealEvent ORDER BY at") fun events(): Flow<List<DealEvent>>
+    @Query("SELECT * FROM DealEvent WHERE dealId = :id ORDER BY at") fun eventsOf(id: String): Flow<List<DealEvent>>
+    @Query("SELECT * FROM DealEvent WHERE dealId = :id") suspend fun eventsNow(id: String): List<DealEvent>
+    @Insert suspend fun add(e: DealEvent)
+    @Query("SELECT * FROM GoodsReturn") fun returns(): Flow<List<GoodsReturn>>
+    @Query("SELECT * FROM GoodsReturn WHERE dealId = :id ORDER BY at") fun returnsOf(id: String): Flow<List<GoodsReturn>>
+    @Query("SELECT * FROM GoodsReturn WHERE dealId = :id") suspend fun returnsNow(id: String): List<GoodsReturn>
+    @Query("SELECT COUNT(*) FROM GoodsReturn WHERE actionId = :a") suspend fun returnHas(a: String): Int
+    @Insert suspend fun add(r: GoodsReturn)
+    @Query("SELECT * FROM StockCount ORDER BY at DESC") fun counts(): Flow<List<StockCount>>
+    @Insert suspend fun add(s: StockCount)
+    @Query("SELECT * FROM QualityRating") fun ratings(): Flow<List<QualityRating>>
+    @Query("SELECT * FROM BuyerOrder ORDER BY createdAt DESC") fun orders(): Flow<List<BuyerOrder>>
+    @Query("UPDATE BuyerOrder SET status = :s WHERE id = :id AND status = 'OPEN'") suspend fun close(id: String, s: OrderStatus): Int
+    @Query("SELECT * FROM BuyerOrder WHERE id = :id") suspend fun orderNow(id: String): BuyerOrder?
+    @Insert suspend fun add(o: BuyerOrder)
+    @Insert suspend fun add(r: ReplyDraft)
+    @Query("SELECT * FROM ReminderLog ORDER BY at DESC") fun reminders(): Flow<List<ReminderLog>>
+    @Insert suspend fun add(r: ReminderLog)
+    @Query("SELECT * FROM OwnRate WHERE day = :day") fun ownRates(day: Long): Flow<List<OwnRate>>
+    @Query("SELECT * FROM OwnRate WHERE itemId = :i ORDER BY day DESC LIMIT 1") suspend fun ownRateNow(i: String): OwnRate?
+    @Query("DELETE FROM OwnRate WHERE itemId = :i AND day = :day") suspend fun clearOwnRate(i: String, day: Long)
+    @Insert suspend fun add(r: OwnRate)
+    @Query("SELECT * FROM Invoice WHERE dealId = :d") fun invoice(d: String): Flow<Invoice?>
+    @Query("SELECT * FROM Invoice WHERE dealId = :d") suspend fun invoiceNow(d: String): Invoice?
+    @Query("SELECT COUNT(*) FROM Invoice") suspend fun invoiceCount(): Int
+    @Insert suspend fun add(i: Invoice)
+    @Query("SELECT * FROM LedgerEntry ORDER BY at, rowid") fun allLedger(): Flow<List<LedgerEntry>>
+    @Query("SELECT * FROM Quote WHERE day = :day") fun quotesToday(day: Long): Flow<List<Quote>>
+    /** Money that has left for supplier bills since a moment. */
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM PaymentEvent WHERE event = 'PAID' AND at >= :since") suspend fun paidSince(since: Long): Long
+    /** Approved or handed-off bills that are not marked paid yet also use up the week's budget. */
+    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM Bill WHERE status IN ('APPROVED','HANDED_OFF') AND id != :except") suspend fun committed(except: String): Long
+
     /** Fires whenever anything a bill decision depends on changes. */
-    @Query("SELECT (SELECT COUNT(*) FROM Bill) + (SELECT COUNT(*) FROM BillException) + (SELECT COUNT(*) FROM BankAccount) + (SELECT COUNT(*) FROM AccountClaim) + (SELECT COUNT(*) FROM Deal) + (SELECT COUNT(*) FROM Party)")
+    @Query("SELECT (SELECT COUNT(*) FROM Bill) + (SELECT COUNT(*) FROM BillException) + (SELECT COUNT(*) FROM BankAccount) + (SELECT COUNT(*) FROM AccountClaim) + (SELECT COUNT(*) FROM Deal) + (SELECT COUNT(*) FROM Party) + (SELECT COUNT(*) FROM GoodsReturn) + (SELECT COUNT(*) FROM PaymentEvent) + (SELECT COUNT(*) FROM AccountClaim WHERE status != 'OPEN') + COALESCE((SELECT SUM(LENGTH(COALESCE(weeklyBudgetPaise,'')||COALESCE(cashPaise,'')||COALESCE(weeklyFixedPaise,''))) FROM Business), 0)")
     fun billInputs(): Flow<Int>
 }
 
 @Database(
-    version = 1, exportSchema = true,
+    version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
-        QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class],
+        QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
+        DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class],
 )
 abstract class GaddiDb : RoomDatabase() {
     abstract fun dao(): GaddiDao
@@ -106,9 +142,9 @@ abstract class GaddiDb : RoomDatabase() {
     companion object {
         /** The database itself refuses edits to money history, so no screen or bug can rewrite it. */
         val appendOnly = object : Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-                for (t in listOf("LedgerEntry", "PaymentEvent", "AuditEntry", "BillException")) for (op in listOf("UPDATE", "DELETE")) {
-                    db.execSQL("CREATE TRIGGER ${t}_no_$op BEFORE $op ON $t BEGIN SELECT RAISE(ABORT, '$t is append-only'); END")
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                for (t in listOf("LedgerEntry", "PaymentEvent", "AuditEntry", "BillException", "DealEvent", "GoodsReturn", "StockCount", "Invoice", "ReminderLog")) for (op in listOf("UPDATE", "DELETE")) {
+                    db.execSQL("CREATE TRIGGER IF NOT EXISTS ${t}_no_$op BEFORE $op ON $t BEGIN SELECT RAISE(ABORT, '$t is append-only'); END")
                 }
             }
         }

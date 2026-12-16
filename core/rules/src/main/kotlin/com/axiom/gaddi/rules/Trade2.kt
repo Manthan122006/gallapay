@@ -1,0 +1,153 @@
+package com.axiom.gaddi.rules
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+
+/** Profit on one deal, worked out from what the goods cost. */
+data class Margin(val profitPaise: Long, /** Profit on cost, in hundredths of a percent. */ val bp: Long)
+
+object MarginRule {
+    fun of(sellPaise: Long, costPaise: Long): Margin? = if (costPaise <= 0) null else Margin(sellPaise - costPaise, (sellPaise - costPaise) * 10_000 / costPaise)
+    fun percent(bp: Long) = (if (bp < 0) "−" else "") + java.math.BigDecimal(kotlin.math.abs(bp)).movePointLeft(2).stripTrailingZeros().toPlainString() + "%"
+    fun check(sellPaise: Long, costPaise: Long?, minimumBp: Int?): Finding? {
+        val m = costPaise?.let { of(sellPaise, it) } ?: return null
+        return when {
+            m.profitPaise < 0 -> Finding(Rule.LOW_MARGIN, Decision.WARN, "You lose ${Money.format(-m.profitPaise)} on this deal. Goods cost ${Money.format(costPaise)}.")
+            minimumBp != null && m.bp < minimumBp -> Finding(Rule.LOW_MARGIN, Decision.WARN, "Margin is ${percent(m.bp)}. Your minimum is ${percent(minimumBp.toLong())}.")
+            else -> null
+        }
+    }
+}
+
+/** One money movement in date order. Positive: goods given on credit. Negative: money or goods back. */
+data class Movement(val id: String, val label: String, val amountPaise: Long, val day: LocalDate, val dueDay: LocalDate? = null)
+data class OpenDue(val id: String, val label: String, val amountPaise: Long, val leftPaise: Long, val day: LocalDate, val dueDay: LocalDate?)
+
+/** Matches money received to the oldest sale first, the way a khata is settled by hand. */
+object Settlement {
+    private data class Part(val m: Movement, var left: Long, var paidDayPaise: Long = 0)
+    private fun run(rows: List<Movement>): List<Part> {
+        val parts = mutableListOf<Part>(); var credit = 0L
+        for (r in rows.sortedBy { it.day }) {
+            if (r.amountPaise > 0) { val p = Part(r, r.amountPaise); val use = minOf(credit, p.left); p.left -= use; credit -= use; parts += p }
+            else {
+                var pay = -r.amountPaise
+                for (p in parts) { if (pay == 0L) break; val use = minOf(pay, p.left); p.left -= use; pay -= use; p.paidDayPaise += use / 100 * (r.day.toEpochDay() - p.m.day.toEpochDay()) }
+                credit += pay
+            }
+        }
+        return parts
+    }
+    fun open(rows: List<Movement>): List<OpenDue> = run(rows).filter { it.left > 0 }.map { OpenDue(it.m.id, it.m.label, it.m.amountPaise, it.left, it.m.day, it.m.dueDay) }
+    /** Average days taken to pay, weighted by money. Null until something has been paid. */
+    fun averageDaysToPay(rows: List<Movement>): Long? { val p = run(rows); val paid = p.sumOf { (it.m.amountPaise - it.left) / 100 }; return if (paid == 0L) null else p.sumOf { it.paidDayPaise } / paid }
+}
+
+enum class Trend { UP, STEADY, DOWN, NEW }
+data class Score(val daysToPay: Long?, val pendingPaise: Long, val last30Paise: Long, val before30Paise: Long, val trend: Trend, val priceHint: String, val ratePaiseHint: Long, val suggestedLimitPaise: Long?)
+
+object ScoreRule {
+    const val LATE_DAYS = 15L
+    fun of(rows: List<Movement>, today: LocalDate): Score {
+        fun sold(from: Long, to: Long) = rows.filter { it.amountPaise > 0 && today.toEpochDay() - it.day.toEpochDay() in from until to }.sumOf { it.amountPaise }
+        val now = sold(0, 30); val before = sold(30, 60); val days = Settlement.averageDaysToPay(rows)
+        val trend = when { now == 0L && before == 0L || before == 0L && rows.none { today.toEpochDay() - it.day.toEpochDay() >= 30 } -> Trend.NEW; now * 100 > before * 110 -> Trend.UP; now * 100 < before * 90 -> Trend.DOWN; else -> Trend.STEADY }
+        val (hint, delta) = when {
+            days == null -> "No payments recorded yet, so keep your normal rate." to 0L
+            days > LATE_DAYS -> "Pays in $days days on average. Consider ₹2 more per kg." to 200L
+            trend == Trend.UP -> "Pays in $days days and is buying more. You could offer ₹1 less per kg." to -100L
+            else -> "Pays in $days days. Your normal rate is fine." to 0L
+        }
+        // The most they have owed and then cleared is the only limit their own history proves.
+        var due = 0L; var peak = 0L; var proven = 0L
+        for (r in rows.sortedBy { it.day }) { due += r.amountPaise; if (r.amountPaise > 0) peak = maxOf(peak, due) else if (due <= peak / 10) { proven = maxOf(proven, peak); peak = due.coerceAtLeast(0) } }
+        return Score(days, rows.sumOf { it.amountPaise }.coerceAtLeast(0), now, before, trend, hint, delta, proven.takeIf { it > 0 }?.let { (it + 99_999) / 100_000 * 100_000 })
+    }
+}
+
+data class Need(val itemId: String, val orderedGrams: Long, val stockGrams: Long, val comingGrams: Long) { val buyGrams get() = (orderedGrams - stockGrams.coerceAtLeast(0) - comingGrams).coerceAtLeast(0) }
+
+/** Day 0 polite, day 3 reminder, day 7 firmer, day 15 the owner is asked to call. */
+enum class ReminderStep(val afterDays: Long, val label: String) { POLITE(0, "Polite"), REMINDER(3, "Reminder"), FIRM(7, "Firm"), CALL(15, "Call them") }
+object ReminderRule {
+    /** The step to take now, or null when the last one sent still covers today. */
+    fun next(daysPastDue: Long, sent: Set<ReminderStep>): ReminderStep? = ReminderStep.entries.lastOrNull { daysPastDue >= it.afterDays }?.takeIf { it !in sent }
+}
+
+/** Frequent buyers get the base rate, occasional buyers pay the gap the owner sets. */
+object TierRule { fun rate(basePaise: Long, dealsIn30Days: Int, frequentFrom: Int, gapPaise: Long) = if (dealsIn30Days >= frequentFrom) basePaise else basePaise + gapPaise }
+
+object CashRule {
+    fun weekStart(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    fun budget(billPaise: Long, paidThisWeekPaise: Long, limitPaise: Long?, week: LocalDate): Finding? =
+        if (limitPaise == null || paidThisWeekPaise + billPaise <= limitPaise) null
+        else Finding(Rule.WEEKLY_BUDGET, Decision.HOLD, "This takes the week to ${Money.format(paidThisWeekPaise + billPaise)}. Your weekly budget is ${Money.format(limitPaise)}.", "week:$week")
+    fun cash(billPaise: Long, cashPaise: Long?, keepPaise: Long?, week: LocalDate): Finding? {
+        if (cashPaise == null || keepPaise == null || cashPaise - billPaise >= keepPaise) return null
+        val free = (cashPaise - keepPaise).coerceAtLeast(0)
+        return Finding(Rule.LOW_CASH, Decision.WARN, "Paying leaves ${Money.format(cashPaise - billPaise)}. You need ${Money.format(keepPaise)} for wages and rent. " + if (free > 0) "Ask to split it: ${Money.format(free)} is free now." else "Nothing is free to pay this week.", "cash:$week")
+    }
+}
+
+object Dalali { fun of(amountPaise: Long, bp: Int?): Long? = bp?.takeIf { it > 0 }?.let { (amountPaise * it + 5_000) / 10_000 } }
+
+data class Tax(val taxablePaise: Long, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long) { val taxPaise get() = cgstPaise + sgstPaise + igstPaise; val totalPaise get() = taxablePaise + taxPaise }
+object GstRule {
+    private val shape = Regex("\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]")
+    fun valid(gstin: String) = shape.matches(gstin.trim().uppercase())
+    /** Same state: half central, half state. Different state: all integrated. The first two digits are the state. */
+    fun of(taxablePaise: Long, bp: Int, seller: String?, buyer: String?): Tax {
+        val tax = (taxablePaise * bp + 5_000) / 10_000
+        return if (buyer.isNullOrBlank() || seller.isNullOrBlank() || seller.take(2) == buyer.take(2)) Tax(taxablePaise, tax / 2, tax - tax / 2, 0) else Tax(taxablePaise, 0, 0, tax)
+    }
+}
+
+enum class Tongue(val label: String, val tag: String) { HI("हिन्दी", "hi-IN"), GU("ગુજરાતી", "gu-IN"), MR("मराठी", "mr-IN"), EN("English", "en-IN") }
+
+/** Messages the owner sends. Fixed sentences filled with checked numbers, so a reply can never promise something the owner did not choose. */
+object Words {
+    fun unit(u: MandiUnit, t: Tongue) = when (t) {
+        Tongue.HI -> when (u) { MandiUnit.KG -> "किलो"; MandiUnit.QUINTAL -> "क्विंटल"; MandiUnit.BORI -> "बोरी"; MandiUnit.KATTA -> "कट्टा" }
+        Tongue.MR -> when (u) { MandiUnit.KG -> "किलो"; MandiUnit.QUINTAL -> "क्विंटल"; MandiUnit.BORI -> "पोती"; MandiUnit.KATTA -> "कट्टा" }
+        Tongue.GU -> when (u) { MandiUnit.KG -> "કિલો"; MandiUnit.QUINTAL -> "ક્વિન્ટલ"; MandiUnit.BORI -> "બોરી"; MandiUnit.KATTA -> "કટ્ટા" }
+        Tongue.EN -> u.label
+    }
+    fun reply(t: Tongue, buyer: String, item: String, qty: String?, unit: MandiUnit?, ratePaise: Long, rateUnit: MandiUnit, available: Boolean): String {
+        val q = if (qty != null && unit != null) "$qty ${unit(unit, t)} " else ""; val r = "${Money.format(ratePaise)}/${unit(rateUnit, t)}"
+        return when (t) {
+            Tongue.HI -> if (available) "नमस्ते $buyer। $q$item मिल जाएगा। भाव $r। पक्का करें?" else "नमस्ते $buyer। $q$item अभी पूरा नहीं है। भाव $r। आने पर बताऊँगा।"
+            Tongue.MR -> if (available) "नमस्कार $buyer. $q$item मिळेल. भाव $r. नक्की करू का?" else "नमस्कार $buyer. $q$item सध्या पूर्ण नाही. भाव $r. आल्यावर सांगतो."
+            Tongue.GU -> if (available) "નમસ્તે $buyer. $q$item મળી જશે. ભાવ $r. નક્કી કરીએ?" else "નમસ્તે $buyer. $q$item અત્યારે પૂરું નથી. ભાવ $r. આવશે એટલે જણાવીશ."
+            Tongue.EN -> if (available) "Namaste $buyer. $q$item is available at $r. Shall I confirm?" else "Namaste $buyer. $q$item is not fully in stock. The rate is $r. I will tell you when it arrives."
+        }
+    }
+    fun reminder(t: Tongue, step: ReminderStep, buyer: String, duePaise: Long): String {
+        val a = Money.format(duePaise); val firm = step >= ReminderStep.FIRM
+        return when (t) {
+            Tongue.HI -> if (firm) "नमस्ते $buyer। $a काफी दिनों से बाकी है। कृपया आज भुगतान करें।" else "नमस्ते $buyer। $a बाकी है। सुविधा से भुगतान कर दीजिए। धन्यवाद।"
+            Tongue.MR -> if (firm) "नमस्कार $buyer. $a बरेच दिवस बाकी आहे. कृपया आज पैसे द्या." else "नमस्कार $buyer. $a बाकी आहे. कृपया सवडीने पैसे द्या. धन्यवाद."
+            Tongue.GU -> if (firm) "નમસ્તે $buyer. $a ઘણા દિવસથી બાકી છે. કૃપા કરીને આજે ચૂકવી દો." else "નમસ્તે $buyer. $a બાકી છે. અનુકૂળતાએ ચૂકવી દેશો. આભાર."
+            Tongue.EN -> if (firm) "Namaste $buyer. $a has been pending for many days. Please pay today." else "Namaste $buyer. $a is pending. Please pay when convenient. Thank you."
+        }
+    }
+    /** Spoken back to the owner after a deal is read. It only repeats what is on the slip. */
+    fun readBack(t: Tongue, party: String, qty: String, unit: MandiUnit, item: String, totalPaise: Long, overPaise: Long?): String {
+        val a = Money.format(totalPaise); val o = overPaise?.let(Money::format); val q = "$qty ${unit(unit, t)} $item"
+        return when (t) {
+            Tongue.HI -> "$party, $q, कुल $a।" + (o?.let { " लिमिट से $it ज़्यादा है।" } ?: "")
+            Tongue.MR -> "$party, $q, एकूण $a." + (o?.let { " मर्यादेपेक्षा $it जास्त आहे." } ?: "")
+            Tongue.GU -> "$party, $q, કુલ $a." + (o?.let { " લિમિટ કરતાં $it વધારે છે." } ?: "")
+            Tongue.EN -> "$party, $q, total $a." + (o?.let { " This is $it over the limit." } ?: "")
+        }
+    }
+    fun accountAlert(t: Tongue, supplier: String): String = when (t) {
+        Tongue.HI -> "रुकिए। $supplier का खाता नंबर बदला हुआ है। सेव किए हुए नंबर पर फोन करके पूछिए।"
+        Tongue.MR -> "थांबा. $supplier चा खाते क्रमांक बदललेला आहे. सेव्ह केलेल्या नंबरवर फोन करून विचारा."
+        Tongue.GU -> "ઊભા રહો. $supplier નો ખાતા નંબર બદલાયેલો છે. સેવ કરેલા નંબર પર ફોન કરીને પૂછો."
+        Tongue.EN -> "Stop. The account number for $supplier is different. Call the number you saved and ask."
+    }
+    fun rates(t: Tongue, business: String, lines: List<String>): String = when (t) {
+        Tongue.HI -> "आज का भाव, $business"; Tongue.MR -> "आजचा भाव, $business"; Tongue.GU -> "આજનો ભાવ, $business"; Tongue.EN -> "Today's rates, $business"
+    } + "\n" + lines.joinToString("\n")
+}

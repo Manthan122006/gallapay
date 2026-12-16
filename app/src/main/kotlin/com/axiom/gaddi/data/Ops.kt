@@ -1,0 +1,124 @@
+package com.axiom.gaddi.data
+
+import androidx.room.withTransaction
+import com.axiom.gaddi.rules.*
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+
+data class StockRow(val item: Item, /** In hand. Null when a bag weight is missing, so it cannot be worked out. */ val grams: Long?, val comingGrams: Long, val orderedGrams: Long, val unknown: Int) {
+    val need get() = Need(item.id, orderedGrams, grams ?: 0, comingGrams)
+    val low get() = item.lowGrams != null && grams != null && grams + comingGrams < item.lowGrams
+}
+data class DueRow(val party: Party, val open: List<OpenDue>, val totalPaise: Long, val daysPast: Long, val next: ReminderStep?, val last: ReminderLog?)
+data class DalaliRow(val deal: DealRow, val amountPaise: Long, val settled: Boolean)
+data class ProfitRow(val label: String, val salesPaise: Long, val profitPaise: Long)
+data class Today(val salesPaise: Long, val purchasesPaise: Long, val inPaise: Long, val outPaise: Long)
+
+/** Everything after a deal: goods, money chasing, brokerage and reports. Totals are always worked out from records, never stored. */
+@Singleton
+class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, private val repo: Repo) {
+    private fun now() = System.currentTimeMillis()
+
+    // ---- Goods ----
+    private fun grams(d: Deal, qty: Long = d.qtyMilli, bag: Long? = null) = Trade.lineTotal(qty, d.unit, d.ratePaise, d.rateUnit, d.bagGrams ?: bag).weightGrams
+    fun stock(): Flow<List<StockRow>> = combine(listOf(dao.items(), dao.deals(), dao.events(), dao.returns(), dao.counts(), dao.orders(), dao.ratings())) { a ->
+        @Suppress("UNCHECKED_CAST") stockOf(a[0] as List<Item>, (a[1] as List<DealRow>).map { it.deal }, a[2] as List<DealEvent>, a[3] as List<GoodsReturn>, a[4] as List<StockCount>, a[5] as List<BuyerOrder>, a[6] as List<QualityRating>)
+    }
+    private fun stockOf(items: List<Item>, deals: List<Deal>, events: List<DealEvent>, returns: List<GoodsReturn>, counts: List<StockCount>, orders: List<BuyerOrder>, ratings: List<QualityRating>): List<StockRow> {
+        val arrived = events.filter { it.step == DealStep.DELIVERED }.map { it.dealId }.toSet() + ratings.mapNotNull { it.dealId }
+        val back = returns.groupBy { it.dealId }.mapValues { (_, r) -> r.sumOf { it.qtyMilli } }
+        return items.map { i ->
+            var have = counts.filter { it.itemId == i.id }.sumOf { it.grams }; var coming = 0L; var unknown = 0
+            for (d in deals.filter { it.itemId == i.id }) {
+                val g = grams(d, d.qtyMilli - (back[d.id] ?: 0), i.bagGrams)
+                if (g == null) unknown++ else if (d.kind == DealKind.SALE) have -= g else if (d.id in arrived) have += g else coming += g
+            }
+            val open = orders.filter { it.itemId == i.id && it.status == OrderStatus.OPEN }
+            val wanted = open.sumOf { Trade.lineTotal(it.qtyMilli, it.unit, 0, it.unit, it.bagGrams ?: i.bagGrams).weightGrams ?: 0L.also { unknown++ } }
+            StockRow(i, have.takeIf { unknown == 0 }, coming, wanted, unknown)
+        }
+    }
+    suspend fun count(itemId: String, grams: Long, note: String) = db.withTransaction {
+        require(grams != 0L) { "Enter a weight" }
+        dao.add(StockCount(newId(), itemId, grams, note.trim(), now())); repo.log("Stock of ${dao.itemNow(itemId)!!.name} ${if (grams > 0) "increased" else "reduced"} by ${weight(kotlin.math.abs(grams))}. ${note.trim()}", itemId)
+    }
+    suspend fun order(party: String, item: String, qty: Long, unit: MandiUnit, bag: Long?, wantedDay: Long?, inboxId: String?): String = db.withTransaction {
+        require(qty > 0) { "Enter the quantity" }
+        BuyerOrder(newId(), party, item, qty, unit, if (unit.isBag) bag else null, wantedDay, inboxId, OrderStatus.OPEN, now()).also { dao.add(it); inboxId?.let { i -> dao.inboxDone(i, party) }; repo.log("Order noted: ${dao.partyNow(party)!!.name} wants ${Quantity.format(qty)} ${unit.label} ${dao.itemNow(item)!!.name}", party) }.id
+    }
+    suspend fun cancelOrder(id: String) = db.withTransaction { val o = dao.orderNow(id)!!; if (dao.close(id, OrderStatus.CANCELLED) > 0) repo.log("Order cancelled: ${dao.itemNow(o.itemId)!!.name}", o.partyId) }
+
+    suspend fun step(dealId: String, step: DealStep, note: String = "", photo: String? = null) = db.withTransaction {
+        val d = dao.dealNow(dealId)!!; val done = dao.eventsNow(dealId).map { it.step }
+        if (step in listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED)) check(done.none { it in DealStep.entries.filter { s -> s.ordinal in step.ordinal..DealStep.DELIVERED.ordinal } }) { "That is already recorded" }
+        if (step == DealStep.DALALI) check(DealStep.DALALI !in done) { "Dalali is already settled" }
+        dao.add(DealEvent(newId(), dealId, step, note.trim(), photo, now())); repo.log("${d.slipNo}: ${step.label}${note.trim().let { if (it.isEmpty()) "" else ". $it" }}", dealId)
+    }
+    /** Returned goods come off the khata and off what a supplier may bill for. */
+    suspend fun returnGoods(action: String, dealId: String, qty: Long, note: String) = db.withTransaction {
+        if (dao.returnHas(action) > 0) return@withTransaction
+        val d = dao.dealNow(dealId)!!; val left = d.qtyMilli - dao.returnsNow(dealId).sumOf { it.qtyMilli }
+        require(qty in 1..left) { "Only ${Quantity.format(left)} ${d.unit.label} can be returned" }
+        val amount = Trade.lineTotal(qty, d.unit, d.ratePaise, d.rateUnit, d.bagGrams).amountPaise!!
+        dao.add(GoodsReturn(newId(), dealId, qty, amount, note.trim(), now(), action))
+        dao.add(LedgerEntry(newId(), d.partyId, if (d.kind == DealKind.SALE) -amount else amount, "Return on ${d.slipNo}", dealId, now(), "return:$action"))
+        repo.log("${Quantity.format(qty)} ${d.unit.label} returned on ${d.slipNo}, ${Money.format(amount)}. ${note.trim()}", dealId)
+    }
+    /** Cost of the newest purchase of these goods, scaled to this weight. Only a suggestion; the owner can change it. */
+    suspend fun costFor(itemId: String, grams: Long): Long? {
+        val d = dao.deals().first().firstOrNull { it.deal.itemId == itemId && it.deal.kind == DealKind.PURCHASE }?.deal ?: return null
+        val w = grams(d, bag = dao.itemNow(itemId)?.bagGrams)?.takeIf { it > 0 } ?: return null
+        return java.math.BigDecimal(d.amountPaise).multiply(java.math.BigDecimal(grams)).divide(java.math.BigDecimal(w), 0, java.math.RoundingMode.HALF_UP).longValueExact()
+    }
+
+    // ---- Dues and reminders ----
+    fun moves(rows: List<LedgerEntry>, deals: Map<String, Deal>) = rows.map { l -> Movement(l.refId ?: l.id, l.note, l.amountPaise, l.at.toDay(), deals[l.refId]?.dueDay?.let(java.time.LocalDate::ofEpochDay)) }
+    fun dues(): Flow<List<DueRow>> = combine(dao.parties(), dao.allLedger(), dao.deals(), dao.reminders()) { ps, ledger, deals, sent ->
+        val by = deals.associate { it.deal.id to it.deal }; val rows = ledger.groupBy { it.partyId }
+        ps.filter { it.balancePaise > 0 }.map { p ->
+            val open = Settlement.open(moves(rows[p.party.id].orEmpty(), by)); val first = open.firstOrNull(); val since = first?.let { it.dueDay ?: it.day } ?: today()
+            val past = today().toEpochDay() - since.toEpochDay(); val mine = sent.filter { it.partyId == p.party.id && it.forDealId == first?.id }
+            DueRow(p.party, open, p.balancePaise, past, ReminderRule.next(past, mine.map { it.step }.toSet()), mine.firstOrNull())
+        }.sortedByDescending { it.daysPast }
+    }
+    suspend fun reminded(d: DueRow, step: ReminderStep, channel: String) = db.withTransaction { dao.add(ReminderLog(newId(), d.party.id, step, d.totalPaise, d.open.firstOrNull()?.id.orEmpty(), channel, now())); repo.log("${step.label} reminder opened to share with ${d.party.name} for ${Money.format(d.totalPaise)} ($channel)", d.party.id) }
+    suspend fun score(partyId: String): Score { val by = dao.deals().first().associate { it.deal.id to it.deal }; return ScoreRule.of(moves(dao.ledgerNow(partyId), by), today()) }
+
+    // ---- Rates and replies ----
+    suspend fun saveOwnRates(rows: List<Triple<String, Long, MandiUnit>>) = db.withTransaction { val day = today().toEpochDay(); rows.forEach { (i, r, u) -> dao.clearOwnRate(i, day); dao.add(OwnRate(newId(), i, r, u, day)) }; repo.log("Today's selling rates set for ${rows.size} goods") }
+    suspend fun tierRate(partyId: String, r: OwnRate, b: Business): Long {
+        val since = now() - 30L * 86_400_000; val n = dao.dealsOf(partyId).first().count { it.deal.createdAt >= since && it.deal.kind == DealKind.SALE }
+        // The gap is per kg, so it is scaled to the unit the rate is quoted in.
+        val per = when (r.unit) { MandiUnit.KG -> 1L; MandiUnit.QUINTAL -> 100L; else -> (dao.itemNow(r.itemId)?.bagGrams ?: 0) / 1000 }
+        return TierRule.rate(r.ratePaise, n, b.frequentDeals, b.tierGapPaise * per)
+    }
+    suspend fun replied(inboxId: String?, partyId: String, text: String, rate: Long, choice: RateChoice, channel: String) = db.withTransaction { dao.add(ReplyDraft(newId(), inboxId, partyId, text, rate, choice, channel, now())); repo.log("Reply opened to share with ${dao.partyNow(partyId)!!.name} at ${Money.format(rate)} (${choice.label.lowercase()}, $channel)", partyId) }
+    suspend fun lastSaleRate(partyId: String, itemId: String) = dao.lastDeal(partyId, itemId, DealKind.SALE)?.deal
+
+    // ---- Dalali, invoice, reports ----
+    fun dalali(): Flow<List<DalaliRow>> = combine(dao.deals(), dao.events()) { d, e -> val done = e.filter { it.step == DealStep.DALALI }.map { it.dealId }.toSet(); d.filter { (it.deal.dalaliPaise ?: 0) > 0 }.map { DalaliRow(it, it.deal.dalaliPaise!!, it.deal.id in done) } }
+    suspend fun invoice(dealId: String): Invoice = db.withTransaction {
+        dao.invoiceNow(dealId)?.let { return@withTransaction it }
+        val d = dao.dealNow(dealId)!!; check(d.kind == DealKind.SALE); val b = dao.businessNow()!!; val i = dao.itemNow(d.itemId)!!; val p = dao.partyNow(d.partyId)!!
+        check(i.gstBp == 0 || b.gstin != null) { "Add your GSTIN in Settings first" }
+        val t = GstRule.of(d.amountPaise - dao.returnsNow(dealId).sumOf { it.amountPaise }, i.gstBp, b.gstin, p.gstin)
+        val inv = Invoice(newId(), "INV-%04d".format(dao.invoiceCount() + 1), dealId, t.taxablePaise, t.cgstPaise, t.sgstPaise, t.igstPaise, i.gstBp, now()); dao.add(inv)
+        if (t.taxPaise > 0) dao.add(LedgerEntry(newId(), d.partyId, t.taxPaise, "GST on ${inv.no}", dealId, now(), "gst:$dealId"))
+        repo.log("Invoice ${inv.no} made for ${d.slipNo}, ${Money.format(t.totalPaise)}", dealId); inv
+    }
+    suspend fun settings(b: Business, what: String) = db.withTransaction { require(b.gstin == null || GstRule.valid(b.gstin)) { "That GSTIN does not look right. It has 15 characters." }; require(b.upiId == null || Regex("[\\w.-]{2,}@[A-Za-z][A-Za-z0-9]+").matches(b.upiId)) { "That UPI ID does not look right. Example: name@bank" }; dao.save(b); repo.log("Settings changed: $what") }
+
+    companion object {
+        fun weight(g: Long): String = if (kotlin.math.abs(g) >= 100_000) "${Quantity.format(g / 100)} quintal" else "${Quantity.format(g)} kg"
+        /** Only deals with a known cost can show a profit, so the rest are left out and counted. */
+        fun profit(deals: List<DealRow>, key: (DealRow) -> String) = deals.filter { it.deal.kind == DealKind.SALE && it.deal.costPaise != null }.groupBy(key).map { (k, v) -> ProfitRow(k, v.sumOf { it.deal.amountPaise }, v.sumOf { it.deal.amountPaise - it.deal.costPaise!! }) }.sortedByDescending { it.profitPaise }
+        fun today(deals: List<DealRow>, ledger: List<LedgerEntry>): Today {
+            val t = com.axiom.gaddi.data.today(); val d = deals.filter { it.deal.createdAt.toDay() == t }; val l = ledger.filter { it.at.toDay() == t }
+            return Today(d.filter { it.deal.kind == DealKind.SALE }.sumOf { it.deal.amountPaise }, d.filter { it.deal.kind == DealKind.PURCHASE }.sumOf { it.deal.amountPaise },
+                l.filter { it.note.startsWith("Money received") }.sumOf { -it.amountPaise }, l.filter { it.note.startsWith("Money paid") || it.note.startsWith("Paid bill") }.sumOf { it.amountPaise })
+        }
+    }
+}

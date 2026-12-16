@@ -1,12 +1,15 @@
 package com.axiom.gaddi.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.axiom.gaddi.rules.MandiUnit
 import com.axiom.gaddi.rules.Quality
+import com.axiom.gaddi.rules.ReminderStep
 import com.axiom.gaddi.rules.Rule
+import com.axiom.gaddi.rules.Tongue
 
 enum class PartyType(val label: String) { BUYER("Buyer"), SUPPLIER("Supplier"), BROKER("Broker") }
 enum class InboxKind(val label: String) { ORDER("Order"), PRICE_LIST("Price list"), BILL("Bill"), ACCOUNT_CHANGE("New account message"), OTHER("Message") }
@@ -16,13 +19,17 @@ enum class ClaimStatus { OPEN, VERIFIED, REJECTED }
 enum class BillStatus(val label: String) { OPEN("To check"), APPROVED("Approved"), HANDED_OFF("Sent to UPI app"), PAID("Paid"), REJECTED("Rejected") }
 enum class PayEvent { APPROVED, HANDED_OFF, PAID, NOT_PAID }
 
-@Entity data class Business(@PrimaryKey val id: Int = 1, val name: String, val owner: String, val role: String, val maxOverdueDays: Int = 30)
+@Entity data class Business(@PrimaryKey val id: Int = 1, val name: String, val owner: String, val role: String, val maxOverdueDays: Int = 30,
+    val upiId: String? = null, val gstin: String? = null, val minMarginBp: Int? = null, val dalaliBp: Int? = null,
+    val weeklyBudgetPaise: Long? = null, val weeklyFixedPaise: Long? = null, val cashPaise: Long? = null, val cashAt: Long? = null,
+    @ColumnInfo(defaultValue = "4") val frequentDeals: Int = 4, @ColumnInfo(defaultValue = "200") val tierGapPaise: Long = 200)
 
 @Entity(indices = [Index("name")])
 data class Party(
     @PrimaryKey val id: String, val name: String, val type: PartyType, val phone: String?,
     /** When the phone number was saved. A number added after an account-change request cannot verify it. */
     val phoneSavedAt: Long?, val aliases: String = "", val creditLimitPaise: Long? = null, val createdAt: Long,
+    @ColumnInfo(defaultValue = "HI") val lang: Tongue = Tongue.HI, val gstin: String? = null,
 )
 
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId")])
@@ -34,12 +41,13 @@ data class AccountClaim(
     val status: ClaimStatus, val createdAt: Long, val calledAt: Long? = null, val resolvedAt: Long? = null,
 )
 
-@Entity data class Item(@PrimaryKey val id: String, val name: String, val aliases: String = "", val bagGrams: Long? = null)
+@Entity data class Item(@PrimaryKey val id: String, val name: String, val aliases: String = "", val bagGrams: Long? = null,
+    val lowGrams: Long? = null, @ColumnInfo(defaultValue = "0") val gstBp: Int = 0, val hsn: String? = null)
 
 @Entity(indices = [Index("status", "createdAt")])
 data class InboxItem(
     @PrimaryKey val id: String, val kind: InboxKind, val text: String, val source: String, val photo: String? = null,
-    val createdAt: Long, val status: InboxStatus = InboxStatus.NEW, val linkedId: String? = null,
+    val createdAt: Long, val status: InboxStatus = InboxStatus.NEW, val linkedId: String? = null, val audio: String? = null,
 )
 
 @Entity(
@@ -52,7 +60,39 @@ data class Deal(
     val creditNote: String?, val inboxId: String?, val createdAt: Long,
     /** Made once per form, so a double tap cannot save the deal twice. */
     val actionId: String,
+    val dueDay: Long? = null, val deliverDay: Long? = null, /** What these goods cost, for the margin. */ val costPaise: Long? = null,
+    val photo: String? = null, val brokerId: String? = null, val dalaliPaise: Long? = null,
 )
+
+enum class DealStep(val label: String) { PACKED("Packed"), ON_WAY("On the way"), DELIVERED("Delivered"), REPLY("Buyer reply attached by owner"), COMPLAINT("Complaint"), DALALI("Dalali settled") }
+/** What happened to a deal after it was made. Rows are only ever added. */
+@Entity(foreignKeys = [ForeignKey(Deal::class, ["id"], ["dealId"])], indices = [Index("dealId", "at")])
+data class DealEvent(@PrimaryKey val id: String, val dealId: String, val step: DealStep, val note: String, val photo: String?, val at: Long)
+
+@Entity(foreignKeys = [ForeignKey(Deal::class, ["id"], ["dealId"])], indices = [Index("dealId"), Index("actionId", unique = true)])
+data class GoodsReturn(@PrimaryKey val id: String, val dealId: String, val qtyMilli: Long, val amountPaise: Long, val note: String, val at: Long, val actionId: String)
+
+@Entity(foreignKeys = [ForeignKey(Item::class, ["id"], ["itemId"])], indices = [Index("itemId")])
+data class StockCount(@PrimaryKey val id: String, val itemId: String, /** Added to or taken from stock by hand. */ val grams: Long, val note: String, val at: Long)
+
+enum class OrderStatus { OPEN, DONE, CANCELLED }
+/** Something a buyer wants that is not a deal yet. "Aaj kya kharidna hai" adds these up. */
+@Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"]), ForeignKey(Item::class, ["id"], ["itemId"])], indices = [Index("partyId"), Index("itemId"), Index("status")])
+data class BuyerOrder(@PrimaryKey val id: String, val partyId: String, val itemId: String, val qtyMilli: Long, val unit: MandiUnit, val bagGrams: Long?, val wantedDay: Long?, val inboxId: String?, val status: OrderStatus, val createdAt: Long)
+
+enum class RateChoice(val label: String) { KEEP("Keep"), RAISE("Raise"), LOWER("Lower"), TYPED("Typed") }
+@Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId"), Index("inboxId")])
+data class ReplyDraft(@PrimaryKey val id: String, val inboxId: String?, val partyId: String, val text: String, val ratePaise: Long, val choice: RateChoice, /** Text or voice. Gaddi opens the share screen; it cannot see whether it was sent. */ val channel: String, val at: Long)
+
+@Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId", "at")])
+data class ReminderLog(@PrimaryKey val id: String, val partyId: String, val step: ReminderStep, val duePaise: Long, /** The oldest unpaid sale when it was shared. A new one starts the steps again. */ val forDealId: String, val channel: String, val at: Long)
+
+/** The owner's own selling rate for the day. */
+@Entity(foreignKeys = [ForeignKey(Item::class, ["id"], ["itemId"])], indices = [Index("itemId", "day", unique = true)])
+data class OwnRate(@PrimaryKey val id: String, val itemId: String, val ratePaise: Long, val unit: MandiUnit, val day: Long)
+
+@Entity(foreignKeys = [ForeignKey(Deal::class, ["id"], ["dealId"])], indices = [Index("dealId", unique = true), Index("no", unique = true)])
+data class Invoice(@PrimaryKey val id: String, val no: String, val dealId: String, val taxablePaise: Long, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long, val gstBp: Int, val at: Long)
 
 /** Positive: they owe us more. Negative: they owe us less, or we owe them. Rows are never changed. */
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId", "at"), Index("actionId", unique = true)])
@@ -76,6 +116,7 @@ data class Bill(
     val accountNo: String?, val ifsc: String?, val dealId: String?,
     val qtyMilli: Long? = null, val unit: MandiUnit? = null, val ratePaise: Long? = null, val rateUnit: MandiUnit? = null,
     val photo: String?, val inboxId: String?, val status: BillStatus, val createdAt: Long, val actionId: String,
+    val dueDay: Long? = null,
 )
 
 @Entity(foreignKeys = [ForeignKey(Bill::class, ["id"], ["billId"])], indices = [Index("billId", "rule", "relatedId", unique = true)])

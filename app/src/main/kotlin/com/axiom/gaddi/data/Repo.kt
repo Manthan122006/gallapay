@@ -21,6 +21,7 @@ data class DealForm(
     val ratePaise: Long, val rateUnit: MandiUnit, val bagGrams: Long?, val inboxId: String? = null,
     /** The warnings the owner saw and accepted. Saving fails if the real warnings are different. */
     val acceptedWarnings: List<String> = emptyList(), val fields: List<ReadField> = emptyList(),
+    val dueDay: Long? = null, val deliverDay: Long? = null, val costPaise: Long? = null, val photo: String? = null, val brokerId: String? = null, val orderId: String? = null,
 )
 
 sealed interface SaveDeal {
@@ -37,7 +38,7 @@ data class BillView(val bill: Bill, val supplier: Party?, val deal: Deal?, val s
 @Singleton
 class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     private fun now() = System.currentTimeMillis()
-    private suspend fun log(text: String, ref: String? = null) = dao.add(AuditEntry(at = now(), text = text, refId = ref))
+    suspend fun log(text: String, ref: String? = null) = dao.add(AuditEntry(at = now(), text = text, refId = ref))
 
     suspend fun setUp(name: String, owner: String, role: String) = db.withTransaction {
         require(name.isNotBlank() && owner.isNotBlank())
@@ -51,14 +52,15 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { known(it.id, it.name, it.aliases) }
     suspend fun knownItems() = dao.itemsNow().map { known(it.id, it.name, it.aliases) }
 
-    suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String): String = db.withTransaction {
+    suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String, lang: Tongue? = null, gstin: String? = null): String = db.withTransaction {
         require(name.isNotBlank()) { "Enter a name" }
         val others = dao.partiesNow().filter { it.id != id }
         require(others.none { it.name.equals(name.trim(), ignoreCase = true) && it.type == type }) { "${name.trim()} is already saved" }
         val old = id?.let { dao.partyNow(it) }
         val number = phone?.trim()?.takeIf { it.isNotEmpty() }
         require(number == null || number.count(Char::isDigit) in 10..13) { "Enter a 10-digit phone number" }
-        val p = Party(old?.id ?: newId(), name.trim(), type, number, if (number == old?.phone) old?.phoneSavedAt else number?.let { now() }, aliases.trim(), limitPaise, old?.createdAt ?: now())
+        val p = Party(old?.id ?: newId(), name.trim(), type, number, if (number == old?.phone) old?.phoneSavedAt else number?.let { now() }, aliases.trim(), limitPaise, old?.createdAt ?: now(), lang ?: old?.lang ?: Tongue.HI, gstin?.trim()?.uppercase()?.ifEmpty { null })
+        require(p.gstin == null || GstRule.valid(p.gstin)) { "That GSTIN does not look right. It has 15 characters." }
         dao.save(p)
         log(when {
             old == null -> "${type.label} added: ${p.name}"
@@ -68,16 +70,17 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         }, p.id)
         p.id
     }
-    suspend fun saveItem(id: String?, name: String, aliases: String, bagGrams: Long?): String = db.withTransaction {
+    suspend fun saveItem(id: String?, name: String, aliases: String, bagGrams: Long?, lowGrams: Long? = null, gstBp: Int = 0, hsn: String? = null): String = db.withTransaction {
         require(name.isNotBlank()) { "Enter a name" }
         require(dao.itemsNow().none { it.id != id && it.name.equals(name.trim(), true) }) { "${name.trim()} is already saved" }
-        Item(id ?: newId(), name.trim(), aliases.trim(), bagGrams).also { dao.save(it); log("Item saved: ${it.name}${bagGrams?.let { g -> ", ${Quantity.format(g)} kg per bag" }.orEmpty()}", it.id) }.id
+        require(gstBp in 0..2800) { "GST must be between 0 and 28%" }
+        Item(id ?: newId(), name.trim(), aliases.trim(), bagGrams, lowGrams, gstBp, hsn?.trim()?.ifEmpty { null }).also { dao.save(it); log("Item saved: ${it.name}${bagGrams?.let { g -> ", ${Quantity.format(g)} kg per bag" }.orEmpty()}", it.id) }.id
     }
 
     // ---- Inbox ----
-    suspend fun receive(text: String, source: String, photo: String? = null, as_: InboxKind? = null): String = db.withTransaction {
+    suspend fun receive(text: String, source: String, photo: String? = null, as_: InboxKind? = null, audio: String? = null): String = db.withTransaction {
         val kind = as_ ?: classify(text)
-        InboxItem(newId(), kind, text.trim(), source, photo, now()).also { dao.add(it); log("${kind.label} received ($source)", it.id) }.id
+        InboxItem(newId(), kind, text.trim(), source, photo, now(), audio = audio).also { dao.add(it); log("${kind.label} received ($source)", it.id) }.id
     }
     suspend fun classify(text: String): InboxKind {
         val items = knownItems()
@@ -108,15 +111,18 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         val total = Trade.lineTotal(f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams).amountPaise
         require(total != null && total > 0) { "Set the bag weight first" }
         val party = requireNotNull(dao.partyNow(f.partyId)) { "Choose a party" }
-        val warnings = if (f.kind == DealKind.SALE) credit(f.partyId, total) else emptyList()
+        val biz = dao.businessNow()
+        val warnings = if (f.kind == DealKind.SALE) credit(f.partyId, total) + listOfNotNull(MarginRule.check(total, f.costPaise, biz?.minMarginBp)) else emptyList()
         if (warnings.map { it.reason } != f.acceptedWarnings) return@withTransaction SaveDeal.NeedsOwner(warnings)
         val prefix = if (f.kind == DealKind.SALE) "DS" else "PU"
         val d = Deal(newId(), "$prefix-%04d".format(dao.dealCount(f.kind) + 1), f.kind, f.partyId, f.itemId, f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams, total,
-            warnings.joinToString(" ") { it.reason }.ifEmpty { null }, f.inboxId, now(), f.actionId)
+            warnings.joinToString(" ") { it.reason }.ifEmpty { null }, f.inboxId, now(), f.actionId,
+            f.dueDay, f.deliverDay, f.costPaise, f.photo, f.brokerId, if (biz?.role == "Broker" || f.brokerId != null) Dalali.of(total, biz?.dalaliBp) else null)
         dao.add(d)
         dao.add(LedgerEntry(newId(), d.partyId, if (f.kind == DealKind.SALE) total else -total, if (f.kind == DealKind.SALE) "Sale ${d.slipNo}" else "Purchase ${d.slipNo}", d.id, d.createdAt, "deal:${d.id}"))
         if (f.fields.isNotEmpty()) dao.addFields(f.fields.map { it.copy(recordId = d.id) })
         f.inboxId?.let { dao.inboxDone(it, d.id) }
+        f.orderId?.let { dao.close(it, OrderStatus.DONE) }
         log("${if (f.kind == DealKind.SALE) "Sale" else "Purchase"} ${d.slipNo} confirmed: ${party.name}, ${Money.format(total)}", d.id)
         if (warnings.isNotEmpty()) log("Owner went ahead after WARN on ${d.slipNo}. ${d.creditNote}", d.id)
         SaveDeal.Saved(d.id)
@@ -177,13 +183,19 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         val saved = b.supplierId?.let { dao.accountNow(it) }
         val claim = b.supplierId?.let { dao.openClaims(it) }?.firstOrNull { c -> saved == null || BillRule.normaliseAccount(c.accountNo) != BillRule.normaliseAccount(saved.accountNo) }
         val earlier = b.supplierId?.let { dao.earlierBills(it, b.id) }.orEmpty()
+        val returned = deal?.let { dao.returnsNow(it.id) }?.sumOf { it.amountPaise } ?: 0
+        val biz = dao.businessNow(); val week = CashRule.weekStart(today()); val from = week.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        // Limits are about money still to leave, so a paid or rejected bill is not judged by them again.
+        val limits = if (biz == null || b.status == BillStatus.PAID || b.status == BillStatus.REJECTED) emptyList() else listOfNotNull(
+            CashRule.budget(b.amountPaise, dao.paidSince(from) + dao.committed(b.id), biz.weeklyBudgetPaise, week),
+            CashRule.cash(b.amountPaise, biz.cashPaise?.let { it - dao.paidSince(biz.cashAt ?: 0) - dao.committed(b.id) }, biz.weeklyFixedPaise, week))
         val line = if (b.qtyMilli != null && b.unit != null && b.ratePaise != null && b.rateUnit != null) TradeLine(b.qtyMilli, b.unit, b.ratePaise, b.rateUnit, deal?.bagGrams) else null
         return BillView(b, b.supplierId?.let { dao.partyNow(it) }, deal, saved, claim, BillRule.check(
             BillFacts(b.id, b.supplierId, b.billNo, b.amountPaise, LocalDate.ofEpochDay(b.day), b.accountNo, line),
             earlier.map { EarlierBill(it.id, it.supplierId!!, it.billNo, it.amountPaise, LocalDate.ofEpochDay(it.day)) },
-            deal?.let { SlipFacts(it.slipNo, it.amountPaise, line = TradeLine(it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.bagGrams), billedBy = earlier.firstOrNull { e -> e.dealId == it.id }?.billNo) },
+            deal?.let { SlipFacts(it.slipNo, it.amountPaise, returned, line = TradeLine(it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.bagGrams), billedBy = earlier.firstOrNull { e -> e.dealId == it.id }?.billNo) },
             AccountFacts(saved?.accountNo, claim?.accountNo),
-            dao.exceptions(b.id).map { OwnerException(it.rule, it.relatedId, it.reason) },
+            dao.exceptions(b.id).map { OwnerException(it.rule, it.relatedId, it.reason) }, limits,
         ))
     }
     fun billView(id: String) = combine(dao.bill(id), dao.billInputs()) { b, _ -> b }.map { b -> b?.let { view(dao.billNow(id)!!) } }
@@ -192,9 +204,9 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     suspend fun addException(billId: String, finding: Finding, reason: String) = db.withTransaction {
         require(reason.trim().length >= 5) { "Write the reason" }
         val b = dao.billNow(billId)!!
-        check(b.status == BillStatus.OPEN && finding.rule in BillRule.OVERRIDABLE && finding in view(b).verdict.findings)
+        check(b.status == BillStatus.OPEN && finding.rule in BillRule.ALLOWABLE && finding in view(b).verdict.findings)
         dao.add(BillException(newId(), billId, finding.rule, finding.relatedId!!, finding.reason, reason.trim(), now()))
-        log("Owner marked bill ${b.billNo} as a genuine new bill. Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
+        log((if (finding.rule in BillRule.OWN_LIMITS) "Owner allowed bill ${b.billNo} past their own limit" else "Owner marked bill ${b.billNo} as a genuine new bill") + ". Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
     }
     suspend fun rejectBill(billId: String) = db.withTransaction {
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.OPEN)
