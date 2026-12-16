@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BlueStacks crashes when it installs a package that has no version name. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="1" android:versionName="1.0" />
+<!-- Stand-in speech services for emulators without one. They are in the test package only, never in Gaddi. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="1" android:versionName="1.0">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application>
+        <service android:name="com.axiom.gaddi.RefusingSpeech" android:exported="true" android:label="Test speech that refuses"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
+        <service android:name="com.axiom.gaddi.WorkingSpeech" android:exported="true" android:label="Test speech that answers"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
+    </application>
+</manifest>

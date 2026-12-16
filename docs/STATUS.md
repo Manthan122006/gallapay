@@ -1,4 +1,4 @@
-# Status of 0.2.0, 16 Dec 2026
+# Status of 0.3.0, 16 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -16,18 +16,26 @@
 | M10 Safe payments | PAY/HOLD/BLOCK, account check, weekly budget and cash warnings | Tests, emulator; photo to HOLD repeated on the release APK offline |
 | M11 Brokerage | Per deal, settled or not | Tests, emulator |
 | M12 Billing | Invoice with GST split | Tests; the no-tax invoice in the emulator |
-| M13 Munim mode | **Not built.** Needs a server and login | |
+| M13 Munim mode | On the same phone: own number and PIN, writes records, cannot approve or change accounts and limits. **A second phone needs a server** | Tests on every blocked action, emulator |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
 
-Tests: 71 on the computer, 10 in the emulator, all passing. Lint has no errors.
-Upgrade: a khata made in 0.1.0 opened in the 0.2.0 release with the same balance.
+## What 0.3.0 fixed
+| Reported | Cause found | Proof of the fix |
+|---|---|---|
+| Slide to approve hangs | Each finger movement started its own animation; the last one cancelled the approval. A quick slide registered 0 of 15 times in the emulator | 60 of 60, with real touch events, including an instant lift. One action per slide; cancel, wrong PIN and turning the phone all recover |
+| Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
+| No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
+
+Tests: 122 on the computer, 14 in the emulator, all passing. Lint has no errors.
+Upgrade: a khata made in 0.2.0 opened in the 0.3.0 release, offline, with the same balance.
 
 ## Not verified, needs a phone
-Fingerprint or PIN approval and app lock, voice to text, spoken replies, the camera, calling the saved number, a real UPI app, placing the widget, speed and battery.
+Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, calling the saved number, a real UPI app, placing the widget, speed and battery.
 
 ## Not built, and why
 - Gemma and IndicConformer: need the test phone's specs. The reader is pattern based; voice uses the phone's own speech service.
-- Munim sync, two-sided confirmation link: need a server account.
+- SMS codes (OTP): the screens and steps are ready, but no SMS service is set up, so Gaddi says the number is not verified. Needs a Firebase project on the paid Blaze plan; see `Otp` in `Accounts.kt`.
+- A munim on a second phone, two-sided confirmation link: need a server account.
 - Razorpay test mode: needs keys and internet, which the app does not have.
 - Automatic replies, automatic payments, automatic call-recording import: Gaddi never sends or pays by itself.
 
@@ -36,7 +44,7 @@ Fingerprint or PIN approval and app lock, voice to text, spoken replies, the cam
 - Turning a voice note into text needs Android 13 and a speech service that accepts files. On older phones the note can be played and typed.
 - Bill photos and voice notes sit in private app storage but are not inside the encrypted database.
 - "Called" means the dialler was opened. Gaddi cannot hear the call; the owner confirms the answer.
-- One bill per purchase. Screens are in English with mandi words.
+- One bill per purchase. Hindi and Gujarati screens were written by Gaddi's makers and need a native speaker's review. Slips, invoices and the record stay in English.
 - GST rates and the split follow what the owner enters. Have an accountant check an invoice before real use.
 - Screenshots of real data are blocked on purpose; practice data can be captured.
 
@@ -46,4 +54,5 @@ Fingerprint or PIN approval and app lock, voice to text, spoken replies, the cam
 - Added safeguard: a purchase already covered by one bill puts a second bill on HOLD.
 - The owner may allow a bill past their own weekly budget or cash limit, with a reason and their fingerprint. It clears nothing else.
 - UPI test mode uses a payee that does not exist, so money cannot move.
+- A PIN reset with the phone's lock holds payments for 24 hours if a munim also uses that phone. Fingerprint approval is off there too.
 - The launcher icon is a placeholder.

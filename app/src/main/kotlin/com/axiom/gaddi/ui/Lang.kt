@@ -42,6 +42,11 @@ object Lang {
 }
 fun tr(s: String) = Lang.tr(s)
 
+private val places = mapOf(Show.EN to java.util.Locale.ENGLISH, Show.HI to java.util.Locale.forLanguageTag("hi-IN"), Show.GU to java.util.Locale.forLanguageTag("gu-IN"))
+/** Dates on screen follow the display language. Slips and invoices stay in English, because buyers of any language open them. */
+fun dates(pattern: String): java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern(pattern, places.getValue(Lang.now))
+val dayFormat get() = dates("d MMM yyyy")
+
 /** Used by every screen in place of Material's Text, so nothing has to remember to translate. */
 @Composable fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, textAlign: TextAlign? = null, overflow: TextOverflow = TextOverflow.Clip, softWrap: Boolean = true, maxLines: Int = Int.MAX_VALUE, style: TextStyle = LocalTextStyle.current) =
     PlainText(tr(text), modifier, color, fontWeight = fontWeight, textAlign = textAlign, overflow = overflow, softWrap = softWrap, maxLines = maxLines, style = style)

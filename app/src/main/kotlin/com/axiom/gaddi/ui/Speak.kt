@@ -44,7 +44,7 @@ fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Ton
  * Every place that takes speech uses this: tap, speak, see the words arrive, correct them. [onWords] gets the words as they
  * come and once more when finished. If the phone cannot listen in this language, the other ways in are offered here.
  */
-@Composable fun SpeakPanel(example: String, onLang: (Tongue) -> Unit = {}, beforeListening: () -> Unit = {}, onWords: (String, Boolean) -> Unit) {
+@Composable fun SpeakPanel(example: String, showExample: Boolean = true, onLang: (Tongue) -> Unit = {}, beforeListening: () -> Unit = {}, onWords: (String, Boolean) -> Unit) {
     val c = LocalContext.current; val voice = remember { Voice(c) }; DisposableEffect(Unit) { onDispose { voice.close() } }
     var lang by remember { mutableStateOf(spoken(c)) }; LaunchedEffect(lang) { onLang(lang) }; val buzz = rememberBuzz(); val words by rememberUpdatedState(onWords)
     LaunchedEffect(voice.partial) { if (voice.partial.isNotBlank()) words(voice.partial, false) }
@@ -59,7 +59,7 @@ fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Ton
             MicOrb(voice.listening, voice.level) { if (voice.listening) voice.stop() else if (!voice.available && canWindow) openWindow() else if (!voice.available || ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else ask.launch(Manifest.permission.RECORD_AUDIO) }
         }
         AnimatedContent(when { voice.listening && voice.partial.isNotBlank() -> "Tap the square when you finish"; voice.listening -> "Listening…"; else -> "Tap and speak" }, transitionSpec = { fadeIn(tween(160)).togetherWith(fadeOut(tween(90))) }, label = "state") { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge) }
-        if (!voice.listening) Soft(example, Modifier.padding(horizontal = 12.dp), color = Ink.Mist)
+        if (!voice.listening && showExample) Soft(example, Modifier.padding(horizontal = 12.dp), color = Ink.Mist)
         voice.notice?.let { Soft(it, color = Ink.Thread) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) { Tongue.entries.forEach { t -> val on = t == lang; Box(Modifier.tap { if (!voice.listening) { lang = t; Mode.choose(c, "voice", t.name) } }.clip(RoundedCornerShape(12.dp)).background(if (on) Color.White.copy(alpha = .16f) else Color.Transparent).heightIn(min = 48.dp).padding(horizontal = 12.dp).semantics { selected = on }, Alignment.Center) { Text(t.label, color = if (on) Ink.Thread else Color.White, style = MaterialTheme.typography.labelMedium) } } }
         voice.problem?.let { Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .10f), RoundedCornerShape(16.dp)).padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(10.dp)) {

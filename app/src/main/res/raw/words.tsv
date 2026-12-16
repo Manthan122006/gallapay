@@ -594,7 +594,7 @@ Save new account {}	नया खाता {} सेव करें	નવુ�
 They did not ask for this	उन्होंने ऐसा नहीं कहा	તેમણે આવું નથી કહ્યું
 Number you saved	आपका सेव नंबर	તમારો સેવ નંબર
 New account came from	नया खाता कहाँ से आया	નવું ખાતું ક્યાંથી આવ્યું
-Never call a number given in the new message or bill. Your fingerprint proves it is you; only the call proves the account is theirs.	नए संदेश या बिल में दिए नंबर पर फ़ोन न करें। आपका PIN बताता है कि आप हैं; खाता उनका है यह सिर्फ़ फ़ोन से पता चलेगा।	નવા સંદેશ કે બિલમાં આપેલા નંબર પર ફોન ન કરો. તમારો PIN બતાવે છે કે તમે છો; ખાતું તેમનું છે એ માત્ર ફોનથી ખબર પડે.
+Never call a number given in the new message or bill. Your PIN proves it is you; only the call proves the account is theirs.	नए संदेश या बिल में दिए नंबर पर फ़ोन न करें। आपका PIN बताता है कि आप हैं; खाता उनका है यह सिर्फ़ फ़ोन से पता चलेगा।	નવા સંદેશ કે બિલમાં આપેલા નંબર પર ફોન ન કરો. તમારો PIN બતાવે છે કે તમે છો; ખાતું તેમનું છે એ માત્ર ફોનથી ખબર પડે.
 Payments stopped	भुगतान रोका	ચુકવણી રોકી
 You call the saved number	आप सेव नंबर पर फ़ोन करें	તમે સેવ નંબર પર ફોન કરો
 You decide	आप फ़ैसला करें	તમે નિર્ણય કરો
@@ -947,3 +947,12 @@ Sign in to see your day	अपना दिन देखने को लॉग�
 Today (demo)	आज (डेमो)	આજ (ડેમો)
 Call them	फ़ोन करें	ફોન કરો
 Choose the broker.	दलाल चुनें।	દલાલ પસંદ કરો.
+{} bori × {} kg = {} kg × {}/kg	{} बोरी × {} किलो = {} किलो × {}/किलो	{} બોરી × {} કિલો = {} કિલો × {}/કિલો
+{} bori × {}/bori	{} बोरी × {}/बोरी	{} બોરી × {}/બોરી
+{} kg × {}/kg	{} किलो × {}/किलो	{} કિલો × {}/કિલો
+{} quintal × {}/quintal	{} क्विंटल × {}/क्विंटल	{} ક્વિન્ટલ × {}/ક્વિન્ટલ
+“Shah Kirana ko teen bori moong, 92 rupaye kilo”	“शाह किराना को तीन बोरी मूंग, 92 रुपये किलो”	“શાહ કિરાણાને ત્રણ બોરી મગ, 92 રૂપિયા કિલો”
+“Trader B se 3 bori moong, 91 rupaye kilo”	“ट्रेडर बी से तीन बोरी मूंग, 91 रुपये किलो”	“ટ્રેડર બી પાસેથી ત્રણ બોરી મગ, 91 રૂપિયા કિલો”
+“Trader B ka bill number 101, total 27,450 rupaye”	“ट्रेडर बी का बिल नंबर 101, कुल 27,450 रुपये”	“ટ્રેડર બી નું બિલ નંબર 101, કુલ 27,450 રૂપિયા”
+“Moong mogar 92 rupaye kilo, chana 5200 quintal”	“मूंग मोगर 92 रुपये किलो, चना 5200 क्विंटल”	“મગ મોગર 92 રૂપિયા કિલો, ચણા 5200 ક્વિન્ટલ”
+Save it as an order	ऑर्डर में रखें	ઓર્ડરમાં રાખો

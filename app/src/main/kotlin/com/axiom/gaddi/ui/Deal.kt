@@ -54,7 +54,7 @@ data class Slot(val value: String = "", val heard: String = "", val source: Stri
 }
 fun <T> Read<T>.slot(show: (T) -> String) = value?.let { show(it).let { s -> Slot(s, s, source, sure) } } ?: Slot()
 fun plain(p: Long) = Money.format(p).removePrefix("₹").replace(",", "")
-private val soon = DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH)
+private val soon get() = dates("EEE d MMM")
 fun dayWord(day: Long): String = when (val n = day - today().toEpochDay()) { 0L -> "Today"; 1L -> "Tomorrow"; else -> LocalDate.ofEpochDay(day).format(soon) + if (n < 0) ", ${-n} days ago" else "" }
 
 data class OrderState(
@@ -132,8 +132,8 @@ data class OrderState(
 }
 
 @Composable private fun SpeakHero(vm: OrderVm, speaker: Speaker, setLang: (Tongue) -> Unit) {
-    val sale = vm.kind == DealKind.SALE; var typing by remember { mutableStateOf(vm.s.text.isNotBlank()) }; var live by remember { mutableStateOf(false) }
-    SpeakPanel(if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", setLang, { speaker.hush(); live = true; typing = false; vm.startOver() }) { t, last -> vm.type(t); if (last) live = false }
+    val sale = vm.kind == DealKind.SALE; var typing by remember { mutableStateOf(vm.s.text.isNotBlank()) }
+    SpeakPanel(if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", vm.s.text.isBlank(), setLang, { speaker.hush(); typing = false; vm.startOver() }) { t, _ -> vm.type(t) }
     val used = vm.s.slots.filter { it.value == it.heard }.map { it.source }
     if (vm.s.text.isNotBlank() && !typing) HeardWords(MandiReader.tidy(vm.s.text), used) { typing = true }
     else CompositionLocalProvider(LocalContentColor provides Ink.Text) { TextField(vm.s.text, { typing = true; vm.type(it) }, Modifier.fillMaxWidth(), placeholder = { Text("Or type or paste the order", color = Ink.Soft) }, maxLines = 4, shape = RoundedCornerShape(14.dp), colors = TextFieldDefaults.colors(focusedContainerColor = Ink.Card, unfocusedContainerColor = Ink.Card, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)) }
@@ -212,8 +212,8 @@ data class OrderState(
     vm.asking?.let { w -> Sheet("Your decision", { vm.asking = null }) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Decision.WARN.look) }
         w.forEach { Text(it.reason, style = MaterialTheme.typography.titleMedium) }; who?.party?.creditLimitPaise?.let { if (sale) Exposure(who.balancePaise, amount ?: 0, it) }
-        Soft("If you go ahead, this warning is kept in the record."); Problem(vm.problem)
-        Main("Change the order") { vm.asking = null }; if (a.staff) Soft("Only the owner can go past a warning. Save it as an order and they will see it.") else Second("Go ahead anyway", color = Ink.Warn, enabled = !vm.busy) { vm.save(w, saved) }
+        if (!a.staff) Soft("If you go ahead, this warning is kept in the record."); Problem(vm.problem)
+        Main("Change the order") { vm.asking = null }; if (a.staff) { Second("Save it as an order", enabled = !vm.busy) { vm.later { vm.asking = null; back() } }; Soft("Only the owner can go past a warning. Save it as an order and they will see it.") } else Second("Go ahead anyway", color = Ink.Warn, enabled = !vm.busy) { vm.save(w, saved) }
     } }
     vm.poor?.let { Sheet("Check quality first", { vm.poor = null }) { Box(Modifier.fillMaxWidth(), Alignment.Center) { Stamp(Decision.WARN.look) }; Text(it, style = MaterialTheme.typography.titleMedium); Main("Choose another supplier") { vm.poor = null; back() }; Second("Buy anyway", color = Ink.Warn) { vm.acceptPoor(saved) } } }
     newParty?.let { PartySheet(null, it, type, { newParty = null }) { id -> newParty = null; vm.set(vm.s.copy(party = vm.s.party.edit(id))) } }

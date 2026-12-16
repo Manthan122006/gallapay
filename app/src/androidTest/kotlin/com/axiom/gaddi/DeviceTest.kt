@@ -31,6 +31,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DeviceTest {
     private val c = InstrumentationRegistry.getInstrumentation().targetContext
+    /** Photos and voice notes belong to whoever is signed in; these tests use the demo khata. */
+    @org.junit.Before fun demo() = Mode.setPractice(c, true)
     private fun page(vararg lines: String, tilt: Float = 0f) = File(c.cacheDir, "bill.jpg").also { f ->
         val b = Bitmap.createBitmap(1200, 1600, Bitmap.Config.ARGB_8888); val g = Canvas(b); g.drawColor(0xFFF4F1E8.toInt()); g.rotate(tilt, 600f, 800f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 44f; color = 0xFF222222.toInt() }
@@ -110,11 +112,32 @@ class DeviceTest {
         lateinit var v: android.view.View
         InstrumentationRegistry.getInstrumentation().runOnMainSync { v = HisaabWidget.views(c, Today(27_600_00, 18_300_00, 5_000_00, 2_000_00), 55_200_00).apply(c, android.widget.FrameLayout(c))
             v.measure(android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(440, android.view.View.MeasureSpec.EXACTLY)); v.layout(0, 0, 900, 440) }
-        assertEquals(listOf("₹27,600", "₹18,300", "₹5,000", "₹2,000", "To collect ₹55,200"), listOf(R.id.sales, R.id.bought, R.id.money_in, R.id.money_out, R.id.pending).map { v.findViewById<android.widget.TextView>(it).text.toString() })
+        assertEquals(listOf("₹27,600", "₹18,300", "₹5,000", "₹2,000", "₹55,200 to collect"), listOf(R.id.sales, R.id.bought, R.id.money_in, R.id.money_out, R.id.pending).map { v.findViewById<android.widget.TextView>(it).text.toString() })
         val b = Bitmap.createBitmap(900, 440, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(c.getExternalFilesDir(null), "widget.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     @Test fun morningReminderRuns() = runBlocking {
         val w = WorkManager.getInstance(c); val job = OneTimeWorkRequestBuilder<Daily>().build(); w.enqueue(job)
         val end = withTimeout(30_000) { w.getWorkInfoByIdFlow(job.id).first { it?.state?.isFinished == true } }; assertEquals(WorkInfo.State.SUCCEEDED, end!!.state)
     }
+    /** Through Android's real speech binding: the first service refuses the language, the second answers, and the words make a deal. */
+    @Test fun speechChangesServiceByItselfAndFillsADeal() = runBlocking {
+        val i = InstrumentationRegistry.getInstrumentation(); for (p in listOf(c.packageName, i.context.packageName)) i.uiAutomation.grantRuntimePermission(p, android.Manifest.permission.RECORD_AUDIO)
+        val found = Voice.find(c).filter { it.key.startsWith("com.axiom.gaddi.test") }; assertEquals("both test services are visible", 2, found.size); val order = found.sortedBy { "Working" in it.key }
+        for (t in listOf(Tongue.HI, Tongue.GU, Tongue.EN)) {
+            Voice.forget(); val done = kotlinx.coroutines.CompletableDeferred<String>(); lateinit var v: Voice
+            i.runOnMainSync { v = Voice(c, order); v.start(t) { done.complete(it) } }
+            val text = withTimeout(12_000) { done.await() }; i.runOnMainSync { v.close() }
+            val d = MandiReader.readDeal(text, listOf(KnownName("s", "Shah Kirana"), KnownName("x", "Patil Traders")), listOf(KnownName("m", "Moong Mogar A", listOf("moong mogar", "मूंग मोगर", "મૂંગ મોગર", "મગ મોગર"))))
+            assertEquals(text, listOf("s", "m", 3000L, MandiUnit.BORI, 92_00L, MandiUnit.KG), listOf(d.party.value, d.item.value, d.qtyMilli.value, d.unit.value, d.ratePaise.value, d.rateUnit.value))
+        }
+    }
+    /** Two owners' khatas: different files, different passwords, and neither opens with the other's. */
+    @Test fun oneAccountCannotOpenAnothersKhata() = runBlocking {
+        System.loadLibrary("sqlcipher"); val names = listOf("khata_test_a.db", "khata_test_b.db"); names.forEach { c.deleteDatabase(it) }
+        fun open(file: String, owner: String) = Room.databaseBuilder(c, GaddiDb::class.java, file).openHelperFactory(SupportOpenHelperFactory("x'${Vault.password(c, owner).decodeToString()}'".toByteArray())).build()
+        open(names[0], names[0]).apply { dao().save(Item("1", "Moong")); close() }; assertFalse(Vault.password(c, names[0]).contentEquals(Vault.password(c, names[1])))
+        val wrong = open(names[0], names[1]); assertTrue(runCatching { wrong.dao().itemsNow() }.isFailure); wrong.close()
+        open(names[0], names[0]).apply { assertEquals("Moong", dao().itemsNow().single().name); close() }; names.forEach { c.deleteDatabase(it); c.getSharedPreferences("gaddi_key", 0).edit().remove("k_$it").commit() }
+    }
+    @Test fun sealedSecretsComeBackWhole() { val b = "Ahmed 9876543210 ₹".toByteArray(); val s = Vault.seal(b); assertFalse(s.contains("9876543210")); assertArrayEquals(b, Vault.open(s)); assertNotEquals("never sealed the same way twice", s, Vault.seal(b)) }
 }

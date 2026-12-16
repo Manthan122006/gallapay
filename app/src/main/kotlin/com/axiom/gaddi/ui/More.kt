@@ -28,7 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
-private val when_ = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH)
+private val when_ get() = dates("d MMM, h:mm a")
 fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(when_)
 
 @HiltViewModel class MoreVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val log = repo.dao.audit(); val items = repo.dao.items(); val business = repo.dao.business() }

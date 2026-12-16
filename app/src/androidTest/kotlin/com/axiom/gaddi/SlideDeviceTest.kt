@@ -29,8 +29,8 @@ class SlideDeviceTest {
         var done = 0; var b = Rect.Zero
         ActivityScenario.launch(ComponentActivity::class.java).use { s ->
             s.onActivity { it.setContent { GaddiTheme { Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.padding(16.dp).onGloballyPositioned { c -> b = c.boundsInWindow() }) { SlideTo("Slide to approve") { done++ } } } } } }
-            SystemClock.sleep(2500); val y = b.center.y; val from = b.left + 70f; val to = b.right - 4f; val missed = mutableListOf<Int>()
-            for (rest in listOf(300L, 60L, 16L, 0L)) { missed.clear(); done = 0; for (n in 0 until 15) {
+            for (i in 1..60) { if (b != Rect.Zero) break; SystemClock.sleep(250) }; SystemClock.sleep(3000); val y = b.center.y; val from = b.left + 70f; val to = b.right - 4f; val missed = mutableListOf<Int>()
+            for (rest in listOf(300L, 60L, 16L, 0L)) { missed.clear(); done = 0; for (k in 0 until 15) { val n = if (k % 3 == 0) 0 else k
                 val before = done; val down = SystemClock.uptimeMillis(); send(down, MotionEvent.ACTION_DOWN, from, y)
                 val steps = 8 + n % 30; for (i in 1..steps) { SystemClock.sleep((n % 4).toLong()); send(down, MotionEvent.ACTION_MOVE, from + (to - from) * i / steps, y + i % 3) }
                 repeat(4) { send(down, MotionEvent.ACTION_MOVE, to + it * .4f, y) }; SystemClock.sleep(rest); send(down, MotionEvent.ACTION_UP, to + 2f, y)

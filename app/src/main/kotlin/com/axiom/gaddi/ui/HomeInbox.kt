@@ -74,7 +74,7 @@ private data class Todo(val title: String, val sub: String, val icon: Int, val t
     val a = LocalActivity.current; val name = Mode.account(a)?.name ?: b?.owner.orEmpty(); val hello = remember(Lang.now, name) { hello(a, name) }; val day = remember(deals, ledger) { beads(deals, ledger) }; val t = remember(deals, ledger) { Ops.today(deals, ledger) }
     val moving by vm.moving.collectAsStateWithLifecycle(0)
     Page(hello ?: "Aaj", color = Ink.Navy, hero = {
-        Soft(listOf(b?.name.orEmpty(), today().format(DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH))).filter { it.isNotEmpty() }.joinToString(", "), color = Ink.Mist); Spacer(Modifier.height(4.dp)); Tarazu(get, pay)
+        Soft(listOf(b?.name.orEmpty(), today().format(dates("EEEE d MMMM"))).filter { it.isNotEmpty() }.joinToString(", "), color = Ink.Mist); Spacer(Modifier.height(4.dp)); Tarazu(get, pay)
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).tap("Open payments to collect") { open("dues") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft("You will get", color = Ink.Mist); Rolling(get, AmountStyle, Ink.Mint) }
             Column(Modifier.weight(1f).tap("Open bills") { open("bills") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft("You will pay", color = Ink.Mist); Rolling(pay, AmountStyle, Color.White) }
@@ -125,7 +125,7 @@ private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> {
     LazyPage("Inbox") {
         item { Chips(InboxStatus.entries, tab, { s -> "${s.label} ${rows.count { it.status == s }}" }) { tab = it }; Spacer(Modifier.height(8.dp)) }
         if (shown.isEmpty()) item { Empty(R.drawable.ic_inbox, if (tab == InboxStatus.NEW) "All caught up" else "Nothing done yet", "Share a message, voice note, bill photo or PDF to Gaddi from WhatsApp, or capture one here.", "Capture", capture) }
-        items(shown, key = { it.id }) { i -> Column(Modifier.animateItem()) { Line(i.title, i.line, icon = i.icon, tint = if (i.kind == InboxKind.ACCOUNT_CHANGE) Ink.Hold else Ink.Navy, trailing = { Soft(i.createdAt.toDay().format(DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH))) }, onClick = { open("item/${i.id}") }); HorizontalDivider(color = Ink.Line) } }
+        items(shown, key = { it.id }) { i -> Column(Modifier.animateItem()) { Line(i.title, i.line, icon = i.icon, tint = if (i.kind == InboxKind.ACCOUNT_CHANGE) Ink.Hold else Ink.Navy, trailing = { Soft(i.createdAt.toDay().format(dates("d MMM"))) }, onClick = { open("item/${i.id}") }); HorizontalDivider(color = Ink.Line) } }
     }
 }
 

@@ -178,7 +178,7 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         }
     }) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), androidx.compose.ui.Alignment.Center) { Stamp(look) }
-        if (open && can) { Panel { Fact("Number you saved", p.phone!!, true); Fact("New account came from", k.source); Soft("Never call a number given in the new message or bill. Your fingerprint proves it is you; only the call proves the account is theirs.") }
+        if (open && can) { Panel { Fact("Number you saved", p.phone!!, true); Fact("New account came from", k.source); Soft("Never call a number given in the new message or bill. Your PIN proves it is you; only the call proves the account is theirs.") }
             Panel { Timeline(listOf(Step("Payments stopped", stamp(k.createdAt), true, Ink.Hold), Step("You call the saved number", k.calledAt?.let(::stamp), k.calledAt != null, Ink.Hold), Step("You decide", "Save the new account or keep the old one", false, Ink.Hold))) } }
         else if (open) Panel(edge = Ink.Hold) { Text("No trusted number to call", style = MaterialTheme.typography.titleMedium); Text("There was no phone number saved for ${p.name} before this request. A number added later cannot prove it. Keep paying the saved account, or meet them in person.") }
     }

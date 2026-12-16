@@ -115,7 +115,7 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
 /**
  * A deliberate slide, so nothing is confirmed by a stray touch. The knob follows the finger directly; starting an
  * animation for each movement let the last one cancel the confirmation. It fires once, then waits with the knob held until
- * [working] ends. It never shows success: only the saved record changes what the screen says. Screen readers get a button.
+ * [working] ends. Nothing is reset when a drag starts, because that callback can arrive after the first movements. It never shows success: only the saved record changes what the screen says. Screen readers get a button.
  */
 @Composable fun SlideTo(text: String, color: Color = Ink.Navy, enabled: Boolean = true, working: Boolean = false, onDone: () -> Unit) {
     val buzz = rememberBuzz(); var width by remember { mutableFloatStateOf(1f) }; var x by remember { mutableFloatStateOf(0f) }; var held by remember { mutableStateOf(false) }; var fired by remember { mutableStateOf(false) }
@@ -132,7 +132,7 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
             if (on && !held) for (i in 0..2) { val p = (hint.value * 1.6f - i * .2f).coerceIn(0f, 1f); val cx = knob + 8.dp.toPx() + i * 12.dp.toPx(); val h = 6.dp.toPx(); val a = sin(p * PI.toFloat()) * .7f
                 drawLine(Color.White.copy(alpha = a), Offset(cx, center.y - h), Offset(cx + h, center.y), 2.5.dp.toPx(), StrokeCap.Round); drawLine(Color.White.copy(alpha = a), Offset(cx + h, center.y), Offset(cx, center.y + h), 2.5.dp.toPx(), StrokeCap.Round) } } }
         .semantics(mergeDescendants = true) { role = Role.Button; if (working || fired) stateDescription = tr("Working"); if (on) onClick(tr(text)) { fire(); true } else disabled() }
-        .draggable(rememberDraggableState { d -> x = (x + d).coerceIn(0f, end) }, Orientation.Horizontal, on, onDragStarted = { x = 0f; held = true }, onDragStopped = { held = false; if (x > end * .72f) fire() else x = 0f }), Alignment.CenterStart) {
+        .draggable(rememberDraggableState { d -> held = true; x = (x + d).coerceIn(0f, end) }, Orientation.Horizontal, on, onDragStopped = { held = false; if (x > end * .72f) fire() else x = 0f }), Alignment.CenterStart) {
         Text(if (working || fired) "One moment…" else text, Modifier.fillMaxWidth().padding(start = if (working || fired) 16.dp else 108.dp, end = if (working || fired) 72.dp else 16.dp).graphicsLayer { alpha = if (working || fired) 1f else 1f - share() }, color = if (live) Color.White else Ink.Soft, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
         Box(Modifier.graphicsLayer { translationX = at }.padding(6.dp).size(52.dp).background(if (live) Color.White else Ink.Line, RoundedCornerShape(15.dp)), Alignment.Center) {
             if (working || fired) CircularProgressIndicator(Modifier.size(24.dp), color = color, strokeWidth = 3.dp) else Ico(R.drawable.ic_chevron_right, null, if (live) color else Ink.Soft, 28) }
@@ -197,7 +197,7 @@ data class Bead(val at: Long, val paise: Long, val title: String, val side: Int,
             beads.forEachIndexed { i, b -> val px = x(times[i]); if (px <= n + 2) { val r = (4 + 6 * sqrt(b.paise.toFloat() / top)).dp.toPx(); val py = y - b.side * 30.dp.toPx()
                 if (b.side != 0) drawLine(b.color.copy(alpha = .55f), Offset(px, y), Offset(px, py), 1.5.dp.toPx()); if (b == picked) drawCircle(b.color.copy(alpha = .18f), r + 6.dp.toPx(), Offset(px, py)); drawCircle(Ink.Card, r + 1.5.dp.toPx(), Offset(px, py)); drawCircle(b.color, r, Offset(px, py)) } }
         }
-        Row(Modifier.fillMaxWidth()) { for (h in listOf(from.toInt(), ((from + to) / 2).toInt(), to.toInt())) { Text(java.time.LocalTime.of(h % 24, 0).format(java.time.format.DateTimeFormatter.ofPattern("h a", java.util.Locale.ENGLISH)), Modifier.weight(1f), color = Ink.Soft, style = MaterialTheme.typography.labelSmall, textAlign = if (h == from.toInt()) TextAlign.Start else if (h == to.toInt()) TextAlign.End else TextAlign.Center) } }
+        Row(Modifier.fillMaxWidth()) { for (h in listOf(from.toInt(), ((from + to) / 2).toInt(), to.toInt())) { Text(java.time.LocalTime.of(h % 24, 0).format(dates("h a")), Modifier.weight(1f), color = Ink.Soft, style = MaterialTheme.typography.labelSmall, textAlign = if (h == from.toInt()) TextAlign.Start else if (h == to.toInt()) TextAlign.End else TextAlign.Center) } }
         picked?.let { b -> androidx.compose.animation.AnimatedContent(b, label = "bead") { x -> Row(Modifier.fillMaxWidth().let { m -> if (x.to != null) m.tap("Open") { open(x.to) } else m }.background(x.color.copy(alpha = .08f), RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Box(Modifier.size(10.dp).background(x.color, CircleShape)); Column(Modifier.weight(1f)) { Text(x.title, style = MaterialTheme.typography.titleSmall); Soft(stamp(x.at).substringAfter(", ")) }; Text(Money.format(x.paise), style = MaterialTheme.typography.titleMedium) } } }
     }
 }

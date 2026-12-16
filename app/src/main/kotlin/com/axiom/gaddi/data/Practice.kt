@@ -15,7 +15,7 @@ class Practice @Inject constructor(private val db: GaddiDb, private val dao: Gad
         val old = System.currentTimeMillis() - 12L * 86_400_000
         suspend fun party(name: String, type: PartyType, n: Int, limit: Long? = null, also: String = "") = newId().also { dao.save(Party(it, name, type, "000000000$n", old, also, limit, old)) }
         suspend fun owes(p: String, paise: Long) = dao.add(LedgerEntry(newId(), p, paise, "Opening balance", null, old, newId()))
-        val moong = repo.saveItem(null, "Moong Mogar A", "moong mogar, moong, mogar, मूंग मोगर, મૂંગ મોગર", 100_000)
+        val moong = repo.saveItem(null, "Moong Mogar A", "moong mogar, moong, mogar, मूंग मोगर, मूंग, મૂંગ મોગર, મગ મોગર, મગ", 100_000)
         repo.saveItem(null, "Masoor", "masur, मसूर, મસૂર", 100_000); repo.saveItem(null, "Gehu", "gehun, gehoon, wheat, गेहूं, गेहूँ, गहू, ઘઉં", null)
         val shah = party("Shah Kirana", PartyType.BUYER, 1, 50_000_00, "shah, शाह किराना, શાહ કિરાણા"); val patil = party("Patil Traders", PartyType.BUYER, 2, 50_000_00, "patil, पाटिल"); owes(shah, 27_600_00); owes(patil, 62_000_00)
         val mahesh = party("Maheshbhai", PartyType.BROKER, 3, also = "mahesh, महेशभाई, મહેશભાઈ")
