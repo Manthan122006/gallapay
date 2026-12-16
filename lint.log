@@ -1,0 +1,108 @@
+Calculating task graph as no cached configuration is available for tasks: :app:lintDebug
+> Task :app:preBuild UP-TO-DATE
+> Task :core:rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :core:rules:processResources NO-SOURCE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :core:rules:compileKotlin UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :core:rules:compileJava NO-SOURCE
+> Task :core:rules:classes UP-TO-DATE
+> Task :core:rules:jar UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:extractProguardFiles
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:kspDebugKotlin UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:hiltCollectClassesDebug UP-TO-DATE
+> Task :app:hiltAggregateDepsDebug UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:hiltJavaCompileDebug UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///Users/manthangajra/Documents/Gaddi/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///Users/manthangajra/Documents/Gaddi/app/build/reports/lint-results-debug.sarif
+Lint found 1 error, 37 warnings and 1 hint. First failure:
+/Users/manthangajra/Documents/Gaddi/app/src/main/kotlin/com/axiom/gaddi/ui/More.kt:71: Error: Must be one of: PackageManager.PERMISSION_GRANTED, PackageManager.PERMISSION_DENIED [WrongConstant]
+This issue has been automatically fixed.
+        if (android.os.Build.VERSION.SDK_INT >= 33) { var on by remember { mutableStateOf(a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 0) }; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { on = it; if (!it) vm.problem = "Reminders are off for Gaddi. Turn them on in the phone's app settings." }
+                                                                                                                                                                   ~
+
+
+> Task :app:lintDebug FAILED
+Lint found 1 error, 37 warnings, 1 hint. First failure:
+
+/Users/manthangajra/Documents/Gaddi/app/src/main/kotlin/com/axiom/gaddi/ui/More.kt:71: Error: Must be one of: PackageManager.PERMISSION_GRANTED, PackageManager.PERMISSION_DENIED [WrongConstant]
+        if (android.os.Build.VERSION.SDK_INT >= 33) { var on by remember { mutableStateOf(a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 0) }; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { on = it; if (!it) vm.problem = "Reminders are off for Gaddi. Turn them on in the phone's app settings." }
+                                                                                                                                                                   ~
+
+   Explanation for issues of type "WrongConstant":
+   Ensures that when parameter in a method only allows a specific set of
+   constants, calls obey those rules.
+
+
+The full lint text report is located at:
+  /Users/manthangajra/Documents/Gaddi/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:lintDebug' (registered by plugin 'com.android.internal.application').
+> Lint found errors in the project; aborting build.
+  
+  Fix the issues identified by lint, or create a baseline to see only new errors.
+  To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
+  ```
+  android {
+      lint {
+          baseline = file("lint-baseline.xml")
+      }
+  }
+  ```
+  For more details, see https://developer.android.com/studio/write/lint#snapshot
+  
+  Lint found 1 error, 37 warnings, 1 hint. First failure:
+  
+  /Users/manthangajra/Documents/Gaddi/app/src/main/kotlin/com/axiom/gaddi/ui/More.kt:71: Error: Must be one of: PackageManager.PERMISSION_GRANTED, PackageManager.PERMISSION_DENIED [WrongConstant]
+          if (android.os.Build.VERSION.SDK_INT >= 33) { var on by remember { mutableStateOf(a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 0) }; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { on = it; if (!it) vm.problem = "Reminders are off for Gaddi. Turn them on in the phone's app settings." }
+                                                                                                                                                                     ~
+  
+     Explanation for issues of type "WrongConstant":
+     Ensures that when parameter in a method only allows a specific set of
+     constants, calls obey those rules.
+  
+  
+  The full lint text report is located at:
+    /Users/manthangajra/Documents/Gaddi/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 18s
+34 actionable tasks: 10 executed, 24 up-to-date
+Configuration cache entry stored.

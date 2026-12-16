@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -18,6 +19,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Singleton
+import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /** Practice records live in a different file from the real business, so they can never mix. */
@@ -55,13 +57,29 @@ private object DbKey {
     }
 }
 
+/**
+ * The password is already 32 random bytes, so it is used as the key itself. Version 0.1.0 stretched it like a typed
+ * password, which cost over a second for every connection; a file it made is changed over here once, keeping its records.
+ */
+internal fun fastKey(file: File, hex: ByteArray): ByteArray {
+    val raw = "x'${hex.decodeToString()}'".toByteArray()
+    if (!file.exists()) return raw
+    // The default handler deletes a file it cannot read. This one never does.
+    fun open(key: ByteArray) = SQLiteDatabase.openDatabase(file.path, key, null, SQLiteDatabase.OPEN_READWRITE, { _, _ -> }, null)
+        .also { db -> runCatching { db.rawQuery("SELECT count(*) FROM sqlite_master", null).use { it.moveToFirst() } }.onFailure { db.close(); throw it } }
+    if (runCatching { open(raw).close() }.isSuccess) return raw
+    open(hex).use { it.changePassword(raw) }
+    return raw
+}
+
 @Module @InstallIn(SingletonComponent::class)
 object Di {
     @Provides @Singleton
     fun db(@ApplicationContext c: Context): GaddiDb {
         System.loadLibrary("sqlcipher")
-        return Room.databaseBuilder(c, GaddiDb::class.java, if (Mode.isPractice(c)) "practice.db" else "gaddi.db")
-            .openHelperFactory(SupportOpenHelperFactory(DbKey.get(c))).addCallback(GaddiDb.appendOnly).build()
+        val name = if (Mode.isPractice(c)) "practice.db" else "gaddi.db"
+        return Room.databaseBuilder(c, GaddiDb::class.java, name)
+            .openHelperFactory(SupportOpenHelperFactory(fastKey(c.getDatabasePath(name), DbKey.get(c)))).addCallback(GaddiDb.appendOnly).build()
     }
     @Provides fun dao(db: GaddiDb) = db.dao()
 }

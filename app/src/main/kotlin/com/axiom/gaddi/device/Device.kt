@@ -160,7 +160,6 @@ object Papers {
     /** ML Kit, bundled in the app, so bills are read with no internet. Rows are rebuilt by position so "Total" and its figure stay together. */
     suspend fun read(f: File): String = scan(f).text
     suspend fun scan(f: File): Scan {
-        scans.get(f.path)?.let { return it }
         val bmp = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(f.path) ?: error("The photo could not be opened") }; val image = InputImage.fromBitmap(bmp, 0)
         val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val hindi = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
         try {
