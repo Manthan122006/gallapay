@@ -112,7 +112,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
         if (t.taxPaise > 0) dao.add(LedgerEntry(newId(), d.partyId, t.taxPaise, "GST on ${inv.no}", dealId, now(), "gst:$dealId"))
         repo.log("Invoice ${inv.no} made for ${d.slipNo}, ${Money.format(t.totalPaise)}", dealId); inv
     }
-    suspend fun settings(b: Business, what: String) = db.withTransaction { require(b.gstin == null || GstRule.valid(b.gstin)) { "That GSTIN does not look right. It has 15 characters." }; require(b.upiId == null || Regex("[\\w.-]{2,}@[A-Za-z][A-Za-z0-9]+").matches(b.upiId)) { "That UPI ID does not look right. Example: name@bank" }; dao.save(b); repo.log("Settings changed: $what") }
+    suspend fun settings(b: Business, what: String) = db.withTransaction { repo.ownerOnly("change settings"); require(b.gstin == null || GstRule.valid(b.gstin)) { "That GSTIN does not look right. It has 15 characters." }; require(b.upiId == null || Regex("[\\w.-]{2,}@[A-Za-z][A-Za-z0-9]+").matches(b.upiId)) { "That UPI ID does not look right. Example: name@bank" }; dao.save(b); repo.log("Settings changed: $what") }
 
     companion object {
         fun weight(g: Long): String = if (kotlin.math.abs(g) >= 100_000) "${Quantity.format(g / 100)} quintal" else "${Quantity.format(g)} kg"

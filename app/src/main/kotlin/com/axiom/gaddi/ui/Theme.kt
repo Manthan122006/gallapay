@@ -48,7 +48,7 @@ import com.axiom.gaddi.rules.Money
  * HOLD and WARN are darker than the brand values so white text on them stays readable in sunlight.
  */
 object Ink {
-    val Navy = Color(0xFF1B2A4A); val Deep = Color(0xFF131F38); val Gold = Color(0xFFB8892B); val Thread = Color(0xFFE3BE6C)
+    val Navy = Color(0xFF1B2A4A); val Deep = Color(0xFF131F38); val Gold = Color(0xFFB8892B); val Thread = Color(0xFFE3BE6C); /** Quiet words on navy. */ val Mist = Color(0xFFC9D0DF); val Mint = Color(0xFF8FDDB4)
     val Paper = Color(0xFFF7F3E9); val Card = Color(0xFFFFFEFB); val Wash = Color(0xFFEFE8D8)
     val Line = Color(0xFFE2DAC7); val Text = Color(0xFF1A1D23); val Soft = Color(0xFF565D6B)
     val Pay = Color(0xFF1E7A4C); val Hold = Color(0xFFA05E00); val Block = Color(0xFFB3261E); val Warn = Color(0xFFB04E0A)
@@ -86,7 +86,7 @@ enum class Buzz { TICK, DONE, STOP }
 
 /** Anything pressable gives a little, so a tap is felt before the next screen arrives. */
 @Composable fun Modifier.press(source: MutableInteractionSource): Modifier { val down by source.collectIsPressedAsState(); val k = animateFloatAsState(if (down) .97f else 1f, spring(.6f, 900f), label = "press"); return graphicsLayer { scaleX = k.value; scaleY = k.value } }
-@Composable fun Modifier.tap(label: String? = null, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp), onClick: () -> Unit): Modifier { val s = remember { MutableInteractionSource() }; return press(s).clip(shape).clickable(s, ripple(), role = Role.Button, onClickLabel = label, onClick = onClick) }
+@Composable fun Modifier.tap(label: String? = null, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp), onClick: () -> Unit): Modifier { val s = remember { MutableInteractionSource() }; return press(s).clip(shape).clickable(s, ripple(), role = Role.Button, onClickLabel = label?.let(::tr), onClick = onClick) }
 
 data class Look(val word: String, val color: Color, @DrawableRes val icon: Int)
 val Decision.look get() = when (this) {
@@ -97,7 +97,7 @@ val Decision.look get() = when (this) {
 }
 
 @Composable fun Ico(@DrawableRes id: Int, label: String? = null, tint: Color = LocalContentColor.current, size: Int = 24) =
-    Icon(painterResource(id), label, Modifier.size(size.dp), tint)
+    Icon(painterResource(id), label?.let(::tr), Modifier.size(size.dp), tint)
 
 /** Always icon + word + colour, so it reads in sunlight and for colour-blind owners. */
 @Composable fun StatusChip(l: Look) = Row(
@@ -157,7 +157,7 @@ val Decision.look get() = when (this) {
     keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
 )
 
-@Composable fun <T> Chips(options: List<T>, selected: T?, label: (T) -> String, onPick: (T) -> Unit) { val buzz = rememberBuzz(); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+@Composable fun <T> Chips(options: List<T>, selected: T?, label: (T) -> String, onPick: (T) -> Unit) { val buzz = rememberBuzz(); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     options.forEach { o -> FilterChip(o == selected, { buzz(Buzz.TICK); onPick(o) }, { Text(label(o)) }, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp), border = null,
         colors = FilterChipDefaults.filterChipColors(containerColor = Ink.Wash, labelColor = Ink.Text, selectedContainerColor = Ink.Navy, selectedLabelColor = Color.White)) }
 } }
@@ -171,7 +171,7 @@ val Decision.look get() = when (this) {
 }
 /** Ruled lines breathing where the records will appear. */
 @Composable fun Loading() { val a = rememberInfiniteTransition(label = "wait").animateFloat(.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a")
-    Column(Modifier.fillMaxWidth().padding(20.dp).semantics { contentDescription = "Loading" }.graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(16.dp)) { listOf(.5f, 1f, .85f, .95f, .6f).forEachIndexed { i, w -> Box(Modifier.fillMaxWidth(w).height(if (i == 0) 32.dp else 52.dp).background(Ink.Wash, RoundedCornerShape(12.dp))) } } }
+    Column(Modifier.fillMaxWidth().padding(20.dp).semantics { contentDescription = tr("Loading") }.graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(16.dp)) { listOf(.5f, 1f, .85f, .95f, .6f).forEachIndexed { i, w -> Box(Modifier.fillMaxWidth(w).height(if (i == 0) 32.dp else 52.dp).background(Ink.Wash, RoundedCornerShape(12.dp))) } } }
 
 /** Paints the strip behind the clock to match the top of the screen. */
 @Composable fun Top(color: Color) { val a = LocalActivity.current; SideEffect { a.top = color } }

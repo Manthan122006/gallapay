@@ -10,12 +10,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiom.gaddi.BuildConfig
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
-import com.axiom.gaddi.device.Owner
+import com.axiom.gaddi.device.Gate
 import com.axiom.gaddi.device.Slip
 import com.axiom.gaddi.rules.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +37,7 @@ fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefau
     @Composable fun group(title: String, rows: List<List<Any>>) { Heading(title); Ledger(rows) { (t, s, i, r) -> Line(t as String, s as String, icon = i as Int, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open(r as String) }) } }
     group("Goods", listOf(listOf("Stock and orders", "Aaj kya kharidna hai, and what is left", R.drawable.ic_inventory_2, "stock"), listOf("Compare suppliers", "Today's rates, quality and regularity", R.drawable.ic_storefront, "buy"), listOf("My rates today", "Set them once, send each buyer their own", R.drawable.ic_campaign, "rates")))
     group("Money", listOf(listOf("To collect", "Who owes, and the next reminder", R.drawable.ic_notifications, "dues"), listOf("Supplier bills", "Check a bill before you pay", R.drawable.ic_receipt_long, "bills"), listOf("Dalali", "Brokerage earned, owed and settled", R.drawable.ic_handshake, "dalali"), listOf("Reports", "Profit, today and cash ahead", R.drawable.ic_monitoring, "reports")))
-    group("Gaddi", listOf(listOf("Goods list", "Names, bag weights, GST and low stock", R.drawable.ic_menu_book, "items"), listOf("Record of everything", "Who did what, and when", R.drawable.ic_history, "audit"), listOf("Settings", "Business, limits, app lock and practice", R.drawable.ic_settings, "settings")))
+    group("Gaddi", listOf(listOf("Goods list", "Names, bag weights, GST and low stock", R.drawable.ic_menu_book, "items"), listOf("Record of everything", "Who did what, and when", R.drawable.ic_history, "audit"), listOf("Settings", "Account, language, limits and log out", R.drawable.ic_settings, "settings")))
 }
 
 @Composable fun Audit(back: () -> Unit) {
@@ -43,7 +46,7 @@ fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefau
     LazyPage("Record", back, actions = { if (log.isNotEmpty()) IconButton({ vm.act { Slip.share(c, Slip.paper(c, "Gaddi record", "Record", "${biz?.name.orEmpty()}   latest ${log.size.coerceAtMost(500)} entries", log.take(500).map { Triple(stamp(it.at), it.text, "") }, "Entries are added by Gaddi and cannot be edited or deleted.", Mode.isPractice(c)), "Gaddi record") } }) { Ico(R.drawable.ic_share, "Share as PDF") } }) {
         item { Problem(vm.problem); Soft("Entries are added by themselves and cannot be edited or deleted.") }
         if (log.isEmpty()) item { Soft("Nothing yet.") }
-        days.forEach { (d, rows) -> item(key = "d$d") { Heading(dayWord(d.toEpochDay())) }; items(rows, key = { it.seq }) { Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { Soft(stamp(it.at).substringAfter(", "), Modifier.width(68.dp)); Text(it.text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }; HorizontalDivider(color = Ink.Line) } }
+        days.forEach { (d, rows) -> item(key = "d$d") { Heading(dayWord(d.toEpochDay())) }; items(rows, key = { it.seq }) { Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { Soft(stamp(it.at).substringAfter(", "), Modifier.width(68.dp)); Column(Modifier.weight(1f)) { Text(it.text, style = MaterialTheme.typography.bodySmall); if (it.by.isNotEmpty()) Soft("By ${it.by}, munim", color = Ink.Gold) } }; HorizontalDivider(color = Ink.Line) } }
     }
 }
 
@@ -59,14 +62,17 @@ fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefau
     Sheet(if (old == null) "Add goods" else "Edit ${old.name}", close) { Entry("Name", name, { name = it }); Entry("Other names or spellings", also, { also = it }, hint = "Separate with commas: gehun, wheat, गेहूं, ઘઉં"); Entry("Weight of one bag (kg)", bag, { bag = it }, number = true, error = bad, hint = "Leave empty if it varies. Past deals do not change."); Entry("Tell me when stock is below (kg)", low, { low = it }, number = true); Entry("GST rate (%)", gst, { gst = it }, number = true, hint = "Leave empty if there is no GST. Ask your accountant."); if (gst.isNotBlank()) Entry("HSN code", hsn, { hsn = it }, number = true); Problem(vm.problem); Main("Save", enabled = name.isNotBlank() && !bad && !vm.busy) { vm.act { saved(vm.repo.saveItem(old?.id, name, also, Quantity.parse(bag), Quantity.parse(low), Money.parse(gst)?.toInt() ?: 0, hsn)) } } }
 }
 
-@Composable fun SettingsScreen(back: () -> Unit) {
-    val vm: MoreVm = hiltViewModel(); val a = LocalActivity.current; val b by vm.business.collectAsStateWithLifecycle(null); var lock by remember { mutableStateOf(Mode.lockOn(a)) }; val practice = remember { Mode.isPractice(a) }; val biz = b ?: return Loading(); var days by remember(biz) { mutableStateOf(biz.maxOverdueDays.toString()) }
+@Composable fun SettingsScreen(open: (String) -> Unit, back: () -> Unit) {
+    val vm: MoreVm = hiltViewModel(); val a = LocalActivity.current; val b by vm.business.collectAsStateWithLifecycle(null); val practice = remember { Mode.isPractice(a) }; val biz = b ?: return Loading(); var days by remember(biz) { mutableStateOf(biz.maxOverdueDays.toString()) }
     Page("Settings", back) {
-        Panel { Fact("Business", biz.name); Fact("Owner", biz.owner); Fact("Role", biz.role) }
-        Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("App lock", style = MaterialTheme.typography.titleMedium); Soft(if (Owner.canAsk(a)) "Ask for your fingerprint or phone PIN" else "Set a screen lock on this phone to use this. Approving a bill needs it too.") }; Switch(lock && Owner.canAsk(a), { on -> Owner.ask(a, if (on) "Turn on app lock" else "Turn off app lock", "Confirm it is you", { vm.problem = it }) { Mode.setLock(a, on); lock = on } }, enabled = Owner.canAsk(a)) } }
+        val me = Mode.account(a)
+        Row(Modifier.fillMaxWidth().tap("Open account", RoundedCornerShape(20.dp)) { open("account") }.background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Box(Modifier.background(Color.White.copy(alpha = .1f), RoundedCornerShape(18.dp)).padding(3.dp)) { Face(me?.name ?: "D") }
+            Column(Modifier.weight(1f)) { Text(me?.name ?: "Demo account", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft(biz.name, color = Ink.Mist); Soft(if (me == null) "Made-up data, no login" else me.shown + if (me.staff) ", munim" else "", color = Ink.Thread) }; Ico(R.drawable.ic_chevron_right, null, Ink.Mist) }
+        Ledger(listOf(1, 2)) { if (it == 1) Line("Greeting and language", "${Lang.now.label}, ${greetOf(a).label(Lang.now)}", icon = R.drawable.ic_language, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("taste") }) else Line("Account, PIN and log out", "Security, people and switching account", icon = R.drawable.ic_lock, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("account") }) }
+        if (a.staff) Panel { Text("Business limits are set by the owner.") } else {
         Heading("Your business"); Limits(vm, biz)
         Panel { Entry("Warn when a due is older than (days)", days, { days = it }, number = true, error = days.toIntOrNull() !in 1..365); Second("Save", enabled = days.toIntOrNull() in 1..365 && days != biz.maxOverdueDays.toString()) { vm.act { vm.repo.setOverdueDays(days.toInt()) } } }
-        Panel { Text(if (practice) "You are in practice" else "Practice data", style = MaterialTheme.typography.titleMedium); Soft(if (practice) "These names, rates and accounts are made up. Your real khata is kept separately." else "Try Gaddi with made-up records. Your real khata is kept separately and does not change."); Second(if (practice) "Go to my real khata" else "Open practice data") { a.switchMode(!practice) } }
+        }
         Problem(vm.problem)
         if (android.os.Build.VERSION.SDK_INT >= 33) { var on by remember { mutableStateOf(a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { on = it; if (!it) vm.problem = "Reminders are off for Gaddi. Turn them on in the phone's app settings." }
             Panel { Text("Morning reminder", style = MaterialTheme.typography.titleMedium); Soft(if (on) "On. Around 9 each morning Gaddi tells you what to collect and what to pay. It never messages your buyers by itself." else "Gaddi can tell you each morning what to collect and what to pay."); if (!on) Second("Turn on") { ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) } } }
@@ -89,9 +95,9 @@ private operator fun IntRange.contains(v: Int?) = v != null && v in first..last
         Entry("Deals a month to count as frequent", many, { many = it }, number = true, error = many.toIntOrNull() !in 1..100); Entry("Extra for occasional buyers (₹ per kg)", gap, { gap = it }, number = true, error = bad(gap)) }
     Panel { Text("Paying", style = MaterialTheme.typography.titleMedium); Entry("Weekly payment budget (₹)", week, { week = it }, number = true, error = bad(week), hint = "Bills past this go on HOLD until you allow them"); Entry("Cash in hand and bank (₹)", cash, { cash = it }, number = true, error = bad(cash), hint = b.cashAt?.let { "Last updated ${stamp(it)}" } ?: "Update it when it changes"); Entry("Keep for wages and rent (₹ a week)", fixed, { fixed = it }, number = true, error = bad(fixed), hint = "Gaddi warns before a bill eats into this") }
     if (next != b) { Main("Save settings", enabled = !wrong && !vm.busy) {
-        val save = { vm.act { vm.ops.settings(next, "business details and limits") } }
+        val save: (Boolean) -> Unit = { ask -> vm.act { if (ask) Gate.owner(a, tr("Change payment settings"), b.name); vm.ops.settings(next, "business details and limits") } }
         // A limit that stops money leaving may only be loosened by the owner.
         fun looser(old: Long?, new: Long?) = old != null && (new == null || new > old)
-        if (looser(b.weeklyBudgetPaise, next.weeklyBudgetPaise) || next.cashPaise != b.cashPaise || (b.weeklyFixedPaise != null && (next.weeklyFixedPaise ?: 0) < b.weeklyFixedPaise) || next.upiId != b.upiId && b.upiId != null) Owner.ask(a, "Change payment settings", b.name, { vm.problem = it }) { save() } else save()
+        save(looser(b.weeklyBudgetPaise, next.weeklyBudgetPaise) || next.cashPaise != b.cashPaise || (b.weeklyFixedPaise != null && (next.weeklyFixedPaise ?: 0) < b.weeklyFixedPaise) || next.upiId != b.upiId && b.upiId != null)
     } }
 }

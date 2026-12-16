@@ -35,7 +35,6 @@ import androidx.navigation.navArgument
 import com.axiom.gaddi.MainActivity
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
-import com.axiom.gaddi.device.Owner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,53 +57,28 @@ abstract class BaseVm : ViewModel() {
 @Composable fun Problem(text: String?) { if (text != null) Row(Modifier.fillMaxWidth().background(Ink.Block.copy(alpha = .08f), MaterialTheme.shapes.medium).padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, Ink.Block, 20); Text(text, color = Ink.Block, style = MaterialTheme.typography.bodySmall) } }
 
 @HiltViewModel class SetupVm @Inject constructor(val repo: Repo, private val practice: Practice) : BaseVm() {
-    /** null while loading, false when the owner has not set up yet. */
+    /** null while loading, false when this khata has just been made. */
     val ready = repo.dao.business().map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun save(name: String, owner: String, role: String) = act { repo.setUp(name, owner, role) }
-    fun fillPractice() = act { practice.fill() }
+    fun first(a: Account?) = act { if (a == null) practice.fill() else repo.setUp(a.business.ifBlank { a.name }, a.name, a.trade.ifBlank { "Trader" }) }
 }
 
 val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity") }
 
 @Composable fun Root(a: MainActivity) = CompositionLocalProvider(LocalActivity provides a) {
-    val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle(); val practice = remember { Mode.isPractice(a) }
-    val top by animateColorAsState(a.top, tween(350), label = "top"); val view = LocalView.current; val light = a.top.luminance() > .4f
+    val practice = a.open && Mode.isPractice(a); val top by animateColorAsState(a.top, tween(350), label = "top"); val view = LocalView.current; val light = a.top.luminance() > .4f
     LaunchedEffect(light) { WindowCompat.getInsetsController(a.window, view).isAppearanceLightStatusBars = light }
     Column(Modifier.fillMaxSize().background(Ink.Paper)) {
         Column(Modifier.fillMaxWidth().background(top).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            if (practice) Text("Practice book. Illustrative test data.", Modifier.fillMaxWidth().background(Ink.Thread).padding(vertical = 3.dp), color = Ink.Navy, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+            if (practice) Row(Modifier.fillMaxWidth().background(Ink.Thread).padding(start = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Demo. Made-up data.", color = Ink.Navy, style = MaterialTheme.typography.labelSmall); Text("Leave demo", Modifier.tap("Leave demo") { a.demo(false) }.padding(horizontal = 14.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium) }
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
-            when {
-                a.locked -> Lock(a)
-                ready == null -> Loading()
-                ready == false && practice -> { LaunchedEffect(Unit) { vm.fillPractice() }; Loading(); Problem(vm.problem) }
-                ready == false -> Setup(vm, a)
-                else -> Shell(a)
-            }
+            if (!a.open) Entrance(a, null) else if (a.locked) Entrance(a, Mode.account(a)) else Inside(a)
         }
     }
+    GateDialog(a)
 }
-
-@Composable private fun Lock(a: MainActivity) {
-    var msg by remember { mutableStateOf<String?>(null) }
-    fun ask() = Owner.ask(a, "Open Gaddi", "Confirm it is you", { msg = it }) { a.locked = false }
-    Top(Ink.Navy); LaunchedEffect(Unit) { ask() }
-    Column(Modifier.fillMaxSize().background(Ink.Navy).padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Ico(R.drawable.ic_lock, null, Ink.Thread, 48); Text("Gaddi is locked", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-        msg?.let { Soft(it, color = Color.White) }; Second("Unlock", color = Ink.Thread, icon = R.drawable.ic_fingerprint, onClick = ::ask)
-    }
-}
-
-@Composable private fun Setup(vm: SetupVm, a: MainActivity) {
-    var name by remember { mutableStateOf("") }; var owner by remember { mutableStateOf("") }; var role by remember { mutableStateOf("Trader") }
-    Box(Modifier.fillMaxSize()) { Page("Gaddi", color = Ink.Navy, hero = { Tarazu(0, 0); Text("Your khata, weighed and checked", style = MaterialTheme.typography.headlineMedium); Soft("Gaddi reads orders and bills. Fixed rules check them. You approve. Records stay encrypted on this phone.", color = Color(0xFFD5DBE8)) }) {
-        Entry("Business name", name, { name = it }); Entry("Your name", owner, { owner = it }); Chips(listOf("Trader", "Broker"), role, { it }) { role = it }
-        Problem(vm.problem)
-        Main("Start my khata", enabled = name.isNotBlank() && owner.isNotBlank() && !vm.busy) { vm.save(name, owner, role) }
-        Second("Try with practice data") { a.switchMode(true) }
-    } }
-}
+@Composable private fun Inside(a: MainActivity) { val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle()
+    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a)) }; Loading(); Problem(vm.problem) }; else -> Shell(a) } }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
 private val tabs = listOf(Tab("aaj", "Aaj", R.drawable.ic_home), Tab("inbox", "Inbox", R.drawable.ic_inbox), Tab("khata", "Khata", R.drawable.ic_menu_book), Tab("more", "More", R.drawable.ic_more_horiz))
@@ -118,7 +92,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
     val cap: CaptureVm = hiltViewModel(); val c = LocalContext.current
     LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate(it) } } }
     LaunchedEffect(a.goTo) { a.goTo?.let { r -> a.goTo = null; nav.navigate(r) { launchSingleTop = true } } }
-    LaunchedEffect(cap.problem) { cap.problem?.let { Toast.makeText(c, it, Toast.LENGTH_LONG).show(); cap.problem = null } }
+    LaunchedEffect(cap.problem) { cap.problem?.let { Toast.makeText(c, tr(it), Toast.LENGTH_LONG).show(); cap.problem = null } }
     val open: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }; val back: () -> Unit = { nav.popBackStack() }
     /** After something is saved, Back should not return to the half-filled form. */
     val replace: (String) -> Unit = { r -> nav.popBackStack(); nav.navigate(r) }
@@ -146,6 +120,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("buy") { Buy(open, back) }
                 composable("prices?inbox={inbox}", listOf(opt("inbox"))) { Prices(back) }
                 composable("reply?inbox={inbox}", listOf(opt("inbox"))) { Reply(open, back) }
+                composable("moving") { Moving(open, back) }
                 composable("stock") { Stock(open, back) }
                 composable("rates") { Rates(back) }
                 composable("dues") { Dues(open, back) }
@@ -153,7 +128,10 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("reports") { Reports(open, back) }
                 composable("audit") { Audit(back) }
                 composable("items") { Items(back) }
-                composable("settings") { SettingsScreen(back) }
+                composable("settings") { SettingsScreen(open, back) }
+                composable("account") { AccountScreen(open, back) }
+                composable("team") { Team(back) }
+                composable("taste") { TasteScreen(back) }
             }
         }
         if (tabbed(here)) Surface(color = Ink.Card, shadowElevation = 12.dp) {

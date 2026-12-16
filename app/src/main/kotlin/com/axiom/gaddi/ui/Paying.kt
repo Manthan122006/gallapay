@@ -1,6 +1,8 @@
 package com.axiom.gaddi.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +41,10 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers())
         f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty(), accountUnread = r.accountUnread, due = r.dueDate.value?.format(typed).orEmpty()); match()
     } } }
+    /** Spoken words fill only what was said; every filled line still goes past the owner. */
+    fun hear(t: String) = act { val r = MandiReader.readBill(t, repo.knownSuppliers()); fun Slot.take(n: Slot) = if (n.heard.isEmpty()) this else hear(n.copy(sure = Sure.CHECK))
+        check(listOf(r.supplier.value, r.billNo.value, r.amountPaise.value).any { it != null }) { "I could not find a bill in those words. Say the supplier, bill number and total." }
+        f = f.copy(supplier = f.supplier.take(r.supplier.slot { it }), no = f.no.take(r.billNo.slot { it }), amount = f.amount.take(r.amountPaise.slot(::plain)), date = f.date.take(r.date.slot { it.format(typed) }), account = f.account.take(r.accountNo.slot { it })); match() }
     fun set(n: BillForm) { val again = n.supplier.value != f.supplier.value || n.amount.value != f.amount.value; f = n; if (again) viewModelScope.launch { match() } }
     /** Suggests the purchase whose total equals the bill, else the newest one. The owner can change it. */
     private suspend fun match() {
@@ -59,7 +65,9 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
 
 @Composable fun BillEdit(saved: (String) -> Unit, back: () -> Unit) {
     val vm: BillEditVm = hiltViewModel(); val f = vm.f; val parties by vm.parties.collectAsStateWithLifecycle(); var add by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }; var edit by remember { mutableStateOf<String?>(null) }
+    var say by remember { mutableStateOf(false) }
     Page("Check the bill", back, bottom = { Problem(vm.problem); if (f.slots.any { it.needsCheck }) Text("Check the marked lines first.", color = Ink.Warn, style = MaterialTheme.typography.bodySmall); vm.missing?.let { Soft(it) }; Main("Run the checks", enabled = vm.ready && !vm.busy) { vm.save(saved) } }) {
+        if (vm.original == null) { if (say) Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(16.dp)) { CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) { SpeakPanel("“Trader B ka bill number 101, total 27,450 rupaye”") { t, last -> if (last) vm.hear(t) } } } else Second("Speak the bill", icon = R.drawable.ic_mic) { say = true } }
         vm.original?.let { Original(it.text, it.photo, f.slots.filter { x -> x.value == x.heard }.map { x -> x.source }.filter { x -> x.length > 2 }.toSet()) }
         Parchi {
             SlipRow("Supplier", parties.firstOrNull { it.party.id == f.supplier.value }?.party?.name, listOf(f.supplier), { vm.set(f.copy(supplier = f.supplier.ok())) }) { edit = "who" }
@@ -107,7 +115,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
 
 @Composable fun BillScreen(id: String, open: (String) -> Unit, back: () -> Unit) {
     val vm: BillVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; val v0 by remember(id) { vm.repo.billView(id) }.collectAsStateWithLifecycle(null); val log by remember(id) { vm.repo.dao.auditOf(id) }.collectAsStateWithLifecycle(emptyList())
-    var excuse by remember { mutableStateOf<Finding?>(null) }; var link by remember { mutableStateOf<List<DealRow>?>(null) }
+    var ref by remember { mutableStateOf("") }; var excuse by remember { mutableStateOf<Finding?>(null) }; var link by remember { mutableStateOf<List<DealRow>?>(null) }
     val v = v0 ?: return Loading(); val b = v.bill; val first = v.verdict.findings.firstOrNull(); val decision = v.verdict.decision
     // After approval the banner shows what happened. A new warning still takes over until the money is marked paid.
     val stopped = b.status in listOf(BillStatus.APPROVED, BillStatus.HANDED_OFF) && decision != Decision.PAY
@@ -124,13 +132,14 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     } }, bottom = if (b.status == BillStatus.PAID || b.status == BillStatus.REJECTED) null else { {
         Problem(vm.problem)
         when {
-            b.status == BillStatus.HANDED_OFF -> { Main("Yes, it was paid", color = Ink.Pay, enabled = !vm.busy) { vm.act { vm.repo.markResult(id, true) } }; Second("No, not paid", enabled = !vm.busy) { vm.act { vm.repo.markResult(id, false) } } }
+            a.staff -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Ico(R.drawable.ic_lock, null, Ink.Navy, 20); Text("Only the owner can decide on this bill. It is on their list.", style = MaterialTheme.typography.titleSmall) }
+            b.status == BillStatus.HANDED_OFF -> { Entry("UPI reference (optional)", ref, { ref = it.take(30) }, hint = "From your UPI app or bank message"); SlideTo("Slide if it was paid", Ink.Pay, working = vm.busy) { vm.act { vm.repo.markResult(id, true, ref) } }; Soft("Check your UPI app first. Gaddi cannot see your bank."); Second("No, not paid", enabled = !vm.busy) { vm.act { vm.repo.markResult(id, false) } } }
             b.status == BillStatus.APPROVED && !stopped -> {
                 Main("Open UPI app (test mode)", enabled = !vm.busy) { vm.act { vm.repo.handedOff(id); if (!Hops.upiTest(c, b, v.supplier!!.name)) { vm.repo.markResult(id, false); error("No UPI app was found on this phone. Nothing was paid.") } } }
                 Soft("Test mode uses a payee that does not exist, so no money can move."); Second("Withdraw approval", enabled = !vm.busy) { vm.act { vm.repo.reopen(id) } }
             }
             stopped -> { v.claim?.let { k -> Main("Verify with supplier", color = Ink.Hold, icon = R.drawable.ic_call) { open("verify/${k.id}") } }; Second("Withdraw approval", enabled = !vm.busy) { vm.act { vm.repo.reopen(id) } } }
-            decision == Decision.PAY -> SlideTo("Slide to approve ${Money.format(b.amountPaise)}", Ink.Pay, !vm.busy) { Owner.ask(a, "Approve ${Money.format(b.amountPaise)}", "${v.supplier!!.name} · ${BillRule.mask(v.saved!!.accountNo)}", { vm.problem = it }) { vm.act { vm.repo.approve(id) } } }
+            decision == Decision.PAY -> SlideTo("Slide to approve ${Money.format(b.amountPaise)}", Ink.Pay, working = vm.busy) { vm.act { Gate.owner(a, tr("Approve ${Money.format(b.amountPaise)}"), "${v.supplier!!.name}, ${BillRule.mask(v.saved!!.accountNo)}"); vm.repo.approve(id) } }
             else -> {
                 when (first!!.rule) {
                     Rule.ACCOUNT_CHANGED -> v.claim?.let { k -> Main("Verify with supplier", color = Ink.Hold, icon = R.drawable.ic_call) { open("verify/${k.id}") } } ?: Text("${v.supplier?.name} did not confirm this account. Ask for a corrected bill.")
@@ -154,7 +163,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     }
     excuse?.let { f -> val own = f.rule in BillRule.OWN_LIMITS; Sheet(if (own) "Go past your own limit?" else "Genuine new bill?", { excuse = null }) {
         var why by remember { mutableStateOf("") }; Text(f.reason); Entry(if (own) "Why pay it now?" else "Why is this a new bill?", why, { why = it }, lines = 2, hint = if (own) "For example: festival stock" else "For example: second truck on the same day"); Soft("The warning and your reason stay in the record. Every other check still applies."); Problem(vm.problem)
-        Main("Continue the checks", enabled = why.trim().length >= 5 && !vm.busy) { Owner.ask(a, if (own) "Go past your own limit" else "Genuine new bill", "Confirm it is you", { vm.problem = it }) { vm.act { vm.repo.addException(id, f, why); excuse = null } } }
+        Main("Continue the checks", enabled = why.trim().length >= 5 && !vm.busy) { vm.act { Gate.owner(a, tr(if (own) "Go past your own limit" else "Genuine new bill"), tr("Confirm it is you")); vm.repo.addException(id, f, why); excuse = null } }
     } }
     link?.let { ds -> Sheet("Choose the purchase", { link = null }) { if (ds.isEmpty()) { Text("No purchase is saved for ${v.supplier?.name}."); Main("Record the purchase") { link = null; open("order?kind=PURCHASE&party=${b.supplierId}") } } else Ledger(ds) { d -> Line("${d.deal.slipNo}, ${d.itemName}", d.deal.createdAt.toDay().format(dayFormat), Money.format(d.deal.amountPaise), onClick = { vm.act { vm.repo.linkDeal(id, d.deal.id); link = null } }) } } }
 }

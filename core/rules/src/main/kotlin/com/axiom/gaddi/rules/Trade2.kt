@@ -113,22 +113,23 @@ object Words {
         Tongue.GU -> when (u) { MandiUnit.KG -> "કિલો"; MandiUnit.QUINTAL -> "ક્વિન્ટલ"; MandiUnit.BORI -> "બોરી"; MandiUnit.KATTA -> "કટ્ટા" }
         Tongue.EN -> u.label
     }
+    /** Buyers are addressed by name only. Gaddi does not know, or guess, how each one likes to be greeted. */
     fun reply(t: Tongue, buyer: String, item: String, qty: String?, unit: MandiUnit?, ratePaise: Long, rateUnit: MandiUnit, available: Boolean): String {
         val q = if (qty != null && unit != null) "$qty ${unit(unit, t)} " else ""; val r = "${Money.format(ratePaise)}/${unit(rateUnit, t)}"
         return when (t) {
-            Tongue.HI -> if (available) "नमस्ते $buyer। $q$item मिल जाएगा। भाव $r। पक्का करें?" else "नमस्ते $buyer। $q$item अभी पूरा नहीं है। भाव $r। आने पर बताऊँगा।"
-            Tongue.MR -> if (available) "नमस्कार $buyer. $q$item मिळेल. भाव $r. नक्की करू का?" else "नमस्कार $buyer. $q$item सध्या पूर्ण नाही. भाव $r. आल्यावर सांगतो."
-            Tongue.GU -> if (available) "નમસ્તે $buyer. $q$item મળી જશે. ભાવ $r. નક્કી કરીએ?" else "નમસ્તે $buyer. $q$item અત્યારે પૂરું નથી. ભાવ $r. આવશે એટલે જણાવીશ."
-            Tongue.EN -> if (available) "Namaste $buyer. $q$item is available at $r. Shall I confirm?" else "Namaste $buyer. $q$item is not fully in stock. The rate is $r. I will tell you when it arrives."
+            Tongue.HI -> if (available) "$buyer जी, $q$item मिल जाएगा। भाव $r। पक्का करें?" else "$buyer जी, $q$item अभी पूरा नहीं है। भाव $r। आने पर बताऊँगा।"
+            Tongue.MR -> if (available) "$buyer, $q$item मिळेल. भाव $r. नक्की करू का?" else "$buyer, $q$item सध्या पूर्ण नाही. भाव $r. आल्यावर सांगतो."
+            Tongue.GU -> if (available) "$buyer, $q$item મળી જશે. ભાવ $r. નક્કી કરીએ?" else "$buyer, $q$item અત્યારે પૂરું નથી. ભાવ $r. આવશે એટલે જણાવીશ."
+            Tongue.EN -> if (available) "Hello $buyer. $q$item is available at $r. Shall I confirm?" else "Hello $buyer. $q$item is not fully in stock. The rate is $r. I will tell you when it arrives."
         }
     }
     fun reminder(t: Tongue, step: ReminderStep, buyer: String, duePaise: Long): String {
         val a = Money.format(duePaise); val firm = step >= ReminderStep.FIRM
         return when (t) {
-            Tongue.HI -> if (firm) "नमस्ते $buyer। $a काफी दिनों से बाकी है। कृपया आज भुगतान करें।" else "नमस्ते $buyer। $a बाकी है। सुविधा से भुगतान कर दीजिए। धन्यवाद।"
-            Tongue.MR -> if (firm) "नमस्कार $buyer. $a बरेच दिवस बाकी आहे. कृपया आज पैसे द्या." else "नमस्कार $buyer. $a बाकी आहे. कृपया सवडीने पैसे द्या. धन्यवाद."
-            Tongue.GU -> if (firm) "નમસ્તે $buyer. $a ઘણા દિવસથી બાકી છે. કૃપા કરીને આજે ચૂકવી દો." else "નમસ્તે $buyer. $a બાકી છે. અનુકૂળતાએ ચૂકવી દેશો. આભાર."
-            Tongue.EN -> if (firm) "Namaste $buyer. $a has been pending for many days. Please pay today." else "Namaste $buyer. $a is pending. Please pay when convenient. Thank you."
+            Tongue.HI -> if (firm) "$buyer जी, $a काफी दिनों से बाकी है। कृपया आज भुगतान करें।" else "$buyer जी, $a बाकी है। सुविधा से भुगतान कर दीजिए। धन्यवाद।"
+            Tongue.MR -> if (firm) "$buyer, $a बरेच दिवस बाकी आहे. कृपया आज पैसे द्या." else "$buyer, $a बाकी आहे. कृपया सवडीने पैसे द्या. धन्यवाद."
+            Tongue.GU -> if (firm) "$buyer, $a ઘણા દિવસથી બાકી છે. કૃપા કરીને આજે ચૂકવી દો." else "$buyer, $a બાકી છે. અનુકૂળતાએ ચૂકવી દેશો. આભાર."
+            Tongue.EN -> if (firm) "Hello $buyer. $a has been pending for many days. Please pay today." else "Hello $buyer. $a is pending. Please pay when convenient. Thank you."
         }
     }
     /** Spoken back to the owner after a deal is read. It only repeats what is on the slip. */

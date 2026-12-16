@@ -23,7 +23,7 @@ class Practice @Inject constructor(private val db: GaddiDb, private val dao: Gad
         listOf("Trader A", "Trader B", "Trader C").forEachIndexed { i, name ->
             val s = party(name, PartyType.SUPPLIER, 4 + i)
             dao.add(BankAccount(newId(), s, "5010000000" + listOf("3316", "4471", "2208")[i], null, old, true, "Entered by the owner"))
-            dao.add(Quote(newId(), s, moong, rates[i], MandiUnit.KG, today().toEpochDay(), "Practice price list"))
+            dao.add(Quote(newId(), s, moong, rates[i], MandiUnit.KG, today().toEpochDay(), "Demo price list"))
             repeat(4) { n -> dao.save(QualityRating(newId(), s, null, quality[i], old - n * 86_400_000L)) }
             if (i == 1) repeat(2) { n ->
                 val d = Deal(newId(), "PU-%04d".format(n + 1), DealKind.PURCHASE, s, moong, (3L - n) * 1000, MandiUnit.BORI, 91_50, MandiUnit.KG, 100_000, (3L - n) * 9_150_00, null, null, old + n * 4 * 86_400_000L, newId())
@@ -37,11 +37,11 @@ class Practice @Inject constructor(private val db: GaddiDb, private val dao: Gad
         dao.add(sale); dao.add(LedgerEntry(newId(), shah, 27_600_00, "Sale DS-0001", sale.id, past, "deal:${sale.id}")); dao.add(DealEvent(newId(), sale.id, DealStep.DELIVERED, "", null, past + 86_400_000L))
         dao.add(LedgerEntry(newId(), shah, -27_600_00, "Money received: UPI", null, past + 12L * 86_400_000, newId())); dao.add(StockCount(newId(), moong, 300_000, "Opening stock", past - 86_400_000L))
         dao.add(BuyerOrder(newId(), patil, moong, 8000, MandiUnit.BORI, 100_000, today().toEpochDay() + 1, null, OrderStatus.OPEN, System.currentTimeMillis()))
-        repo.receive("Shah Kirana ko 3 bori moong mogar dena, 92 rupaye kilo", "Practice message")
-        repo.receive("Trader B\nBill No: TB-101  Date: ${today().run { "$dayOfMonth/$monthValue/$year" }}\nDue date: ${today().plusDays(7).run { "$dayOfMonth/$monthValue/$year" }}\nMoong Mogar A 3 bori\nTotal 27,450\nA/C No: 50100000004471", "Practice message")
-        repo.receive("Trader B: hamara naya account no 50100000009083 hai, isi mein payment karna", "Practice message")
-        repo.receive("Trader A aaj ka bhav\nMoong Mogar A 93/kg\nMasoor 84/kg", "Practice message")
+        repo.receive("Shah Kirana ko 3 bori moong mogar dena, 92 rupaye kilo", "Demo message")
+        repo.receive("Trader B\nBill No: TB-101  Date: ${today().run { "$dayOfMonth/$monthValue/$year" }}\nDue date: ${today().plusDays(7).run { "$dayOfMonth/$monthValue/$year" }}\nMoong Mogar A 3 bori\nTotal 27,450\nA/C No: 50100000004471", "Demo message")
+        repo.receive("Trader B: hamara naya account no 50100000009083 hai, isi mein payment karna", "Demo message")
+        repo.receive("Trader A aaj ka bhav\nMoong Mogar A 93/kg\nMasoor 84/kg", "Demo message")
         // Last, because the app opens as soon as a business exists.
-        repo.log("Practice book opened"); dao.save(Business(name = "Rameshbhai Trading (practice)", owner = "Rameshbhai", role = "Trader", dalaliBp = 100, upiId = "gaddi.test@invalid"))
+        repo.log("Demo khata opened"); dao.save(Business(name = "Rameshbhai Trading (demo)", owner = "Rameshbhai", role = "Trader", dalaliBp = 100, upiId = "gaddi.test@invalid"))
     }
 }

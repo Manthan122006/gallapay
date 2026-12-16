@@ -100,6 +100,9 @@ data class OrderState(
         val l = last; if (now.same != null && l != null && s.rate.value.isEmpty()) { s = s.copy(rate = plain(l.deal.ratePaise).let { Slot(it, it, now.same, Sure.CHECK) }, rateUnit = l.deal.rateUnit.name.let { Slot(it, it, now.same, Sure.HIGH) }); refresh() }
     }
     /** Reads while the owner is still speaking or typing, so the slip fills in as the words arrive. */
+    /** A new sentence replaces what the last one filled, but keeps anything the owner typed or picked. */
+    fun startOver() { fun Slot.fresh() = if (heard.isNotEmpty() && value == heard && !checked) Slot() else this
+        s = s.copy(text = "", read = false, party = s.party.fresh(), item = s.item.fresh(), qty = s.qty.fresh(), rate = s.rate.fresh(), rateUnit = s.rateUnit.fresh(), deliver = s.deliver.fresh(), due = s.due.fresh(), unknownName = null, same = null) }
     fun type(t: String) { s = s.copy(text = t); reading?.cancel(); reading = viewModelScope.launch { delay(180); read(t) } }
     suspend fun read(t: String) {
         if (t.isBlank()) return
@@ -128,26 +131,18 @@ data class OrderState(
     fun later(done: () -> Unit) = act { ops.order(s.party.value, s.item.value, requireNotNull(Quantity.parse(s.qty.value)) { "Enter the quantity" }, requireNotNull(s.u) { "Choose the unit" }, s.bagGrams, s.deliver.value.toLongOrNull(), inboxId); done() }
 }
 
-@Composable private fun SpeakHero(vm: OrderVm, speaker: Speaker, lang: Tongue, setLang: (Tongue) -> Unit) {
-    val c = LocalContext.current; val voice = remember { Voice(c) }; DisposableEffect(Unit) { onDispose { voice.close() } }; val sale = vm.kind == DealKind.SALE
-    LaunchedEffect(voice.partial) { if (voice.partial.isNotBlank()) vm.type(voice.partial) }
-    val listen = { speaker.say("", lang, true); voice.start(lang) { t -> vm.type(t) } }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) listen() else voice.problem = "Allow the microphone to speak an order, or type it." }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MicOrb(voice.listening, voice.level) { if (voice.listening) voice.stop() else if (!voice.available || ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else ask.launch(Manifest.permission.RECORD_AUDIO) }
-        Text(if (voice.listening) "Boliye…" else if (vm.s.text.isBlank()) "Tap and speak" else "Tap to speak again", style = MaterialTheme.typography.titleLarge)
-        if (vm.s.text.isBlank()) Soft(if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", color = Color(0xFFC9D0DF))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Tongue.entries.forEach { t -> Box(Modifier.tap { setLang(t) }.clip(RoundedCornerShape(12.dp)).background(if (t == lang) Color.White.copy(alpha = .16f) else Color.Transparent).heightIn(min = 48.dp).padding(horizontal = 12.dp), Alignment.Center) { Text(t.label, color = if (t == lang) Ink.Thread else Color.White, style = MaterialTheme.typography.labelMedium) } } }
-    }
-    CompositionLocalProvider(LocalContentColor provides Ink.Text) { TextField(vm.s.text, vm::type, Modifier.fillMaxWidth(), placeholder = { Text("Or type or paste the order", color = Ink.Soft) }, maxLines = 4, shape = RoundedCornerShape(14.dp), colors = TextFieldDefaults.colors(focusedContainerColor = Ink.Card, unfocusedContainerColor = Ink.Card, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)) }
-    if (voice.available && !voice.onDevice) Soft("This phone's speech service may use the internet to understand you.", color = Color(0xFFC9D0DF))
-    voice.problem?.let { Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .12f), RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, Ink.Thread, 20); Soft(it, color = Color.White) } }
+@Composable private fun SpeakHero(vm: OrderVm, speaker: Speaker, setLang: (Tongue) -> Unit) {
+    val sale = vm.kind == DealKind.SALE; var typing by remember { mutableStateOf(vm.s.text.isNotBlank()) }; var live by remember { mutableStateOf(false) }
+    SpeakPanel(if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", setLang, { speaker.hush(); live = true; typing = false; vm.startOver() }) { t, last -> vm.type(t); if (last) live = false }
+    val used = vm.s.slots.filter { it.value == it.heard }.map { it.source }
+    if (vm.s.text.isNotBlank() && !typing) HeardWords(MandiReader.tidy(vm.s.text), used) { typing = true }
+    else CompositionLocalProvider(LocalContentColor provides Ink.Text) { TextField(vm.s.text, { typing = true; vm.type(it) }, Modifier.fillMaxWidth(), placeholder = { Text("Or type or paste the order", color = Ink.Soft) }, maxLines = 4, shape = RoundedCornerShape(14.dp), colors = TextFieldDefaults.colors(focusedContainerColor = Ink.Card, unfocusedContainerColor = Ink.Card, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)) }
 }
 
 /** A line on the slip. It glows once when words fill it, and stays marked until the owner has looked at anything unsure. */
-@Composable fun SlipRow(label: String, value: String?, slots: List<Slot>, ok: () -> Unit, empty: String = "Tap to fill", edit: () -> Unit) {
+@Composable fun SlipRow(label: String, value: String?, slots: List<Slot>, ok: () -> Unit, empty: String = "Tap to fill", /** Lines light up one after another, top to bottom. */ wait: Int = 0, edit: () -> Unit) {
     val check = slots.any { it.needsCheck }; val glow = remember { Animatable(0f) }; val buzz = rememberBuzz(); val heard = slots.firstOrNull { it.source.isNotEmpty() && it.value == it.heard }?.source
-    LaunchedEffect(value) { if (value != null && heard != null) { buzz(Buzz.TICK); glow.snapTo(1f); glow.animateTo(0f, tween(900)) } }
+    LaunchedEffect(value) { if (value != null && heard != null) { kotlinx.coroutines.delay(wait.toLong()); buzz(Buzz.TICK); glow.snapTo(1f); glow.animateTo(0f, tween(900)) } }
     Column(Modifier.fillMaxWidth().drawBehind { if (glow.value > 0f) drawRoundRect(Ink.Thread.copy(alpha = .45f * glow.value), cornerRadius = CornerRadius(10.dp.toPx())) }.tap("Change $label", onClick = edit).heightIn(min = 48.dp).padding(vertical = 2.dp), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.widthIn(min = 88.dp).padding(end = 8.dp), color = Ink.Soft, style = MaterialTheme.typography.bodySmall)
@@ -160,18 +155,18 @@ data class OrderState(
 }
 
 @Composable fun OrderScreen(saved: (String) -> Unit, back: () -> Unit) {
-    val vm: OrderVm = hiltViewModel(); val s = vm.s; val c = LocalContext.current; val parties by vm.parties.collectAsStateWithLifecycle(); val items by vm.items.collectAsStateWithLifecycle(); val biz by vm.business.collectAsStateWithLifecycle()
-    val speaker = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { speaker.close() } }; var lang by remember { mutableStateOf(Tongue.HI) }
+    val vm: OrderVm = hiltViewModel(); val s = vm.s; val c = LocalContext.current; val a = LocalActivity.current; val parties by vm.parties.collectAsStateWithLifecycle(); val items by vm.items.collectAsStateWithLifecycle(); val biz by vm.business.collectAsStateWithLifecycle()
+    val speaker = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { speaker.close() } }; var lang by remember { mutableStateOf(spoken(c)) }
     var newParty by remember { mutableStateOf<String?>(null) }; var newItem by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }
     val sale = vm.kind == DealKind.SALE; val type = if (sale) PartyType.BUYER else PartyType.SUPPLIER; val total = s.total; val amount = total?.amountPaise
     val who = parties.firstOrNull { it.party.id == s.party.value }; val what = items.firstOrNull { it.id == s.item.value }
     val over = if (sale && who != null && amount != null) who.party.creditLimitPaise?.let { (who.balancePaise.coerceAtLeast(0) + amount - it).takeIf { o -> o > 0 } } else null
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.photo(c, u) }
-    Page(if (sale) "New deal slip" else "New purchase", back, color = Ink.Navy, hero = { vm.from?.takeIf { it.photo != null }?.let { ScanView(rememberPhoto(it.photo) ?: return@let, Papers.scanOf(it.photo), s.slots.map { x -> x.source }.filter { x -> x.length > 1 }.toSet()) } ?: SpeakHero(vm, speaker, lang) { lang = it } }, bottom = {
+    Page(if (sale) "New deal slip" else "New purchase", back, color = Ink.Navy, hero = { vm.from?.takeIf { it.photo != null }?.let { ScanView(rememberPhoto(it.photo) ?: return@let, Papers.scanOf(it.photo), s.slots.map { x -> x.source }.filter { x -> x.length > 1 }.toSet()) } ?: SpeakHero(vm, speaker) { lang = it } }, bottom = {
         Problem(vm.problem ?: speaker.problem)
         if (s.slots.any { it.needsCheck }) Text("Check the marked lines first.", color = Ink.Warn, style = MaterialTheme.typography.titleSmall)
         if (!vm.ready && s.slots.none { it.needsCheck }) Soft(when { who == null -> "Choose the ${type.label.lowercase()}."; what == null -> "Choose the goods."; Quantity.parse(s.qty.value) == null -> "Add the quantity."; Money.parse(s.rate.value) == null -> "Add the rate."; s.ru == null -> "Say what the rate is per."; else -> "Add the weight of one bag." })
-        SlideTo(if (sale) "Slide to confirm deal slip" else "Slide to confirm purchase", enabled = vm.ready && !vm.busy) { vm.save(emptyList(), saved) }
+        SlideTo(if (sale) "Slide to confirm deal slip" else "Slide to confirm purchase", enabled = vm.ready, working = vm.busy) { vm.save(emptyList(), saved) }
         if (sale && who != null && what != null && Quantity.parse(s.qty.value) != null && s.total == null) TextButton({ vm.later(back) }, Modifier.align(Alignment.CenterHorizontally)) { Text("No rate yet. Save as an order") }
     }) {
         if (s.read && s.text.length > 12 && s.slots.all { it.heard.isEmpty() }) Problem("I could not find a deal in those words. Tap a line below to fill it in.")
@@ -193,7 +188,7 @@ data class OrderState(
         if (vm.ready && who != null && what != null && amount != null) Second("Read it back to me", icon = R.drawable.ic_volume_up) { speaker.problem = null; speaker.say(Words.readBack(lang, who.party.name, s.qty.value, s.u!!, what.name, amount, over), lang) }
         vm.last?.let { l -> if (Money.parse(s.rate.value) != l.deal.ratePaise || s.ru != l.deal.rateUnit) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Last time ${Money.format(l.deal.ratePaise)}/${l.deal.rateUnit.label}", style = MaterialTheme.typography.titleMedium); Soft("${Quantity.format(l.deal.qtyMilli)} ${l.deal.unit.label}, ${l.deal.createdAt.toDay().format(dayFormat)}") }; TextButton({ vm.useLast(l.deal) }) { Text("Use this rate") } } } }
         if (sale && who != null) { Heading("Their credit"); Panel(edge = if (over != null) Ink.Warn else null) { who.party.creditLimitPaise?.let { Exposure(who.balancePaise, amount ?: 0, it) } ?: Text("No credit limit set. ${owes(who.balancePaise)}.") } }
-        if (sale && amount != null) { val m = vm.costPaise?.let { MarginRule.of(amount, it) }; val low = MarginRule.check(amount, vm.costPaise, biz?.minMarginBp)
+        if (sale && amount != null && !a.staff) { val m = vm.costPaise?.let { MarginRule.of(amount, it) }; val low = MarginRule.check(amount, vm.costPaise, biz?.minMarginBp)
             Heading("Your margin"); Panel(edge = if (low != null) Ink.Warn else null) {
                 if (m != null) Row(verticalAlignment = Alignment.Bottom) { Column(Modifier.weight(1f)) { Soft(if (m.profitPaise < 0) "Loss" else "Profit"); Rolling(kotlin.math.abs(m.profitPaise), AmountStyle, if (m.profitPaise < 0) Ink.Block else Ink.Pay) }; Text(MarginRule.percent(m.bp), style = MaterialTheme.typography.titleLarge) }
                 low?.let { Text(it.reason, color = Ink.Warn, style = MaterialTheme.typography.titleSmall) }
@@ -218,7 +213,7 @@ data class OrderState(
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Decision.WARN.look) }
         w.forEach { Text(it.reason, style = MaterialTheme.typography.titleMedium) }; who?.party?.creditLimitPaise?.let { if (sale) Exposure(who.balancePaise, amount ?: 0, it) }
         Soft("If you go ahead, this warning is kept in the record."); Problem(vm.problem)
-        Main("Change the order") { vm.asking = null }; Second("Go ahead anyway", color = Ink.Warn, enabled = !vm.busy) { vm.save(w, saved) }
+        Main("Change the order") { vm.asking = null }; if (a.staff) Soft("Only the owner can go past a warning. Save it as an order and they will see it.") else Second("Go ahead anyway", color = Ink.Warn, enabled = !vm.busy) { vm.save(w, saved) }
     } }
     vm.poor?.let { Sheet("Check quality first", { vm.poor = null }) { Box(Modifier.fillMaxWidth(), Alignment.Center) { Stamp(Decision.WARN.look) }; Text(it, style = MaterialTheme.typography.titleMedium); Main("Choose another supplier") { vm.poor = null; back() }; Second("Buy anyway", color = Ink.Warn) { vm.acceptPoor(saved) } } }
     newParty?.let { PartySheet(null, it, type, { newParty = null }) { id -> newParty = null; vm.set(vm.s.copy(party = vm.s.party.edit(id))) } }
@@ -231,7 +226,7 @@ data class OrderState(
 @HiltViewModel class DealVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val business = repo.dao.business() }
 
 @Composable fun DealScreen(id: String, fresh: Boolean, back: () -> Unit) {
-    val vm: DealVm = hiltViewModel(); val c = LocalContext.current; val dao = vm.repo.dao; val d by remember(id) { dao.deal(id) }.collectAsStateWithLifecycle(null); val b by vm.business.collectAsStateWithLifecycle(null)
+    val vm: DealVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; val dao = vm.repo.dao; val d by remember(id) { dao.deal(id) }.collectAsStateWithLifecycle(null); val b by vm.business.collectAsStateWithLifecycle(null)
     val fields by remember(id) { dao.fields(id) }.collectAsStateWithLifecycle(emptyList()); val events by remember(id) { dao.eventsOf(id) }.collectAsStateWithLifecycle(emptyList()); val returns by remember(id) { dao.returnsOf(id) }.collectAsStateWithLifecycle(emptyList()); val inv by remember(id) { dao.invoice(id) }.collectAsStateWithLifecycle(null)
     var rated by remember { mutableStateOf<Quality?>(null) }; var sheet by remember { mutableStateOf<String?>(null) }; var first by remember { mutableStateOf(fresh) }; var bag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { rated = dao.ratingOf(id)?.rating }
@@ -252,7 +247,7 @@ data class OrderState(
     }) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text("Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(deal.amountPaise - returns.sumOf { it.amountPaise })} for this.") }
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
-        if (sale) deal.costPaise?.let { MarginRule.of(deal.amountPaise, it) }?.let { m -> Panel { Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
+        if (sale && !a.staff) deal.costPaise?.let { MarginRule.of(deal.amountPaise, it) }?.let { m -> Panel { Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
         deal.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) } }
 
         Heading("Delivery"); fun at(s: DealStep) = events.firstOrNull { it.step == s }?.let { stamp(it.at) }

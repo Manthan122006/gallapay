@@ -186,4 +186,35 @@ class RepoTest {
         assertEquals("Old shop", now.dao().businessNow()!!.name); now.dao().party("p").first()!!.let { assertEquals(2_760_000L, it.balancePaise); assertEquals(5_000_000L, it.party.creditLimitPaise); assertEquals(Tongue.HI, it.party.lang) }
         fails { now.openHelper.writableDatabase.execSQL("DELETE FROM LedgerEntry") }; now.close()
     }
+
+    // ---- Who may do what ----
+    private fun munim() = Repo(db, db.dao(), Who("Suresh", true))
+    @Test fun munimWritesRecordsAndIsNamedInThem() = runBlocking {
+        val m = munim(); val b = buyer(null); val d = (m.saveDeal(form(b, moong())) as SaveDeal.Saved).id; m.recordMoney(newId(), b, 5_000_00, true, "Cash"); m.receive("hello", "Typed")
+        assertEquals(22_600_00L, db.dao().party(b).first()!!.balancePaise); val log = db.dao().audit().first(); assertEquals("Suresh", log.first { it.refId == d }.by); assertEquals("the owner's own lines carry no name", "", log.last().by)
+    }
+    @Test fun munimCannotTouchMoneyDecisions() = runBlocking {
+        val m = munim(); val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); val id = m.saveBill(bill(s, d)); assertEquals(Decision.PAY, verdict(id).decision)
+        fails { m.approve(id) }; fails { m.rejectBill(id) }; assertEquals(BillStatus.OPEN, db.dao().billNow(id)!!.status)
+        repo.approve(id); fails { m.handedOff(id) }; fails { m.reopen(id) }; repo.handedOff(id); fails { m.markResult(id, true) }; assertEquals(BillStatus.HANDED_OFF, db.dao().billNow(id)!!.status)
+        assertTrue("nothing left the khata", db.dao().ledgerNow(s).none { it.note.startsWith("Paid bill") })
+    }
+    @Test fun munimCannotChangeAccountsLimitsOrSettings() = runBlocking {
+        val m = munim(); val s = supplier(); val b = buyer(50_000_00); val c = m.claim(s, changed, null, "Message")
+        fails { m.called(c) }; fails { m.rejectClaim(c) }; repo.called(c); fails { m.verifyClaim(c) }; assertEquals(saved, db.dao().accountNow(s)!!.accountNo)
+        fails { m.saveParty(b, "Shah Kirana", PartyType.BUYER, "9000000001", 90_000_00, "") }; fails { m.saveParty(s, "Trader B", PartyType.SUPPLIER, "9111111111", null, "") }; fails { m.setOverdueDays(90) }; fails { Ops(db, db.dao(), m).settings(db.dao().businessNow()!!.copy(weeklyBudgetPaise = null), "x") }
+        m.saveParty(b, "Shah Kirana", PartyType.BUYER, "9000000001", 50_000_00, "shah"); Unit
+    }
+    @Test fun munimCannotGoPastAWarning() = runBlocking {
+        val b = buyer(50_000_00); val i = moong(); deal(form(b, i)); val f = form(b, i); val ask = munim().saveDeal(f) as SaveDeal.NeedsOwner
+        fails { munim().saveDeal(f.copy(acceptedWarnings = ask.warnings.map { it.reason })) }; assertEquals(27_600_00L, db.dao().party(b).first()!!.balancePaise)
+    }
+    @Test fun paymentsWaitAfterAForgottenPinOnASharedPhone() = runBlocking {
+        val s = supplier(); val id = repo.saveBill(bill(s, deal(form(s, moong(), DealKind.PURCHASE)))); fails { Repo(db, db.dao(), Who("Owner", false, System.currentTimeMillis() + 60_000)).approve(id) }; repo.approve(id); assertEquals(BillStatus.APPROVED, db.dao().billNow(id)!!.status)
+    }
+    @Test fun secondApprovalIsRefusedAndChangesNothing() = runBlocking {
+        val s = supplier(); val id = repo.saveBill(bill(s, deal(form(s, moong(), DealKind.PURCHASE)))); repo.approve(id); fails { repo.approve(id) }; assertEquals(1, db.dao().payments(id).first().size)
+        repo.handedOff(id); repo.markResult(id, true, "412233"); fails { repo.markResult(id, true) }; assertEquals(1, db.dao().ledgerNow(s).count { it.note == "Paid bill B-1, UPI ref 412233" })
+    }
+    @Test fun sameReceiptSentTwiceCountsOnce() = runBlocking { val b = buyer(null); deal(form(b, moong())); val a = newId(); repeat(2) { repo.recordMoney(a, b, 1_000_00, true, "UPI") }; assertEquals(26_600_00L, db.dao().party(b).first()!!.balancePaise) }
 }

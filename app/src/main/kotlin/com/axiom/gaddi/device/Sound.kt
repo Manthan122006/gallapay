@@ -28,6 +28,7 @@ class Speaker(private val c: Context) {
     private fun whenReady(f: (Boolean) -> Unit) { ready?.let(f) ?: waiting.add(f) }
     private fun use(t: Tongue): Boolean = (tts.setLanguage(Locale.forLanguageTag(t.tag)) >= TextToSpeech.LANG_AVAILABLE).also { if (!it) problem = "This phone has no ${t.label} voice. Add one in the phone's text-to-speech settings." }
     fun say(text: String, t: Tongue, quiet: Boolean = false) = whenReady { ok -> if (!ok) { if (!quiet) problem = "This phone has no text-to-speech voice." } else if (use(t)) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, newId()) else if (quiet) problem = null }
+    fun hush() { if (ready == true) tts.stop() }
     /** Makes a sound file the owner can send. Null when the phone has no voice for that language. */
     suspend fun file(text: String, t: Tongue): File? = suspendCancellableCoroutine { k -> whenReady { ok ->
         if (!ok) { problem = "This phone has no text-to-speech voice. Send it as text."; k.resume(null); return@whenReady }
@@ -48,7 +49,7 @@ object VoiceNote {
     const val RATE = 16_000
     val canRead get() = android.os.Build.VERSION.SDK_INT >= 33
     suspend fun import(c: Context, uri: Uri): File = withContext(Dispatchers.IO) {
-        val out = File(File(c.filesDir, if (Mode.isPractice(c)) "practice_voices" else "voices").apply { mkdirs() }, newId())
+        val out = File(Mode.folder(c, "voices"), newId())
         try { (c.contentResolver.openInputStream(uri) ?: error("The voice note could not be opened")).use { i -> out.outputStream().use { o -> val b = ByteArray(64 * 1024); var n = 0L; while (true) { val k = i.read(b); if (k < 0) break; n += k; require(n <= 25_000_000) { "That voice note is larger than 25 MB" }; o.write(b, 0, k) } } }
             require(track(out.path) != null) { "That file is not a voice note Gaddi can open" } } catch (e: Exception) { out.delete(); throw e }
         out

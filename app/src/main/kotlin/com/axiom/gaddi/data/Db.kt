@@ -133,7 +133,7 @@ interface GaddiDao {
 }
 
 @Database(
-    version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
         QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
         DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class],

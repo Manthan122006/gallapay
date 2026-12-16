@@ -130,4 +130,4 @@ data class PaymentEvent(@PrimaryKey val id: String, val billId: String, val even
 data class ReadField(val recordId: String, val field: String, val readValue: String, val source: String, val sure: String, val finalValue: String, val corrected: Boolean)
 
 @Entity(indices = [Index("at")])
-data class AuditEntry(@PrimaryKey(autoGenerate = true) val seq: Long = 0, val at: Long, val text: String, val refId: String?)
+data class AuditEntry(@PrimaryKey(autoGenerate = true) val seq: Long = 0, val at: Long, val text: String, val refId: String?, /** The munim who did it. Empty for the owner. */ @ColumnInfo(defaultValue = "") val by: String = "")

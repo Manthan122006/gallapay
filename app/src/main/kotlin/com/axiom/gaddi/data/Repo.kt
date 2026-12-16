@@ -36,21 +36,24 @@ data class BillView(val bill: Bill, val supplier: Party?, val deal: Deal?, val s
 
 /** The only place that writes. Each owner action is one transaction: the record, its ledger row and its audit line land together or not at all. */
 @Singleton
-class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
+class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val who: Who = Who()) {
     private fun now() = System.currentTimeMillis()
-    suspend fun log(text: String, ref: String? = null) = dao.add(AuditEntry(at = now(), text = text, refId = ref))
+    suspend fun log(text: String, ref: String? = null) = dao.add(AuditEntry(at = now(), text = text, refId = ref, by = if (who.staff) who.name else ""))
+    /** Checked here, below every screen, so no button can get round it. */
+    fun ownerOnly(what: String) = check(!who.staff) { "Only the owner can $what." }
 
     suspend fun setUp(name: String, owner: String, role: String) = db.withTransaction {
         require(name.isNotBlank() && owner.isNotBlank())
         dao.save(Business(name = name.trim(), owner = owner.trim(), role = role)); log("Business set up: ${name.trim()}")
     }
     suspend fun setOverdueDays(days: Int) = db.withTransaction {
+        ownerOnly("change settings")
         require(days in 1..365); dao.save(dao.businessNow()!!.copy(maxOverdueDays = days)); log("Overdue limit set to $days days")
     }
 
     suspend fun knownParties() = dao.partiesNow().map { known(it.id, it.name, it.aliases) }
     suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { known(it.id, it.name, it.aliases) }
-    suspend fun knownItems() = dao.itemsNow().map { known(it.id, it.name, it.aliases) }
+    suspend fun knownItems() = dao.itemsNow().map { i -> known(i.id, i.name, i.aliases).let { it.copy(aliases = it.aliases + GoodsNames.also(i.name)) } }
 
     suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String, lang: Tongue? = null, gstin: String? = null): String = db.withTransaction {
         require(name.isNotBlank()) { "Enter a name" }
@@ -59,6 +62,8 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         val old = id?.let { dao.partyNow(it) }
         val number = phone?.trim()?.takeIf { it.isNotEmpty() }
         require(number == null || number.count(Char::isDigit) in 10..13) { "Enter a 10-digit phone number" }
+        if (old != null && (old.creditLimitPaise != limitPaise || type == PartyType.SUPPLIER && old.phone != number)) ownerOnly("change a credit limit or a supplier's saved number")
+        if (old == null && limitPaise != null) ownerOnly("set a credit limit")
         val p = Party(old?.id ?: newId(), name.trim(), type, number, if (number == old?.phone) old?.phoneSavedAt else number?.let { now() }, aliases.trim(), limitPaise, old?.createdAt ?: now(), lang ?: old?.lang ?: Tongue.HI, gstin?.trim()?.uppercase()?.ifEmpty { null })
         require(p.gstin == null || GstRule.valid(p.gstin)) { "That GSTIN does not look right. It has 15 characters." }
         dao.save(p)
@@ -116,6 +121,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         val biz = dao.businessNow()
         val warnings = if (f.kind == DealKind.SALE) credit(f.partyId, total) + listOfNotNull(MarginRule.check(total, f.costPaise, biz?.minMarginBp)) else emptyList()
         if (warnings.map { it.reason } != f.acceptedWarnings) return@withTransaction SaveDeal.NeedsOwner(warnings)
+        if (warnings.isNotEmpty()) ownerOnly("go ahead after a warning")
         val prefix = if (f.kind == DealKind.SALE) "DS" else "PU"
         val d = Deal(newId(), "$prefix-%04d".format(dao.dealCount(f.kind) + 1), f.kind, f.partyId, f.itemId, f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams, total,
             warnings.joinToString(" ") { it.reason }.ifEmpty { null }, f.inboxId, now(), f.actionId,
@@ -204,6 +210,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     fun billViews() = combine(dao.bills(), dao.billInputs()) { rows, _ -> rows }.map { rows -> rows.map { view(it.bill) } }
 
     suspend fun addException(billId: String, finding: Finding, reason: String) = db.withTransaction {
+        ownerOnly("allow this bill")
         require(reason.trim().length >= 5) { "Write the reason" }
         val b = dao.billNow(billId)!!
         check(b.status == BillStatus.OPEN && finding.rule in BillRule.ALLOWABLE && finding in view(b).verdict.findings)
@@ -211,30 +218,35 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         log((if (finding.rule in BillRule.OWN_LIMITS) "Owner allowed bill ${b.billNo} past their own limit" else "Owner marked bill ${b.billNo} as a genuine new bill") + ". Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
     }
     suspend fun rejectBill(billId: String) = db.withTransaction {
+        ownerOnly("reject a bill")
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.OPEN)
         dao.update(b.copy(status = BillStatus.REJECTED)); log("Bill ${b.billNo} rejected. Nothing was paid.", billId)
     }
 
     /** Called only after the phone has confirmed it is the owner. Re-checks every rule at that moment. */
     suspend fun approve(billId: String) = db.withTransaction {
+        ownerOnly("approve a payment"); check(who.holdUntil <= now()) { "Your PIN was reset on a shared phone, so payments wait until ${java.time.Instant.ofEpochMilli(who.holdUntil).atZone(ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a", java.util.Locale.ENGLISH))}." }
         val b = dao.billNow(billId)!!; val v = view(b)
         check(b.status == BillStatus.OPEN && v.verdict.decision == Decision.PAY) { "This bill is not ready to pay" }
         dao.update(b.copy(status = BillStatus.APPROVED)); pay(v, PayEvent.APPROVED)
         log("Owner approved bill ${b.billNo}: ${Money.format(b.amountPaise)} to ${BillRule.mask(v.saved!!.accountNo)}", billId)
     }
     suspend fun handedOff(billId: String) = db.withTransaction {
+        ownerOnly("pay a bill")
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.APPROVED || b.status == BillStatus.HANDED_OFF)
         // An account warning that arrived after approval must stop the hand-off too.
         val v = view(b); check(v.verdict.decision == Decision.PAY) { "Something changed after approval. Check this bill again." }
         dao.update(b.copy(status = BillStatus.HANDED_OFF)); pay(v, PayEvent.HANDED_OFF); log("Bill ${b.billNo} opened in the UPI app (test mode)", billId)
     }
-    suspend fun markResult(billId: String, paid: Boolean) = db.withTransaction {
+    suspend fun markResult(billId: String, paid: Boolean, ref: String = "") = db.withTransaction {
+        ownerOnly("mark a bill paid")
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.HANDED_OFF); val v = view(b)
         dao.update(b.copy(status = if (paid) BillStatus.PAID else BillStatus.APPROVED)); pay(v, if (paid) PayEvent.PAID else PayEvent.NOT_PAID)
-        if (paid) dao.add(LedgerEntry(newId(), b.supplierId!!, b.amountPaise, "Paid bill ${b.billNo}", b.id, now(), "paid:${b.id}"))
-        log("Owner marked bill ${b.billNo} as ${if (paid) "paid" else "not paid"}", billId)
+        if (paid) dao.add(LedgerEntry(newId(), b.supplierId!!, b.amountPaise, "Paid bill ${b.billNo}" + ref.trim().let { if (it.isEmpty()) "" else ", UPI ref $it" }, b.id, now(), "paid:${b.id}"))
+        log("Owner marked bill ${b.billNo} as ${if (paid) "paid" else "not paid"}" + ref.trim().let { if (it.isEmpty()) "" else ". UPI ref $it" }, billId)
     }
     suspend fun reopen(billId: String) = db.withTransaction {
+        ownerOnly("withdraw an approval")
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.APPROVED)
         dao.update(b.copy(status = BillStatus.OPEN)); log("Approval withdrawn for bill ${b.billNo}", billId)
     }
@@ -243,6 +255,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     // ---- Bank accounts ----
     /** First account for a supplier, typed by the owner. A supplier that already has one must go through [claim]. */
     suspend fun addFirstAccount(partyId: String, accountNo: String, ifsc: String?) = db.withTransaction {
+        ownerOnly("save a bank account")
         check(dao.accountNow(partyId) == null) { "An account is already saved. Verify the change first." }
         saveAccount(partyId, accountNo, ifsc, "Entered by the owner")
     }
@@ -264,16 +277,19 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
     }
     suspend fun canVerify(c: AccountClaim): Boolean = dao.partyNow(c.partyId)?.let { it.phone != null && (it.phoneSavedAt ?: Long.MAX_VALUE) < c.createdAt } == true
     suspend fun called(claimId: String) = db.withTransaction {
+        ownerOnly("verify an account")
         val c = dao.claimNow(claimId)!!; check(canVerify(c)); dao.update(c.copy(calledAt = now())); log("Owner opened a call to the saved number of ${dao.partyNow(c.partyId)!!.name} about ${BillRule.mask(c.accountNo)}", c.partyId)
     }
     /** Needs a call to the number saved before the request; the owner's fingerprint alone is not enough. */
     suspend fun verifyClaim(claimId: String) = db.withTransaction {
+        ownerOnly("verify an account")
         val c = dao.claimNow(claimId)!!
         check(c.status == ClaimStatus.OPEN && c.calledAt != null && canVerify(c)) { "Call the saved number first" }
         saveAccount(c.partyId, c.accountNo, c.ifsc, "Confirmed by calling the saved number")
         dao.update(c.copy(status = ClaimStatus.VERIFIED, resolvedAt = now()))
     }
     suspend fun rejectClaim(claimId: String) = db.withTransaction {
+        ownerOnly("decide on an account")
         val c = dao.claimNow(claimId)!!; check(c.status == ClaimStatus.OPEN)
         dao.update(c.copy(status = ClaimStatus.REJECTED, resolvedAt = now())); log("${dao.partyNow(c.partyId)!!.name} did not confirm ${BillRule.mask(c.accountNo)}. Saved account kept.", c.partyId)
     }

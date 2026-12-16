@@ -36,6 +36,8 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     LazyPage("Khata", actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add a person or business") } }) {
         if (list.isEmpty()) item { Empty(R.drawable.ic_menu_book, "Your khata is empty", "Add a buyer or supplier, or confirm a deal and it will appear here.", "Add a party") { add = true } }
         else {
+            val holders = list.filter { it.balancePaise > 0 }.sortedByDescending { it.balancePaise }
+            if (holders.isNotEmpty()) item { Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Soft("Your money with others", color = Ink.Mist); Rolling(holders.sumOf { it.balancePaise }, AmountStyle, Ink.Mint); ShareStrip(holders.map { Triple(it.party.name, it.balancePaise, it.party.id) }, open) }; Spacer(Modifier.height(10.dp)) }
             item { Entry("Search", q, { q = it }); Spacer(Modifier.height(8.dp)); Chips(PartyType.entries, type, { it.label + "s" }) { type = if (type == it) null else it }; Spacer(Modifier.height(8.dp)) }
             if (shown.isEmpty()) item { Soft("No one matches.", Modifier.padding(16.dp)) }
             items(shown, key = { it.party.id }) { p -> val over = p.party.creditLimitPaise?.let { p.balancePaise > it } == true; val c = if (over) Ink.Warn else if (p.balancePaise >= 0) Ink.Navy else Ink.Gold
@@ -61,9 +63,9 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         Soft("Language for replies and reminders"); Chips(Tongue.entries, lang, { it.label }) { lang = it }
         Entry("GSTIN", gst, { gst = it }, hint = "Optional. Used on invoices.", error = gst.isNotBlank() && !GstRule.valid(gst))
         Problem(vm.problem)
-        val save = { vm.act { saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also, lang, gst)) } }
+        val save: (Boolean) -> Unit = { ask -> vm.act { if (ask) Gate.owner(a, tr("Change saved number"), old!!.name); saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also, lang, gst)) } }
         // The saved number is what proves an account change, so changing it needs the owner.
-        Main("Save", enabled = name.isNotBlank() && !vm.busy && (limit.isBlank() || Money.parse(limit) != null)) { if (old?.phone != null && old.phone != phone.trim()) Owner.ask(a, "Change saved number", old.name, { vm.problem = it }) { save() } else save() }
+        Main("Save", enabled = name.isNotBlank() && !vm.busy && (limit.isBlank() || Money.parse(limit) != null)) { save(old?.phone != null && old.phone != phone.trim()) }
     }
 }
 
@@ -75,12 +77,14 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     val x = pb ?: return Loading(); val p = x.party; val supplier = p.type == PartyType.SUPPLIER
     Page(p.name, back, color = Ink.Navy, actions = { IconButton({ edit = true }) { Ico(R.drawable.ic_edit_note, "Edit") } }, hero = {
         Soft(when { x.balancePaise > 0 -> "Owes you"; x.balancePaise < 0 -> "You owe"; else -> "All settled" }, color = Color(0xFFC9D0DF)); Rolling(kotlin.math.abs(x.balancePaise), HeroStyle, if (x.balancePaise > 0) Color(0xFF8FDDB4) else Color.White)
-        Soft(listOfNotNull(p.type.label, p.phone ?: "no phone saved").joinToString(", "), color = Color(0xFFC9D0DF))
+        Soft(listOfNotNull(p.type.label, p.phone ?: "no phone saved").joinToString(", "), color = Ink.Mist)
+        val line = remember(ledger) { var sum = 0L; ledger.sortedBy { it.at }.map { sum += it.amountPaise; it.at to (if (supplier) -sum else sum) }.let { l -> if (l.isEmpty()) l else listOf(l.first().first - 86_400_000L to 0L) + l + (System.currentTimeMillis() to l.last().second) } }
+        if (line.size > 2) { BalanceLine(line, p.creditLimitPaise); Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Soft(line.first().first.toDay().format(dayFormat), color = Ink.Mist); if (p.creditLimitPaise != null) Soft("Limit ${Money.format(p.creditLimitPaise)}", color = Color(0xFFFFB38A)); Soft("Today", color = Ink.Mist) } }
     }) {
         p.creditLimitPaise?.let { l -> Panel(edge = if (x.balancePaise > l) Ink.Warn else null) { Exposure(x.balancePaise, 0, l) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Second("Call", Modifier.weight(1f), p.phone != null, icon = R.drawable.ic_call) { if (!Hops.dial(c, p.phone!!)) vm.problem = "No phone app found. Number: ${p.phone}" }
-            Second("Add money", Modifier.weight(1f), icon = R.drawable.ic_add) { money = true }
+            Second("Money in or out", Modifier.weight(1f), icon = R.drawable.ic_account_balance_wallet) { money = true }
         }
         Problem(vm.problem)
         if (x.balancePaise > 0) Second("Send a payment reminder", icon = R.drawable.ic_notifications) { open("dues") }
@@ -93,7 +97,7 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         if (supplier) {
             Heading("Bank account"); val active = accounts.firstOrNull { it.active }; val pending = claims.filter { it.status == ClaimStatus.OPEN }
             Panel(edge = if (pending.isEmpty()) null else Ink.Hold) {
-                if (active == null) { Text("No account saved"); Soft("Bills from ${p.name} stay on HOLD until you save one."); Second("Save account") { account = true } }
+                if (active == null) { Text("No account saved"); Soft("Bills from ${p.name} stay on HOLD until you save one."); if (!a.staff) Second("Save account") { account = true } }
                 else { Line(BillRule.mask(active.accountNo), "${active.how}, ${active.savedAt.toDay().format(dayFormat)}", icon = R.drawable.ic_verified); pending.forEach { k -> Line("Asked to change to ${BillRule.mask(k.accountNo)}", k.source, trailing = { StatusChip(Decision.HOLD.look) }, onClick = { open("verify/${k.id}") }) }; TextButton({ open("claim?party=$id") }) { Text("They say the account changed") } }
             }
             if (quality.isNotEmpty()) { Heading("Quality"); Panel { Text("${quality.take(6).count { it.rating == Quality.GOOD }} of last ${quality.take(6).size} deliveries good", style = MaterialTheme.typography.titleMedium); Grades(quality.take(6).map { it.rating }) } }
@@ -103,16 +107,33 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         Heading("Khata entries"); if (ledger.isEmpty()) Soft("No entries yet.") else Ledger(ledger.take(50)) { l -> Line(l.note, l.at.toDay().format(dayFormat), (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise)), if (l.amountPaise > 0) Ink.Text else Ink.Pay) }
     }
     if (edit) PartySheet(p, p.name, p.type, { edit = false }) { edit = false }
-    if (money) Sheet("Add money", { money = false }) {
-        var amt by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }; var got by remember { mutableStateOf(!supplier) }; val action = remember { newId() }
-        Chips(listOf(true, false), got, { if (it) "${p.name} paid me" else "I paid ${p.name}" }) { got = it }
-        Entry("Amount (₹)", amt, { amt = it }, number = true, error = amt.isNotEmpty() && Money.parse(amt) == null); Entry("Note", note, { note = it }, hint = "Cash, UPI, cheque…"); Soft("This only records money that has already moved. Entries cannot be edited later."); Problem(vm.problem)
-        Main("Save entry", enabled = (Money.parse(amt) ?: 0) > 0 && !vm.busy) { vm.act { vm.repo.recordMoney(action, id, Money.parse(amt)!!, got, note); money = false } }
-    }
+    if (money) MoneySheet(x, !supplier) { money = false }
     if (account) Sheet("Save account", { account = false }) {
         var no by remember { mutableStateOf("") }; var ifsc by remember { mutableStateOf("") }
         Entry("Account number", no, { no = it }, number = true); Entry("IFSC", ifsc, { ifsc = it }); Soft("Enter it from a cheque or passbook, or after calling ${p.name}. Not from a forwarded message."); Problem(vm.problem)
-        Main("Confirm and save", icon = R.drawable.ic_fingerprint, enabled = no.isNotBlank() && !vm.busy) { Owner.ask(a, "Save bank account", p.name, { vm.problem = it }) { vm.act { vm.repo.addFirstAccount(id, no, ifsc); account = false } } }
+        Main("Confirm and save", icon = R.drawable.ic_fingerprint, enabled = no.isNotBlank() && !vm.busy) { vm.act { Gate.owner(a, tr("Save bank account"), p.name); vm.repo.addFirstAccount(id, no, ifsc); account = false } }
+    }
+}
+
+/**
+ * Money that has already changed hands. The owner or munim says it arrived; Gaddi has no way to see the bank, and says so.
+ * The new balance appears only after the entry is saved.
+ */
+@Composable fun MoneySheet(x: PartyBalance, received: Boolean, close: () -> Unit) { val vm: KhataVm = hiltViewModel(); val p = x.party
+    var amt by remember { mutableStateOf("") }; var how by remember { mutableStateOf("UPI") }; var note by remember { mutableStateOf("") }; var got by remember { mutableStateOf(received) }; val action = remember { newId() }; var done by remember { mutableStateOf<Long?>(null) }; val n = Money.parse(amt)
+    val before = remember { x.balancePaise }
+    Sheet(if (done != null) "Saved in khata" else if (got) "Money received" else "Money paid", close) {
+        done?.let { paid -> val after = before + if (got) -paid else paid
+            Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), androidx.compose.ui.Alignment.Center) { Stamp(Look(if (got) "RECEIVED" else "PAID OUT", Ink.Pay, R.drawable.ic_check_circle)) }
+            Parchi { Fact(if (got) "From" else "To", p.name, true); Fact("Amount", Money.format(paid), true); Fact("How", how); Perforation(); var shown by remember { mutableLongStateOf(before) }; LaunchedEffect(Unit) { kotlinx.coroutines.delay(350); shown = after }; Soft(when { after > 0 -> "Still owes you"; after < 0 -> "You owe"; else -> "All settled" }); Rolling(kotlin.math.abs(shown), AmountStyle, Ink.Navy) }
+            Main("Done", onClick = close); return@Sheet }
+        Chips(listOf(true, false), got, { if (it) "${p.name} paid me" else "I paid ${p.name}" }) { got = it }
+        Entry("Amount (₹)", amt, { amt = it }, number = true, error = amt.isNotEmpty() && n == null)
+        if (got && x.balancePaise > 0) Chips(listOf(x.balancePaise), n, { "All of it, ${Money.format(it)}" }) { amt = plain(it) }
+        Chips(listOf("UPI", "Cash", "Cheque", "Bank"), how, { it }) { how = it }; Entry("Note", note, { note = it }, hint = "Optional, such as a UPI or cheque number")
+        if (n != null && n > 0) Panel { val after = x.balancePaise + if (got) -n else n; Fact("Balance now", owes(x.balancePaise)); Fact("After this", owes(after), true) }
+        Soft(if (got) "Slide only after the money has reached you. Gaddi cannot see your bank, so this is your word, not a bank check." else "This records money you have already paid. It does not send any."); Problem(vm.problem)
+        SlideTo(if (got) "Slide to confirm ${Money.format(n ?: 0)} received" else "Slide to record ${Money.format(n ?: 0)} paid", Ink.Pay, (n ?: 0) > 0, vm.busy) { vm.act { vm.repo.recordMoney(action, p.id, n!!, got, listOf(how, note.trim()).filter { it.isNotEmpty() }.joinToString(", ")); done = n } }
     }
 }
 
@@ -150,9 +171,9 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         Spacer(Modifier.height(4.dp)); CompositionLocalProvider(LocalContentColor provides Ink.Text) { if (k.status == ClaimStatus.VERIFIED) Panel { Fact("Account now", BillRule.mask(k.accountNo), true); Fact("How", "Confirmed by calling the saved number") } else Accounts(old?.accountNo, k.accountNo) }
     }, bottom = {
         Problem(vm.problem)
-        if (!open) Main("Done", onClick = back) else {
+        if (!open) Main("Done", onClick = back) else if (a.staff) Text("Only the owner can decide on an account. Payments stay on HOLD until then.", style = MaterialTheme.typography.titleSmall) else {
             Main(if (k.calledAt != null) "Call again" else "Call the number you saved", icon = R.drawable.ic_call, enabled = can && !vm.busy) { speaker.close(); if (Hops.dial(c, p.phone!!)) vm.act { vm.repo.called(id); tick++ } else vm.problem = "This device has no phone app. Open Gaddi on the phone you call from." }
-            if (k.calledAt != null) Second("They confirmed it. Save new account", color = Ink.Pay, icon = R.drawable.ic_fingerprint, enabled = !vm.busy) { Owner.ask(a, "Save new account ${BillRule.mask(k.accountNo)}", "${p.name} confirmed it on the saved number", { vm.problem = it }) { vm.act { vm.repo.verifyClaim(id); tick++ } } }
+            if (k.calledAt != null) Second("They confirmed it. Save new account", color = Ink.Pay, icon = R.drawable.ic_fingerprint, enabled = !vm.busy) { vm.act { Gate.owner(a, tr("Save new account ${BillRule.mask(k.accountNo)}"), tr("${p.name} confirmed it on the saved number")); vm.repo.verifyClaim(id); tick++ } }
             Second("They did not ask for this", color = Ink.Block, enabled = !vm.busy) { vm.act { vm.repo.rejectClaim(id); tick++ } }
         }
     }) {

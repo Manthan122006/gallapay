@@ -4,8 +4,11 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,10 +49,10 @@ import kotlinx.coroutines.launch
  * The trader's own scale. The beam tilts by the real split between money coming in and money going out,
  * so the owner sees which way the business leans before reading a figure.
  */
-@Composable fun Tarazu(getPaise: Long, payPaise: Long, modifier: Modifier = Modifier) {
+@Composable fun Tarazu(getPaise: Long, payPaise: Long, modifier: Modifier = Modifier, say: String? = null) {
     val all = (getPaise + payPaise).toFloat(); val lean = if (all == 0f) 0f else (getPaise - payPaise) / all
     val tilt = remember { Animatable(0f) }; LaunchedEffect(lean) { tilt.animateTo(lean, spring(.38f, 60f)) }
-    Canvas(modifier.fillMaxWidth().height(104.dp).semantics { contentDescription = if (lean > 0) "More to get than to pay" else if (lean < 0) "More to pay than to get" else "Balanced" }) {
+    Canvas(modifier.fillMaxWidth().height(104.dp).semantics { contentDescription = tr(say ?: if (lean > 0) "More to get than to pay" else if (lean < 0) "More to pay than to get" else "Balanced") }) {
         val c = Offset(size.width / 2, 20.dp.toPx()); val arm = size.width * .29f; val a = -tilt.value * .26f; val gold = Ink.Thread; val w = 3.dp.toPx()
         val l = Offset(c.x - arm * cos(a), c.y - arm * sin(a)); val r = Offset(c.x + arm * cos(a), c.y + arm * sin(a))
         drawLine(gold, c, Offset(c.x, size.height), w, StrokeCap.Round); drawLine(gold, Offset(c.x - 26.dp.toPx(), size.height - w / 2), Offset(c.x + 26.dp.toPx(), size.height - w / 2), w, StrokeCap.Round)
@@ -109,15 +112,30 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
 }
 @Composable fun Key(c: Color, text: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp))); Text(text, style = MaterialTheme.typography.labelSmall, color = Ink.Soft) }
 
-/** A deliberate slide, so a deal or approval cannot be confirmed by a stray touch. Screen readers get a normal button. */
-@Composable fun SlideTo(text: String, color: Color = Ink.Navy, enabled: Boolean = true, onDone: () -> Unit) {
-    val buzz = rememberBuzz(); val scope = rememberCoroutineScope(); var width by remember { mutableFloatStateOf(1f) }; val x = remember { Animatable(0f) }; val knob = with(LocalDensity()) { 60.dp.toPx() }; val end = (width - knob).coerceAtLeast(1f)
-    val done by rememberUpdatedState(onDone)
-    Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(18.dp)).background(if (enabled) color else Ink.Wash).onSizeChanged { width = it.width.toFloat() }
-        .semantics(mergeDescendants = true) { role = Role.Button; if (enabled) onClick(text) { done(); true } else disabled() }
-        .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(0f, end)) } }, Orientation.Horizontal, enabled, onDragStopped = { if (x.value > end * .82f) { x.animateTo(end, tween(90)); buzz(Buzz.TICK); done() }; x.animateTo(0f, spring(.7f, 300f)) }), Alignment.CenterStart) {
-        Text(text, Modifier.fillMaxWidth().padding(start = 68.dp, end = 16.dp).graphicsLayer { alpha = 1f - x.value / end }, color = if (enabled) Color.White else Ink.Soft, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-        Box(Modifier.graphicsLayer { translationX = x.value }.padding(6.dp).size(48.dp).background(if (enabled) Color.White else Ink.Line, RoundedCornerShape(13.dp)), Alignment.Center) { Ico(R.drawable.ic_chevron_right, null, if (enabled) color else Ink.Soft, 28) }
+/**
+ * A deliberate slide, so nothing is confirmed by a stray touch. The knob follows the finger directly; starting an
+ * animation for each movement let the last one cancel the confirmation. It fires once, then waits with the knob held until
+ * [working] ends. It never shows success: only the saved record changes what the screen says. Screen readers get a button.
+ */
+@Composable fun SlideTo(text: String, color: Color = Ink.Navy, enabled: Boolean = true, working: Boolean = false, onDone: () -> Unit) {
+    val buzz = rememberBuzz(); var width by remember { mutableFloatStateOf(1f) }; var x by remember { mutableFloatStateOf(0f) }; var held by remember { mutableStateOf(false) }; var fired by remember { mutableStateOf(false) }
+    val knob = with(LocalDensity()) { 64.dp.toPx() }; val end = (width - knob).coerceAtLeast(1f); val done by rememberUpdatedState(onDone); val on = enabled && !working && !fired
+    fun fire() { if (!fired) { fired = true; buzz(Buzz.TICK); done() } }
+    // Freed when the work ends, or at once if nothing was started.
+    LaunchedEffect(fired, working) { if (fired && !working) { kotlinx.coroutines.delay(500); fired = false; x = 0f } }
+    val at by animateFloatAsState(if (fired || working) end else if (held) x else 0f, if (held) snap() else spring(.75f, 420f), label = "knob"); val share = { (at / end).coerceIn(0f, 1f) }; val live = enabled || working || fired
+    val hint = remember { Animatable(0f) }; LaunchedEffect(on) { if (on) repeat(3) { kotlinx.coroutines.delay(900); hint.snapTo(0f); hint.animateTo(1f, tween(900, easing = LinearOutSlowInEasing)) } }
+    Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(if (live) color else Ink.Wash).onSizeChanged { width = it.width.toFloat() }
+        // The knob starts at the screen edge, where phones listen for "go back".
+        .systemGestureExclusion()
+        .drawBehind { if (live) { drawRoundRect(Color.White.copy(alpha = .14f), size = Size(at + knob, size.height), cornerRadius = CornerRadius(20.dp.toPx()))
+            if (on && !held) for (i in 0..2) { val p = (hint.value * 1.6f - i * .2f).coerceIn(0f, 1f); val cx = knob + 8.dp.toPx() + i * 12.dp.toPx(); val h = 6.dp.toPx(); val a = sin(p * PI.toFloat()) * .7f
+                drawLine(Color.White.copy(alpha = a), Offset(cx, center.y - h), Offset(cx + h, center.y), 2.5.dp.toPx(), StrokeCap.Round); drawLine(Color.White.copy(alpha = a), Offset(cx + h, center.y), Offset(cx, center.y + h), 2.5.dp.toPx(), StrokeCap.Round) } } }
+        .semantics(mergeDescendants = true) { role = Role.Button; if (working || fired) stateDescription = tr("Working"); if (on) onClick(tr(text)) { fire(); true } else disabled() }
+        .draggable(rememberDraggableState { d -> x = (x + d).coerceIn(0f, end) }, Orientation.Horizontal, on, onDragStarted = { x = 0f; held = true }, onDragStopped = { held = false; if (x > end * .72f) fire() else x = 0f }), Alignment.CenterStart) {
+        Text(if (working || fired) "One moment…" else text, Modifier.fillMaxWidth().padding(start = if (working || fired) 16.dp else 108.dp, end = if (working || fired) 72.dp else 16.dp).graphicsLayer { alpha = if (working || fired) 1f else 1f - share() }, color = if (live) Color.White else Ink.Soft, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+        Box(Modifier.graphicsLayer { translationX = at }.padding(6.dp).size(52.dp).background(if (live) Color.White else Ink.Line, RoundedCornerShape(15.dp)), Alignment.Center) {
+            if (working || fired) CircularProgressIndicator(Modifier.size(24.dp), color = color, strokeWidth = 3.dp) else Ico(R.drawable.ic_chevron_right, null, if (live) color else Ink.Soft, 28) }
     }
 }
 @Composable private fun LocalDensity() = androidx.compose.ui.platform.LocalDensity.current
@@ -157,3 +175,53 @@ data class Step(val title: String, val sub: String?, val done: Boolean, val colo
 @Composable fun BarRow(label: String, value: Long, max: Long, text: String, color: Color = Ink.Navy) { val w by animateFloatAsState(if (max <= 0) 0f else (abs(value).toFloat() / max).coerceIn(0f, 1f), spring(.8f, 160f), label = "bar")
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { Row { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Text(text, style = MaterialTheme.typography.titleSmall, color = if (value < 0) Ink.Block else Ink.Text) }
         Canvas(Modifier.fillMaxWidth().height(10.dp)) { val r = CornerRadius(5.dp.toPx()); drawRoundRect(Ink.Wash, cornerRadius = r); if (w > 0) drawRoundRect(if (value < 0) Ink.Block else color, size = Size(max(size.width * w, size.height), size.height), cornerRadius = r) } } }
+
+/** One thing that happened today. Money in sits above the thread, money out below, deals on it. */
+data class Bead(val at: Long, val paise: Long, val title: String, val side: Int, val color: Color, val to: String?)
+
+/**
+ * Aaj ki dori: the day as a thread from morning to night. Each bead is a saved record at its real time, sized by its
+ * amount. The thread is solid up to now and dashed ahead, because the rest of the day has not happened.
+ */
+@Composable fun DayThread(beads: List<Bead>, now: java.time.LocalTime, open: (String) -> Unit) {
+    var picked by remember(beads) { mutableStateOf(beads.maxByOrNull { it.at }) }; val grow = remember { Animatable(0f) }; LaunchedEffect(Unit) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }; val buzz = rememberBuzz(); var w by remember { mutableFloatStateOf(1f) }
+    val zone = java.time.ZoneId.systemDefault(); fun hour(t: java.time.LocalTime) = t.hour + t.minute / 60f
+    val times = beads.map { hour(java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalTime()) }; val from = min(6f, times.minOrNull() ?: 6f).let { floor(it) }; val to = max(22f, max(hour(now), times.maxOrNull() ?: 0f)).let { ceil(it) }; val top = beads.maxOfOrNull { it.paise }?.coerceAtLeast(1) ?: 1
+    val pad = with(LocalDensity()) { 14.dp.toPx() }; fun x(h: Float) = pad + (h - from) / (to - from) * (w - pad * 2)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(96.dp).onSizeChanged { w = it.width.toFloat() }.semantics { contentDescription = beads.joinToString(". ") { "${stamp(it.at).substringAfter(", ")}, ${it.title}, ${Money.format(it.paise)}" } }
+            .pointerInput(beads, w) { detectTapGestures { p -> beads.indices.minByOrNull { abs(x(times[it]) - p.x) }?.let { i -> buzz(Buzz.TICK); picked = beads[i] } } }) {
+            val y = size.height / 2; val n = x(hour(now)) * grow.value
+            drawLine(Ink.Line, Offset(n, y), Offset(size.width - pad, y), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 6.dp.toPx()))); drawLine(Ink.Gold, Offset(pad, y), Offset(n, y), 2.5.dp.toPx(), StrokeCap.Round)
+            drawLine(Ink.Navy, Offset(n, y - 9.dp.toPx()), Offset(n, y + 9.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
+            beads.forEachIndexed { i, b -> val px = x(times[i]); if (px <= n + 2) { val r = (4 + 6 * sqrt(b.paise.toFloat() / top)).dp.toPx(); val py = y - b.side * 30.dp.toPx()
+                if (b.side != 0) drawLine(b.color.copy(alpha = .55f), Offset(px, y), Offset(px, py), 1.5.dp.toPx()); if (b == picked) drawCircle(b.color.copy(alpha = .18f), r + 6.dp.toPx(), Offset(px, py)); drawCircle(Ink.Card, r + 1.5.dp.toPx(), Offset(px, py)); drawCircle(b.color, r, Offset(px, py)) } }
+        }
+        Row(Modifier.fillMaxWidth()) { for (h in listOf(from.toInt(), ((from + to) / 2).toInt(), to.toInt())) { Text(java.time.LocalTime.of(h % 24, 0).format(java.time.format.DateTimeFormatter.ofPattern("h a", java.util.Locale.ENGLISH)), Modifier.weight(1f), color = Ink.Soft, style = MaterialTheme.typography.labelSmall, textAlign = if (h == from.toInt()) TextAlign.Start else if (h == to.toInt()) TextAlign.End else TextAlign.Center) } }
+        picked?.let { b -> androidx.compose.animation.AnimatedContent(b, label = "bead") { x -> Row(Modifier.fillMaxWidth().let { m -> if (x.to != null) m.tap("Open") { open(x.to) } else m }.background(x.color.copy(alpha = .08f), RoundedCornerShape(12.dp)).padding(12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Box(Modifier.size(10.dp).background(x.color, CircleShape)); Column(Modifier.weight(1f)) { Text(x.title, style = MaterialTheme.typography.titleSmall); Soft(stamp(x.at).substringAfter(", ")) }; Text(Money.format(x.paise), style = MaterialTheme.typography.titleMedium) } } }
+    }
+}
+
+/** A balance as it rose and fell, worked out from every khata entry, with the credit limit drawn across it. */
+@Composable fun BalanceLine(points: List<Pair<Long, Long>>, limit: Long?, modifier: Modifier = Modifier) {
+    if (points.size < 2) return; val t = remember { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+    val hi = max(points.maxOf { it.second }, limit ?: 0).coerceAtLeast(1) * 1.12f; val lo = min(points.minOf { it.second }, 0L) * 1.12f; val a = points.first().first; val b = max(points.last().first, a + 1)
+    Canvas(modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = tr("Balance from ${stamp(a)} to ${stamp(b)}. Highest ${Money.format(points.maxOf { it.second })}.") }) {
+        fun at(p: Pair<Long, Long>) = Offset((p.first - a).toFloat() / (b - a) * size.width, size.height * (1 - (p.second - lo) / (hi - lo)))
+        val zero = at(0L to 0L).y; val path = Path(); points.forEachIndexed { i, p -> val o = at(p); if (i == 0) path.moveTo(o.x, o.y) else { path.lineTo(o.x, at(points[i - 1]).y); path.lineTo(o.x, o.y) } }
+        val fill = Path().apply { addPath(path); lineTo(size.width, zero); lineTo(0f, zero); close() }
+        clipRect(right = size.width * t.value, top = -8f, bottom = size.height + 8f) { drawPath(fill, Brush.verticalGradient(listOf(Ink.Thread.copy(alpha = .38f), Ink.Thread.copy(alpha = .03f)))); drawPath(path, Ink.Thread, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+        drawLine(Color.White.copy(alpha = .25f), Offset(0f, zero), Offset(size.width, zero), 1.dp.toPx())
+        if (limit != null) { val y = at(0L to limit).y; drawLine(Color(0xFFFFB38A), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))) }
+        if (t.value == 1f) { val e = at(points.last()); drawCircle(Ink.Navy, 6.dp.toPx(), Offset(e.x - 5.dp.toPx(), e.y)); drawCircle(Ink.Thread, 4.dp.toPx(), Offset(e.x - 5.dp.toPx(), e.y)) }
+    }
+}
+
+/** Who holds your money: one strip, each buyer's part as wide as what they owe. Parts are separated and labelled, not only coloured. */
+@Composable fun ShareStrip(parts: List<Triple<String, Long, String>>, open: (String) -> Unit) { val all = parts.sumOf { it.second }.coerceAtLeast(1); val t = remember { Animatable(0f) }; LaunchedEffect(Unit) { t.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    val shades = listOf(Ink.Thread, Color(0xFFB9C4DC), Color(0xFF8FDDB4), Color(0xFFE9A77C), Color(0xFF8797BC)); val shown = parts.take(4); val rest = parts.drop(4).sumOf { it.second }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(44.dp).graphicsLayer { scaleX = t.value; transformOrigin = TransformOrigin(0f, .5f) }.clip(RoundedCornerShape(12.dp)), Arrangement.spacedBy(3.dp)) { shown.forEachIndexed { i, (n, p, id) -> Box(Modifier.weight((p.toFloat() / all).coerceAtLeast(.04f)).fillMaxHeight().tap(n, RoundedCornerShape(4.dp)) { open("party/$id") }.background(shades[i]).semantics { contentDescription = "$n, ${Money.format(p)}" }, Alignment.Center) { if (p * 5 >= all) androidx.compose.material3.Text("${(p * 100 + all / 2) / all}%", color = Ink.Navy, style = MaterialTheme.typography.titleSmall) } }; if (rest > 0) Box(Modifier.weight((rest.toFloat() / all).coerceAtLeast(.04f)).fillMaxHeight().background(shades[4])) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { shown.forEachIndexed { i, (n, p, _) -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(10.dp).background(shades[i], RoundedCornerShape(3.dp))); androidx.compose.material3.Text("$n ${Money.format(p)}", style = MaterialTheme.typography.labelSmall, color = Ink.Mist) } }; if (rest > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(10.dp).background(shades[4], RoundedCornerShape(3.dp))); Text("Others ${Money.format(rest)}", style = MaterialTheme.typography.labelSmall, color = Ink.Mist) } }
+    }
+}

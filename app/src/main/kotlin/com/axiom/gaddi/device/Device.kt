@@ -8,29 +8,13 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-import androidx.biometric.BiometricPrompt
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
-import androidx.fragment.app.FragmentActivity
-import com.axiom.gaddi.BuildConfig
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.rules.Money
 import com.axiom.gaddi.rules.Quantity
-import com.axiom.gaddi.rules.Tongue
 import com.axiom.gaddi.rules.Trade
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -47,75 +31,6 @@ import kotlinx.coroutines.withContext
 
 val dayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
-/** Fingerprint, face or the phone's own PIN. It proves who is approving, never that a bank account is genuine. */
-object Owner {
-    private const val ALLOWED = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-    fun canAsk(c: Context) = BiometricManager.from(c).canAuthenticate(ALLOWED) == BiometricManager.BIOMETRIC_SUCCESS
-    fun ask(a: FragmentActivity, title: String, subtitle: String, onFail: (String) -> Unit, onOk: () -> Unit) {
-        if (!canAsk(a)) {
-            // Emulators without a screen lock only. The compiler removes this from release builds.
-            if (BuildConfig.DEBUG && Mode.isPractice(a)) android.app.AlertDialog.Builder(a).setTitle("TEST ONLY: $title").setMessage("This device has no screen lock, so this stands in for your fingerprint. Practice data only.")
-                .setPositiveButton("Act as owner") { _, _ -> onOk() }.setNegativeButton("Cancel") { _, _ -> onFail("Not approved.") }.show()
-            else onFail("Set a screen lock on this phone first. Gaddi needs it to know it is you.")
-            return
-        }
-        BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = onOk()
-            override fun onAuthenticationError(code: Int, msg: CharSequence) = onFail("Not approved. $msg")
-        }).authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(subtitle).setAllowedAuthenticators(ALLOWED).build())
-    }
-}
-
-
-/** The phone's own speech service. On-device recognition is used whenever the phone offers it. */
-class Voice(private val c: Context) {
-    var listening by mutableStateOf(false); private set
-    var partial by mutableStateOf(""); private set
-    var level by mutableStateOf(0f); private set
-    var problem by mutableStateOf<String?>(null)
-    val onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c)
-    val available = onDevice || SpeechRecognizer.isRecognitionAvailable(c)
-    private var sr: SpeechRecognizer? = null
-
-    fun start(lang: Tongue, from: File? = null, onText: (String) -> Unit) {
-        problem = null; partial = ""
-        if (!available) { problem = "This phone has no speech service. Type or paste the order instead."; return }
-        sr?.destroy()
-        sr = (if (onDevice && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(c) else SpeechRecognizer.createSpeechRecognizer(c)).apply {
-            setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(p: Bundle?) { listening = true }
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(db: Float) { level = (db / 10f).coerceIn(0f, 1f) }
-                override fun onBufferReceived(b: ByteArray?) = Unit
-                override fun onEndOfSpeech() { level = 0f }
-                override fun onEvent(t: Int, p: Bundle?) = Unit
-                override fun onPartialResults(b: Bundle?) { first(b)?.let { partial = it } }
-                override fun onResults(b: Bundle?) { listening = false; first(b)?.let(onText) ?: run { problem = "I did not catch that. Try again or type it." } }
-                override fun onError(e: Int) {
-                    listening = false; level = 0f
-                    problem = when (e) {
-                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I did not catch that. Try again or type it."
-                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "The phone's speech service needs internet for this language. Type it instead."
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone to speak an order."
-                        12, 13 -> "${lang.label} is not downloaded in this phone's speech settings. Choose another language or type it."
-                        else -> "Voice is not working right now. Type it instead."
-                    }
-                }
-                private fun first(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
-            })
-            startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.tag).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true).apply {
-                    // A voice note is fed to the same speech service as plain sound instead of the microphone.
-                    if (from != null && Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, ParcelFileDescriptor.open(from, ParcelFileDescriptor.MODE_READ_ONLY)).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT)
-                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, VoiceNote.RATE).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-                })
-        }
-        listening = true
-    }
-    fun stop() { sr?.stopListening() }
-    fun close() { sr?.destroy(); sr = null; listening = false }
-}
-
 /** One line of text and where it sits on the photo. */
 data class Box(val text: String, val l: Int, val t: Int, val r: Int, val b: Int)
 class Scan(val text: String, val w: Int, val h: Int, val lines: List<Box>) { /** The scanning sweep plays once per photo. */ var seen = false }
@@ -125,7 +40,7 @@ object Papers {
     /** The latest scans, so the check screen can show where each word was found without reading the photo twice. */
     private val scans = android.util.LruCache<String, Scan>(6)
     fun scanOf(path: String?): Scan? = path?.let { scans.get(it) }
-    fun newPhoto(c: Context) = File(File(c.filesDir, if (Mode.isPractice(c)) "practice_photos" else "photos").apply { mkdirs() }, "${newId()}.jpg")
+    fun newPhoto(c: Context) = File(Mode.folder(c, "photos"), "${newId()}.jpg")
 
     /** Copies a shared or picked photo (or a PDF's first page) into Gaddi's private storage, upright and at a sensible size. */
     suspend fun import(c: Context, uri: Uri): File = withContext(Dispatchers.IO) {

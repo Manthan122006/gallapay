@@ -1,5 +1,6 @@
 package com.axiom.gaddi.rules
 
+import java.text.Normalizer
 import java.time.LocalDate
 
 /** How sure the reader is. CHECK and MISSING fields must be looked at by the owner before saving. */
@@ -38,15 +39,15 @@ data class BillRead(
  */
 object MandiReader {
     private const val L = "(?<![\\p{L}\\p{M}\\d])"
-    private const val E = "(?![\\p{L}\\p{M}\\d])"
+    private const val E = "(?:ના|ની|નો|નું)?(?![\\p{L}\\p{M}\\d])"
     private val units = listOf(
-        MandiUnit.BORI to "boriyan|boriya|boris|bori|bora|bore|bags|bag|बोरियां|बोरी|बोरा|बोरे|पोती|पोते|બોરીઓ|બોરી",
+        MandiUnit.BORI to "boriyan|boriya|boris|bori|bora|bore|bags|bag|बोरियां|बोरियाँ|बोरी|बोरा|बोरे|पोती|पोते|બોરીઓ|બોરી|ગૂણી|ગુણી",
         MandiUnit.KATTA to "kattas|katta|katte|कट्टा|कट्टे|કટ્ટા",
-        MandiUnit.QUINTAL to "quintals|quintal|kwintal|kuintal|kuntal|qtl|क्विंटल|कुंतल|क्विन्टल|ક્વિન્ટલ",
-        MandiUnit.KG to "kilogram|kilos|kilo|kgs|kg|किलो|કિલો",
+        MandiUnit.QUINTAL to "quintals|quintal|kwintal|kuintal|kuntal|qtl|क्विंटल|कुंतल|क्विन्टल|क्विंटल|ક્વિન્ટલ|ક્વિંટલ|કવિન્ટલ",
+        MandiUnit.KG to "kilogram|kilos|kilo|kgs|kg|किलोग्राम|किलो|કિલોગ્રામ|કિલો",
     )
     private val unitAlt = units.joinToString("|") { it.second }
-    private const val RUPEE = "₹|rs\\.?|inr|rupaye|rupaya|rupay|rupees|rupee|rupiya|रुपये|रुपए|रुपया|रु\\.?|રૂપિયા|રૂ\\.?"
+    private const val RUPEE = "₹|rs\\.?|inr|rupaye|rupaya|rupay|rupees|rupee|rupiya|रुपये|रुपए|रुपया|रूपये|रूपए|रु\\.?|રૂપિયા|રૂપિયે|રૂ\\.?"
     private const val PER = "per|/|prati|har|ka|ke|ki|प्रति|हर|का|के|પ્રતિ|દર|ના|નો"
     private const val NUM = "\\d[\\d,]*(?:\\.\\d+)?"
     private fun rx(p: String) = Regex(p, RegexOption.IGNORE_CASE)
@@ -63,19 +64,18 @@ object MandiReader {
     )
     private val qtyUnit = rx("(?<![\\d.,])($NUM)\\s*($unitAlt)$E")
 
-    private val numberWords: Map<String, String> = buildMap {
-        fun add(n: String, words: String) = words.split(" ").forEach { put(it, n) }
-        add("1", "ek एक એક"); add("1.5", "dedh डेढ़ डेढ દોઢ"); add("2", "do दो दोन બે be"); add("2.5", "dhai ढाई अडीच અઢી")
-        add("3", "teen तीन ત્રણ tran"); add("4", "char chaar चार ચાર"); add("5", "paanch panch पांच पाँच पाच પાંચ")
-        add("6", "chhe chah chhah छह छः सहा છ"); add("7", "saat सात સાત"); add("8", "aath आठ આઠ"); add("9", "nau नौ नऊ નવ")
-        add("10", "das dus दस दहा દસ"); add("12", "barah बारह બાર"); add("15", "pandrah पंद्रह પંદર"); add("20", "bees बीस वीस વીસ")
-        add("25", "pachees पच्चीस પચીસ"); add("50", "pachas pachaas पचास પચાસ"); add("100", "sau सौ સો")
-    }
-    private val wordBeforeUnit = rx("$L(${numberWords.keys.sortedByDescending { it.length }.joinToString("|")})\\s+(?=(?:$unitAlt)$E)")
+    /** What may follow a number word for it to be a number: goods, money or "per". */
+    private val counted = rx("\\s*(?:(?:$unitAlt)$E|(?:$RUPEE)|/-)")
+    private val afterRate = rx("$L(bhav|bhaav|rate|भाव|दर|ભાવ)\\s+(?:है\\s+|hai\\s+)?([\\p{L}\\p{M}]+)$E")
 
-    /** "teen bori" -> "3 bori". Only directly before a unit, because "do" also means "give". */
-    private fun prepare(text: String) =
-        wordBeforeUnit.replace(text.asciiDigits().replace(' ', ' ')) { numberWords.getValue(it.groupValues[1].lowercase()) + " " }
+    /** Makes typed and spoken text look alike: digits for number words, and Gujarati endings set apart from names. */
+    private fun prepare(text: String): String {
+        val t = Normalizer.normalize(text.asciiDigits().replace('\u00A0', ' '), Normalizer.Form.NFC).replace(gujaratiKo, "$1 ને")
+        return NumberWords.toDigits(t, counted).let { x -> afterRate.replace(x) { m -> NumberWords.toDigits(m.groupValues[2] + " kg", counted).removeSuffix(" kg").let { n -> if (n == m.groupValues[2]) m.value else "${m.groupValues[1]} $n" } } }
+    }
+    /** The sentence as the reader saw it, with number words written as digits. */
+    fun tidy(text: String) = prepare(text)
+    private val gujaratiKo = Regex("([\\u0A80-\\u0AFF]{3,})ને(?![\\p{L}\\p{M}])")
 
     private fun unitOf(word: String) = units.first { (_, p) -> rx(p).matches(word) }.first
 
@@ -120,14 +120,16 @@ object MandiReader {
         PriceRow(match(name, items), name, rate, unit, raw.trim())
     }
 
-    private val billNoRx = rx("(?:bill|invoice|inv|बिल|બિલ)\\s*(?:no|number|num|#|नं|क्र|નં)?\\s*[.:#-]*\\s*([A-Z]{0,5}[-/]?\\d[A-Z0-9/-]*)")
+    private val billNoRx = rx("(?:bill|invoice|inv|बिल|બિલ)\\s*(?:no|number|num|#|नंबर|नम्बर|नं|क्र|નંબર|નં)?\\s*[.:#-]*\\s*([A-Z]{0,5}[-/]?\\d[A-Z0-9/-]*)")
+    /** "bill number TB 101": people do not say the dash. */
+    private val spokenNoRx = rx("(?:bill|invoice|बिल|બિલ)\\s*(?:no|number|नंबर|नम्बर|નંબર)\\s+([A-Z]{1,4})\\s+(\\d{1,6})(?!\\d|,\\d)")
     private val accountRx = rx("(?:a\\s*/?\\s*c|account|acct|खाता|ખાતા)\\s*(?:no|number|num|नं|નં)?\\s*[.:#-]*\\s*([\\dX*•][\\dX*• -]{2,24}\\d)")
     private val dateRx = Regex("(?<!\\d)(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4}|\\d{2})(?!\\d)")
     private val dueRx = rx("$L(?:due|pay by|payable by|देय)$E[^\\d\\n]{0,14}\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}")
     private val amountRx = Regex("(?<![\\d/-])($NUM)(?![\\d/-]\\d)")
 
     fun readBill(text: String, suppliers: List<KnownName>): BillRead {
-        val t = text.asciiDigits()
+        val t = prepare(text)
         val lines = t.lines().map(String::trim).filter(String::isNotEmpty)
         val totals = lines.withIndex().filter { rx("$L(grand total|net amount|amount payable|total|कुल|एकूण|કુલ)$E").containsMatchIn(it.value) && !rx("sub\\s*-?total|total\\s*(qty|bags|weight)").containsMatchIn(it.value) }
         fun amounts(s: String) = amountRx.findAll(s).mapNotNull { Money.parse(it.groupValues[1]) }.filter { it > 0 }.toList()
@@ -143,7 +145,7 @@ object MandiReader {
         val date = date(dateRx.findAll(t).firstOrNull { dueAt == null || it.range.first !in dueAt.range })
         return BillRead(
             match(t, suppliers),
-            billNoRx.find(t)?.let { Read(it.groupValues[1].uppercase(), it.value.trim()) } ?: Read(null),
+            spokenNoRx.find(t)?.let { Read((it.groupValues[1] + "-" + it.groupValues[2]).uppercase(), it.value.trim(), Sure.CHECK) } ?: billNoRx.find(t)?.let { Read(it.groupValues[1].uppercase(), it.value.trim()) } ?: Read(null),
             named?.let { Read(it.first, it.second) } ?: guess?.let { Read(it.first, it.second, Sure.CHECK) } ?: Read(null),
             date,
             accountRx.find(t)?.let { m -> Read(m.groupValues[1].filter { it.isLetterOrDigit() }.uppercase(), m.value.trim()) } ?: Read(null),
@@ -168,13 +170,21 @@ object MandiReader {
                 else if (want.size > 1 && want.joinToString("").let { it.length >= 5 && it in heard }) Hit(n.id, 90, label)
                 else if (heard.any { it == want[0] && it.length >= 4 } && want.size > 1) Hit(n.id, 60, want[0])
                 else if (want.size == 1 && want[0].length >= 5 && heard.any { near(it, want[0]) }) Hit(n.id, 50, label)
-                else null
+                else sounds(want.joinToString(""), want.size, heard)?.let { Hit(n.id, it.first, it.second) }
             }.maxByOrNull { it.score }
         }
         val best = hits.maxOfOrNull { it.score } ?: return Read(null)
         val top = hits.filter { it.score == best }
         if (top.size > 1) return Read(null, top.joinToString(" / ") { it.source })
         return Read(top[0].id, top[0].source, if (best > 100) Sure.HIGH else Sure.CHECK)
+    }
+
+    /** "रमेश भाई" for "Rameshbhai". Longer agreement wins, so "Trader B" beats "Trader A" when the B was heard. */
+    private fun sounds(want: String, size: Int, heard: List<String>): Pair<Int, String>? {
+        val a = NameSound.of(want); val b = NameSound.bones(a); if (a.length < 3) return null
+        return (1..size + 1).flatMap { heard.windowed(it) }.mapNotNull { w ->
+            val x = NameSound.of(w.joinToString("")); val score = if (w.joinToString("") == want && size == 1) null else if (x == a) 40 + b.length else if (b.length >= 3 && NameSound.bones(x) == b) 20 + b.length else null
+            score?.let { it.coerceAtMost(49) to w.joinToString(" ") } }.maxByOrNull { it.first }
     }
 
     /** One letter added, dropped or changed. */
