@@ -1,9 +1,19 @@
 package com.axiom.gaddi.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -18,20 +28,21 @@ import javax.inject.Inject
 /** Says who owes whom in words, not only in colour. */
 fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You owe ${Money.format(-p)}"; else -> "All settled" }
 
-@HiltViewModel class KhataVm @Inject constructor(val repo: Repo) : BaseVm() { val parties = repo.dao.parties() }
+@HiltViewModel class KhataVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val parties = repo.dao.parties() }
 
 @Composable fun Khata(open: (String) -> Unit) {
     val vm: KhataVm = hiltViewModel(); val all by vm.parties.collectAsStateWithLifecycle(null); var q by remember { mutableStateOf("") }; var type by remember { mutableStateOf<PartyType?>(null) }; var add by remember { mutableStateOf(false) }
-    val list = all ?: return Loading()
-    Page("Khata", actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add a person or business") } }) {
-        if (list.isEmpty()) Empty(R.drawable.ic_menu_book, "Your khata is empty", "Add a buyer or supplier, or confirm a deal and it will appear here.", "Add a party") { add = true }
+    val list = all ?: return Loading(); val shown = list.filter { (type == null || it.party.type == type) && it.party.name.contains(q.trim(), true) }.sortedByDescending { kotlin.math.abs(it.balancePaise) }; val most = shown.maxOfOrNull { kotlin.math.abs(it.balancePaise) }?.coerceAtLeast(1) ?: 1
+    LazyPage("Khata", actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add a person or business") } }) {
+        if (list.isEmpty()) item { Empty(R.drawable.ic_menu_book, "Your khata is empty", "Add a buyer or supplier, or confirm a deal and it will appear here.", "Add a party") { add = true } }
         else {
-            Entry("Search", q, { q = it }); Chips(PartyType.entries, type, { it.label + "s" }) { type = if (type == it) null else it }
-            val shown = list.filter { (type == null || it.party.type == type) && it.party.name.contains(q.trim(), true) }
-            if (shown.isEmpty()) Soft("No one matches.", Modifier.padding(16.dp)) else Panel { shown.forEach { p ->
-                val over = p.party.creditLimitPaise?.let { p.balancePaise > it } == true
-                Line(p.party.name, owes(p.balancePaise) + if (over) " · over limit" else "", icon = if (p.party.type == PartyType.SUPPLIER) R.drawable.ic_storefront else R.drawable.ic_person, trailing = { if (over) StatusChip(Decision.WARN.look) else Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("party/${p.party.id}") })
-            } }
+            item { Entry("Search", q, { q = it }); Spacer(Modifier.height(8.dp)); Chips(PartyType.entries, type, { it.label + "s" }) { type = if (type == it) null else it }; Spacer(Modifier.height(8.dp)) }
+            if (shown.isEmpty()) item { Soft("No one matches.", Modifier.padding(16.dp)) }
+            items(shown, key = { it.party.id }) { p -> val over = p.party.creditLimitPaise?.let { p.balancePaise > it } == true; val c = if (over) Ink.Warn else if (p.balancePaise >= 0) Ink.Navy else Ink.Gold
+                // The line under each name is its share of the largest balance, so the big accounts stand out while scrolling.
+                Column(Modifier.animateItem()) { Line(p.party.name, p.party.type.label + if (over) ", over limit" else "", tint = if (over) Ink.Warn else Ink.Navy, icon = when (p.party.type) { PartyType.SUPPLIER -> R.drawable.ic_storefront; PartyType.BROKER -> R.drawable.ic_handshake; else -> R.drawable.ic_person },
+                    trailing = { Column(horizontalAlignment = androidx.compose.ui.Alignment.End) { Text(Money.format(kotlin.math.abs(p.balancePaise)), style = MaterialTheme.typography.titleMedium); Text(if (p.balancePaise > 0) "You get" else if (p.balancePaise < 0) "You pay" else "Settled", color = c, style = MaterialTheme.typography.labelSmall) } }, onClick = { open("party/${p.party.id}") })
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(Ink.Line)) { Box(Modifier.fillMaxWidth(kotlin.math.abs(p.balancePaise).toFloat() / most).fillMaxHeight().background(c)) } } }
         }
     }
     if (add) PartySheet(null, "", PartyType.BUYER, { add = false }) { add = false; open("party/$it") }
@@ -41,13 +52,16 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     val vm: KhataVm = hiltViewModel(); val a = LocalActivity.current
     var name by remember { mutableStateOf(old?.name ?: name0) }; var type by remember { mutableStateOf(old?.type ?: type0) }; var phone by remember { mutableStateOf(old?.phone.orEmpty()) }; var also by remember { mutableStateOf(old?.aliases.orEmpty()) }
     var limit by remember { mutableStateOf(old?.creditLimitPaise?.let { Money.format(it).removePrefix("₹") }.orEmpty()) }
+    var lang by remember { mutableStateOf(old?.lang ?: Tongue.HI) }; var gst by remember { mutableStateOf(old?.gstin.orEmpty()) }
     Sheet(if (old == null) "Add to khata" else "Edit ${old.name}", close) {
         Entry("Name", name, { name = it }); if (old == null) Chips(PartyType.entries, type, { it.label }) { type = it }
         Entry("Phone", phone, { phone = it }, number = true, hint = if (type == PartyType.SUPPLIER) "Used to verify bank account changes. Enter a number you trust." else null)
         if (type == PartyType.BUYER) Entry("Credit limit (₹)", limit, { limit = it }, number = true, hint = "Leave empty for no limit", error = limit.isNotBlank() && Money.parse(limit) == null)
         Entry("Other names or spellings", also, { also = it }, hint = "Separate with commas. Add the Hindi or Gujarati spelling so voice finds them.")
+        Soft("Language for replies and reminders"); Chips(Tongue.entries, lang, { it.label }) { lang = it }
+        Entry("GSTIN", gst, { gst = it }, hint = "Optional. Used on invoices.", error = gst.isNotBlank() && !GstRule.valid(gst))
         Problem(vm.problem)
-        val save = { vm.act { saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also)) } }
+        val save = { vm.act { saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also, lang, gst)) } }
         // The saved number is what proves an account change, so changing it needs the owner.
         Main("Save", enabled = name.isNotBlank() && !vm.busy && (limit.isBlank() || Money.parse(limit) != null)) { if (old?.phone != null && old.phone != phone.trim()) Owner.ask(a, "Change saved number", old.name, { vm.problem = it }) { save() } else save() }
     }
@@ -57,31 +71,36 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     val vm: KhataVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; val dao = vm.repo.dao
     val pb by remember(id) { dao.party(id) }.collectAsStateWithLifecycle(null); val ledger by remember(id) { dao.ledger(id) }.collectAsStateWithLifecycle(emptyList()); val deals by remember(id) { dao.dealsOf(id) }.collectAsStateWithLifecycle(emptyList())
     val accounts by remember(id) { dao.accounts(id) }.collectAsStateWithLifecycle(emptyList()); val claims by remember(id) { dao.claims(id) }.collectAsStateWithLifecycle(emptyList()); val quality by remember(id) { dao.quality(id) }.collectAsStateWithLifecycle(emptyList()); val quotes by remember(id) { dao.quotesOf(id) }.collectAsStateWithLifecycle(emptyList())
-    var edit by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }; var account by remember { mutableStateOf(false) }
+    val score by produceState<Score?>(null, ledger) { value = vm.ops.score(id) }; var edit by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }; var account by remember { mutableStateOf(false) }
     val x = pb ?: return Loading(); val p = x.party; val supplier = p.type == PartyType.SUPPLIER
-    Page(p.name, back, actions = { IconButton({ edit = true }) { Ico(R.drawable.ic_edit_note, "Edit") } }) {
-        Panel {
-            Soft(when { x.balancePaise > 0 -> "${p.name} owes you"; x.balancePaise < 0 -> "You owe ${p.name}"; else -> "All settled" }); Amount(kotlin.math.abs(x.balancePaise))
-            p.creditLimitPaise?.let { l -> Fact("Credit limit", Money.format(l)); if (x.balancePaise > l) StatusChip(Decision.WARN.look) }
-            Fact("Phone", p.phone ?: "Not saved")
-        }
+    Page(p.name, back, color = Ink.Navy, actions = { IconButton({ edit = true }) { Ico(R.drawable.ic_edit_note, "Edit") } }, hero = {
+        Soft(when { x.balancePaise > 0 -> "Owes you"; x.balancePaise < 0 -> "You owe"; else -> "All settled" }, color = Color(0xFFC9D0DF)); Rolling(kotlin.math.abs(x.balancePaise), HeroStyle, if (x.balancePaise > 0) Color(0xFF8FDDB4) else Color.White)
+        Soft(listOfNotNull(p.type.label, p.phone ?: "no phone saved").joinToString(", "), color = Color(0xFFC9D0DF))
+    }) {
+        p.creditLimitPaise?.let { l -> Panel(edge = if (x.balancePaise > l) Ink.Warn else null) { Exposure(x.balancePaise, 0, l) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Second("Call", Modifier.weight(1f), p.phone != null, icon = R.drawable.ic_call) { if (!Hops.dial(c, p.phone!!)) vm.problem = "No phone app found. Number: ${p.phone}" }
             Second("Add money", Modifier.weight(1f), icon = R.drawable.ic_add) { money = true }
         }
         Problem(vm.problem)
+        if (x.balancePaise > 0) Second("Send a payment reminder", icon = R.drawable.ic_notifications) { open("dues") }
         Main(if (supplier) "Buy from ${p.name}" else "Sell to ${p.name}") { open("order?kind=${if (supplier) "PURCHASE" else "SALE"}&party=$id") }
+        score?.takeIf { !supplier && deals.isNotEmpty() || !supplier && it.daysToPay != null }?.let { s -> Heading("Scorecard"); Panel {
+            Fact("Takes to pay", s.daysToPay?.let { "$it days on average" } ?: "No payments yet"); Fact("Buying", when (s.trend) { Trend.UP -> "Going up"; Trend.DOWN -> "Going down"; Trend.STEADY -> "Steady"; Trend.NEW -> "Too early to say" }); val m = maxOf(s.last30Paise, s.before30Paise, 1)
+            BarRow("Last 30 days", s.last30Paise, m, Money.format(s.last30Paise)); BarRow("30 days before", s.before30Paise, m, Money.format(s.before30Paise), Ink.Soft); Text(s.priceHint, style = MaterialTheme.typography.titleSmall)
+            s.suggestedLimitPaise?.takeIf { it != p.creditLimitPaise && p.type == PartyType.BUYER }?.let { Soft("They have owed and cleared up to ${Money.format(it)}. That is a limit their own record supports.") }
+        } }
         if (supplier) {
             Heading("Bank account"); val active = accounts.firstOrNull { it.active }; val pending = claims.filter { it.status == ClaimStatus.OPEN }
-            Panel(edge = if (pending.isEmpty()) Ink.Line else Ink.Hold) {
+            Panel(edge = if (pending.isEmpty()) null else Ink.Hold) {
                 if (active == null) { Text("No account saved"); Soft("Bills from ${p.name} stay on HOLD until you save one."); Second("Save account") { account = true } }
-                else { Line(BillRule.mask(active.accountNo), "${active.how} · ${active.savedAt.toDay().format(dayFormat)}", icon = R.drawable.ic_verified); pending.forEach { k -> Line("Asked to change to ${BillRule.mask(k.accountNo)}", k.source, trailing = { StatusChip(Decision.HOLD.look) }, onClick = { open("verify/${k.id}") }) }; TextButton({ open("claim?party=$id") }) { Text("They say the account changed") } }
+                else { Line(BillRule.mask(active.accountNo), "${active.how}, ${active.savedAt.toDay().format(dayFormat)}", icon = R.drawable.ic_verified); pending.forEach { k -> Line("Asked to change to ${BillRule.mask(k.accountNo)}", k.source, trailing = { StatusChip(Decision.HOLD.look) }, onClick = { open("verify/${k.id}") }) }; TextButton({ open("claim?party=$id") }) { Text("They say the account changed") } }
             }
-            if (quality.isNotEmpty()) { Heading("Quality"); Panel { Text("${quality.take(6).count { it.rating == Quality.GOOD }} of last ${quality.take(6).size} deliveries good", style = MaterialTheme.typography.titleMedium); Soft(quality.take(6).joinToString(" · ") { it.rating.name.lowercase() } + " (newest first)") } }
+            if (quality.isNotEmpty()) { Heading("Quality"); Panel { Text("${quality.take(6).count { it.rating == Quality.GOOD }} of last ${quality.take(6).size} deliveries good", style = MaterialTheme.typography.titleMedium); Grades(quality.take(6).map { it.rating }) } }
             if (quotes.isNotEmpty()) { Heading("Rates given"); Panel { quotes.forEach { q -> Fact(java.time.LocalDate.ofEpochDay(q.day).format(dayFormat), "${Money.format(q.ratePaise)}/${q.unit.label}") } } }
         }
-        Heading("Deals"); if (deals.isEmpty()) Soft("No deals yet.") else Panel { deals.take(20).forEach { d -> Line(d.itemName, "${d.deal.slipNo} · ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label} · ${d.deal.createdAt.toDay().format(dayFormat)}", Money.format(d.deal.amountPaise), onClick = { open("deal/${d.deal.id}") }) } }
-        Heading("Khata entries"); if (ledger.isEmpty()) Soft("No entries yet.") else Panel { ledger.take(50).forEach { l -> Line(l.note, l.at.toDay().format(dayFormat), (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise)), if (l.amountPaise > 0) Ink.Text else Ink.Pay) } }
+        Heading("Deals"); if (deals.isEmpty()) Soft("No deals yet.") else Ledger(deals.take(20)) { d -> Line(d.itemName, "${d.deal.slipNo}, ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}, ${d.deal.createdAt.toDay().format(dayFormat)}", Money.format(d.deal.amountPaise), onClick = { open("deal/${d.deal.id}") }) }
+        Heading("Khata entries"); if (ledger.isEmpty()) Soft("No entries yet.") else Ledger(ledger.take(50)) { l -> Line(l.note, l.at.toDay().format(dayFormat), (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise)), if (l.amountPaise > 0) Ink.Text else Ink.Pay) }
     }
     if (edit) PartySheet(p, p.name, p.type, { edit = false }) { edit = false }
     if (money) Sheet("Add money", { money = false }) {
@@ -107,25 +126,39 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     }
 }
 
+/** Old and new side by side. Only the digits that differ are marked, so the change cannot hide in a long number. */
+@Composable fun Accounts(saved: String?, asked: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val a = saved?.takeLast(4).orEmpty(); val b = asked.takeLast(4)
+    @Composable fun side(title: String, digits: String, other: String, color: Color, icon: Int) = Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Ink.Card).drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(size.width, 4.dp.toPx())) }.padding(14.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ico(icon, null, color, 18); Text(title, color = color, style = MaterialTheme.typography.titleSmall) }
+        if (digits.isEmpty()) Text("None saved", style = MaterialTheme.typography.titleLarge) else Text(buildAnnotatedString { append("••"); digits.forEachIndexed { i, d -> if (other.getOrNull(i) != d) withStyle(SpanStyle(background = color.copy(alpha = .20f))) { append(d) } else append(d) } }, style = AmountStyle)
+    }
+    side("You saved", a, b, Ink.Pay, R.drawable.ic_verified); side("Now asked", b, a, Ink.Block, R.drawable.ic_warning)
+}
+
 @Composable fun Verify(id: String, back: () -> Unit) {
     val vm: KhataVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; var tick by remember { mutableIntStateOf(0) }
     var claim by remember { mutableStateOf<AccountClaim?>(null) }; var party by remember { mutableStateOf<Party?>(null) }; var old by remember { mutableStateOf<BankAccount?>(null) }; var can by remember { mutableStateOf(false) }
-    LaunchedEffect(id, tick) { val k = vm.repo.dao.claimNow(id); party = k?.let { vm.repo.dao.partyNow(it.partyId) }; old = k?.let { vm.repo.dao.accountNow(it.partyId) }; can = k != null && vm.repo.canVerify(k); claim = k }
-    val k = claim ?: return Loading(); val p = party ?: return Loading()
-    Page("Verify account", back, bottom = {
+    val speaker = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { speaker.close() } }
+    LaunchedEffect(id, tick) { val k = vm.repo.dao.claimNow(id); party = k?.let { vm.repo.dao.partyNow(it.partyId) }; if (old == null) old = k?.let { vm.repo.dao.accountNow(it.partyId) }; can = k != null && vm.repo.canVerify(k); claim = k }
+    val k = claim ?: return Loading(); val p = party ?: return Loading(); val open = k.status == ClaimStatus.OPEN
+    LaunchedEffect(Unit) { if (open) speaker.say(Words.accountAlert(p.lang, p.name), p.lang, true) }
+    val look = when (k.status) { ClaimStatus.OPEN -> Decision.HOLD.look; ClaimStatus.VERIFIED -> Look("VERIFIED", Ink.Pay, R.drawable.ic_verified); ClaimStatus.REJECTED -> Look("KEPT OLD", Ink.Navy, R.drawable.ic_lock) }
+    Page("Account check", back, color = look.color, hero = {
+        Text(when (k.status) { ClaimStatus.OPEN -> "Ruko. This is not the account you saved."; ClaimStatus.VERIFIED -> "New account saved"; ClaimStatus.REJECTED -> "Old account kept. Nothing changed." }, style = MaterialTheme.typography.headlineLarge)
+        Text(if (open) "Someone is asking you to pay ${p.name} on a different account. It may be real, or it may be a fraud." else "${p.name}'s bills are checked against the account below.", style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(4.dp)); CompositionLocalProvider(LocalContentColor provides Ink.Text) { if (k.status == ClaimStatus.VERIFIED) Panel { Fact("Account now", BillRule.mask(k.accountNo), true); Fact("How", "Confirmed by calling the saved number") } else Accounts(old?.accountNo, k.accountNo) }
+    }, bottom = {
         Problem(vm.problem)
-        if (k.status != ClaimStatus.OPEN) Main("Done", onClick = back) else {
-            Main("${if (k.calledAt != null) "Call again" else "Call saved number"}", icon = R.drawable.ic_call, enabled = can && !vm.busy) { if (Hops.dial(c, p.phone!!)) vm.act { vm.repo.called(id); tick++ } else vm.problem = "This device has no phone app. Open Gaddi on the phone you call from." }
-            if (k.calledAt != null) { Second("They confirmed it. Save new account", color = Ink.Pay, icon = R.drawable.ic_fingerprint, enabled = !vm.busy) { Owner.ask(a, "Save new account ${BillRule.mask(k.accountNo)}", "${p.name} confirmed it on the saved number", { vm.problem = it }) { vm.act { vm.repo.verifyClaim(id); tick++ } } } }
+        if (!open) Main("Done", onClick = back) else {
+            Main(if (k.calledAt != null) "Call again" else "Call the number you saved", icon = R.drawable.ic_call, enabled = can && !vm.busy) { speaker.close(); if (Hops.dial(c, p.phone!!)) vm.act { vm.repo.called(id); tick++ } else vm.problem = "This device has no phone app. Open Gaddi on the phone you call from." }
+            if (k.calledAt != null) Second("They confirmed it. Save new account", color = Ink.Pay, icon = R.drawable.ic_fingerprint, enabled = !vm.busy) { Owner.ask(a, "Save new account ${BillRule.mask(k.accountNo)}", "${p.name} confirmed it on the saved number", { vm.problem = it }) { vm.act { vm.repo.verifyClaim(id); tick++ } } }
             Second("They did not ask for this", color = Ink.Block, enabled = !vm.busy) { vm.act { vm.repo.rejectClaim(id); tick++ } }
         }
     }) {
-        when (k.status) {
-            ClaimStatus.OPEN -> StatusChip(Decision.HOLD.look); ClaimStatus.VERIFIED -> StatusChip(Look("VERIFIED", Ink.Pay, R.drawable.ic_verified)); ClaimStatus.REJECTED -> StatusChip(Look("NOT CHANGED", Ink.Block, R.drawable.ic_block))
-        }
-        Text(when (k.status) { ClaimStatus.OPEN -> "Is ${p.name}'s account really changing?"; ClaimStatus.VERIFIED -> "New account saved"; ClaimStatus.REJECTED -> "Old account kept" }, style = MaterialTheme.typography.headlineMedium)
-        Panel { if (k.status == ClaimStatus.OPEN || k.status == ClaimStatus.REJECTED) Fact("Saved account", old?.let { BillRule.mask(it.accountNo) } ?: "None", true); Fact(if (k.status == ClaimStatus.VERIFIED) "Account now" else "Asked to pay", BillRule.mask(k.accountNo), true); Fact("Came from", k.source) }
-        if (k.status == ClaimStatus.OPEN) if (can) Panel { Fact("Number you saved", p.phone!!, true); Text("Call this number. Never use a number given in the new message or bill."); Soft("Your fingerprint proves it is you. Only the call proves the account is theirs.") }
-        else Panel(edge = Ink.Hold) { Text("No trusted number to call", style = MaterialTheme.typography.titleMedium); Text("There was no phone number saved for ${p.name} before this request. A number added later cannot prove it. Keep paying the saved account, or meet them in person.") }
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), androidx.compose.ui.Alignment.Center) { Stamp(look) }
+        if (open && can) { Panel { Fact("Number you saved", p.phone!!, true); Fact("New account came from", k.source); Soft("Never call a number given in the new message or bill. Your fingerprint proves it is you; only the call proves the account is theirs.") }
+            Panel { Timeline(listOf(Step("Payments stopped", stamp(k.createdAt), true, Ink.Hold), Step("You call the saved number", k.calledAt?.let(::stamp), k.calledAt != null, Ink.Hold), Step("You decide", "Save the new account or keep the old one", false, Ink.Hold))) } }
+        else if (open) Panel(edge = Ink.Hold) { Text("No trusted number to call", style = MaterialTheme.typography.titleMedium); Text("There was no phone number saved for ${p.name} before this request. A number added later cannot prove it. Keep paying the saved account, or meet them in person.") }
     }
 }

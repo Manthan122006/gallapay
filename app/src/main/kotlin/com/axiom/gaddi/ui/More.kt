@@ -1,6 +1,11 @@
 package com.axiom.gaddi.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -11,7 +16,8 @@ import com.axiom.gaddi.BuildConfig
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.device.Owner
-import com.axiom.gaddi.rules.Quantity
+import com.axiom.gaddi.device.Slip
+import com.axiom.gaddi.rules.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.ZoneId
@@ -22,34 +28,35 @@ import javax.inject.Inject
 private val when_ = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH)
 fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(when_)
 
-@HiltViewModel class MoreVm @Inject constructor(val repo: Repo) : BaseVm() { val log = repo.dao.audit(); val items = repo.dao.items(); val business = repo.dao.business() }
+@HiltViewModel class MoreVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val log = repo.dao.audit(); val items = repo.dao.items(); val business = repo.dao.business() }
 
 @Composable fun More(open: (String) -> Unit) = Page("More") {
-    Panel {
-        Line("Compare suppliers", "Today's rates, quality and regularity", icon = R.drawable.ic_storefront, onClick = { open("buy") })
-        Line("Bills", "Check a bill before you pay", icon = R.drawable.ic_receipt_long, onClick = { open("bills") })
-        Line("Goods", "Names, spellings and bag weights", icon = R.drawable.ic_menu_book, onClick = { open("items") })
-    }
-    Panel {
-        Line("Record of everything", "Who did what, and when", icon = R.drawable.ic_history, onClick = { open("audit") })
-        Line("Settings", "App lock, limits and practice data", icon = R.drawable.ic_settings, onClick = { open("settings") })
-    }
+    @Composable fun group(title: String, rows: List<List<Any>>) { Heading(title); Ledger(rows) { (t, s, i, r) -> Line(t as String, s as String, icon = i as Int, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open(r as String) }) } }
+    group("Goods", listOf(listOf("Stock and orders", "Aaj kya kharidna hai, and what is left", R.drawable.ic_inventory_2, "stock"), listOf("Compare suppliers", "Today's rates, quality and regularity", R.drawable.ic_storefront, "buy"), listOf("My rates today", "Set them once, send each buyer their own", R.drawable.ic_campaign, "rates")))
+    group("Money", listOf(listOf("To collect", "Who owes, and the next reminder", R.drawable.ic_notifications, "dues"), listOf("Supplier bills", "Check a bill before you pay", R.drawable.ic_receipt_long, "bills"), listOf("Dalali", "Brokerage earned, owed and settled", R.drawable.ic_handshake, "dalali"), listOf("Reports", "Profit, today and cash ahead", R.drawable.ic_monitoring, "reports")))
+    group("Gaddi", listOf(listOf("Goods list", "Names, bag weights, GST and low stock", R.drawable.ic_menu_book, "items"), listOf("Record of everything", "Who did what, and when", R.drawable.ic_history, "audit"), listOf("Settings", "Business, limits, app lock and practice", R.drawable.ic_settings, "settings")))
 }
 
 @Composable fun Audit(back: () -> Unit) {
-    val vm: MoreVm = hiltViewModel(); val all by vm.log.collectAsStateWithLifecycle(null); val log = all ?: return Loading()
-    Page("Record", back) { Soft("Entries are added automatically and cannot be edited or deleted."); if (log.isEmpty()) Soft("Nothing yet.") else log.take(300).groupBy { it.at.toDay() }.forEach { (d, rows) -> Heading(d.format(com.axiom.gaddi.device.dayFormat)); Panel { rows.forEach { Column { Text(it.text, style = MaterialTheme.typography.bodySmall); Soft(stamp(it.at)) } } } } }
+    val vm: MoreVm = hiltViewModel(); val c = LocalContext.current; val all by vm.log.collectAsStateWithLifecycle(null); val biz by vm.business.collectAsStateWithLifecycle(null); val log = all ?: return Loading()
+    val days = remember(log) { log.groupBy { it.at.toDay() } }
+    LazyPage("Record", back, actions = { if (log.isNotEmpty()) IconButton({ vm.act { Slip.share(c, Slip.paper(c, "Gaddi record", "Record", "${biz?.name.orEmpty()}   latest ${log.size.coerceAtMost(500)} entries", log.take(500).map { Triple(stamp(it.at), it.text, "") }, "Entries are added by Gaddi and cannot be edited or deleted.", Mode.isPractice(c)), "Gaddi record") } }) { Ico(R.drawable.ic_share, "Share as PDF") } }) {
+        item { Problem(vm.problem); Soft("Entries are added by themselves and cannot be edited or deleted.") }
+        if (log.isEmpty()) item { Soft("Nothing yet.") }
+        days.forEach { (d, rows) -> item(key = "d$d") { Heading(dayWord(d.toEpochDay())) }; items(rows, key = { it.seq }) { Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { Soft(stamp(it.at).substringAfter(", "), Modifier.width(68.dp)); Text(it.text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }; HorizontalDivider(color = Ink.Line) } }
+    }
 }
 
 @Composable fun Items(back: () -> Unit) {
     val vm: MoreVm = hiltViewModel(); val all by vm.items.collectAsStateWithLifecycle(null); var edit by remember { mutableStateOf<Item?>(null) }; var add by remember { mutableStateOf(false) }; val items = all ?: return Loading()
-    Page("Goods", back, actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add goods") } }) { if (items.isEmpty()) Empty(R.drawable.ic_menu_book, "No goods yet", "Add what you trade, with the names people use for it.", "Add goods") { add = true } else Panel { items.forEach { i -> Line(i.name, i.bagGrams?.let { "One bag: ${Quantity.format(it)} kg" } ?: "Bag weight not set", onClick = { edit = i }) } } }
+    Page("Goods", back, actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add goods") } }) { if (items.isEmpty()) Empty(R.drawable.ic_menu_book, "No goods yet", "Add what you trade, with the names people use for it.", "Add goods") { add = true } else Ledger(items) { i -> Line(i.name, (i.bagGrams?.let { "One bag is ${Quantity.format(it)} kg" } ?: "Bag weight not set") + if (i.gstBp > 0) ", GST ${MarginRule.percent(i.gstBp.toLong())}" else "", trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { edit = i }) } }
     if (add) ItemSheet(null, "", { add = false }) { add = false }; edit?.let { i -> ItemSheet(i, i.name, { edit = null }) { edit = null } }
 }
 
 @Composable fun ItemSheet(old: Item?, name0: String, close: () -> Unit, saved: (String) -> Unit) {
-    val vm: MoreVm = hiltViewModel(); var name by remember { mutableStateOf(old?.name ?: name0) }; var also by remember { mutableStateOf(old?.aliases.orEmpty()) }; var bag by remember { mutableStateOf(old?.bagGrams?.let(Quantity::format).orEmpty()) }; val bad = bag.isNotBlank() && Quantity.parse(bag) == null
-    Sheet(if (old == null) "Add goods" else "Edit ${old.name}", close) { Entry("Name", name, { name = it }); Entry("Other names or spellings", also, { also = it }, hint = "Separate with commas: gehun, wheat, गेहूं, ઘઉં"); Entry("Weight of one bag (kg)", bag, { bag = it }, number = true, error = bad, hint = "Leave empty if it varies. Past deals do not change."); Problem(vm.problem); Main("Save", enabled = name.isNotBlank() && !bad && !vm.busy) { vm.act { saved(vm.repo.saveItem(old?.id, name, also, Quantity.parse(bag))) } } }
+    val vm: MoreVm = hiltViewModel(); var name by remember { mutableStateOf(old?.name ?: name0) }; var also by remember { mutableStateOf(old?.aliases.orEmpty()) }; var bag by remember { mutableStateOf(old?.bagGrams?.let(Quantity::format).orEmpty()) }; var low by remember { mutableStateOf(old?.lowGrams?.let(Quantity::format).orEmpty()) }; var gst by remember { mutableStateOf(old?.gstBp?.takeIf { it > 0 }?.let { plain(it.toLong()) }.orEmpty()) }; var hsn by remember { mutableStateOf(old?.hsn.orEmpty()) }
+    val bad = bag.isNotBlank() && Quantity.parse(bag) == null || low.isNotBlank() && Quantity.parse(low) == null || gst.isNotBlank() && (Money.parse(gst) ?: 9999) > 2800
+    Sheet(if (old == null) "Add goods" else "Edit ${old.name}", close) { Entry("Name", name, { name = it }); Entry("Other names or spellings", also, { also = it }, hint = "Separate with commas: gehun, wheat, गेहूं, ઘઉં"); Entry("Weight of one bag (kg)", bag, { bag = it }, number = true, error = bad, hint = "Leave empty if it varies. Past deals do not change."); Entry("Tell me when stock is below (kg)", low, { low = it }, number = true); Entry("GST rate (%)", gst, { gst = it }, number = true, hint = "Leave empty if there is no GST. Ask your accountant."); if (gst.isNotBlank()) Entry("HSN code", hsn, { hsn = it }, number = true); Problem(vm.problem); Main("Save", enabled = name.isNotBlank() && !bad && !vm.busy) { vm.act { saved(vm.repo.saveItem(old?.id, name, also, Quantity.parse(bag), Quantity.parse(low), Money.parse(gst)?.toInt() ?: 0, hsn)) } } }
 }
 
 @Composable fun SettingsScreen(back: () -> Unit) {
@@ -57,10 +64,34 @@ fun stamp(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefau
     Page("Settings", back) {
         Panel { Fact("Business", biz.name); Fact("Owner", biz.owner); Fact("Role", biz.role) }
         Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("App lock", style = MaterialTheme.typography.titleMedium); Soft(if (Owner.canAsk(a)) "Ask for your fingerprint or phone PIN" else "Set a screen lock on this phone to use this. Approving a bill needs it too.") }; Switch(lock && Owner.canAsk(a), { on -> Owner.ask(a, if (on) "Turn on app lock" else "Turn off app lock", "Confirm it is you", { vm.problem = it }) { Mode.setLock(a, on); lock = on } }, enabled = Owner.canAsk(a)) } }
+        Heading("Your business"); Limits(vm, biz)
         Panel { Entry("Warn when a due is older than (days)", days, { days = it }, number = true, error = days.toIntOrNull() !in 1..365); Second("Save", enabled = days.toIntOrNull() in 1..365 && days != biz.maxOverdueDays.toString()) { vm.act { vm.repo.setOverdueDays(days.toInt()) } } }
         Panel { Text(if (practice) "You are in practice" else "Practice data", style = MaterialTheme.typography.titleMedium); Soft(if (practice) "These names, rates and accounts are made up. Your real khata is kept separately." else "Try Gaddi with made-up records. Your real khata is kept separately and does not change."); Second(if (practice) "Go to my real khata" else "Open practice data") { a.switchMode(!practice) } }
         Problem(vm.problem)
+        if (android.os.Build.VERSION.SDK_INT >= 33) { var on by remember { mutableStateOf(a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 0) }; val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { on = it; if (!it) vm.problem = "Reminders are off for Gaddi. Turn them on in the phone's app settings." }
+            Panel { Text("Morning reminder", style = MaterialTheme.typography.titleMedium); Soft(if (on) "On. Around 9 each morning Gaddi tells you what to collect and what to pay. It never messages your buyers by itself." else "Gaddi can tell you each morning what to collect and what to pay."); if (!on) Second("Turn on") { ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) } } }
         Panel { Text("About", style = MaterialTheme.typography.titleMedium); Soft("Gaddi ${BuildConfig.VERSION_NAME}. Gaddi itself has no internet access. Records are encrypted on this phone; bill photos are kept in the app's private storage."); Soft("Gaddi never moves money. UPI is in test mode.") }
     }
 }
 private operator fun IntRange.contains(v: Int?) = v != null && v in first..last
+
+/** Limits the owner sets on themselves. Empty means no limit. */
+@Composable private fun Limits(vm: MoreVm, b: Business) {
+    fun rs(p: Long?) = p?.let(::plain).orEmpty()
+    fun pc(p: Int?) = p?.let { plain(it.toLong()) }.orEmpty()
+    var upi by remember(b) { mutableStateOf(b.upiId.orEmpty()) }; var gst by remember(b) { mutableStateOf(b.gstin.orEmpty()) }; var margin by remember(b) { mutableStateOf(pc(b.minMarginBp)) }; var dalali by remember(b) { mutableStateOf(pc(b.dalaliBp)) }
+    var week by remember(b) { mutableStateOf(rs(b.weeklyBudgetPaise)) }; var fixed by remember(b) { mutableStateOf(rs(b.weeklyFixedPaise)) }; var cash by remember(b) { mutableStateOf(rs(b.cashPaise)) }; var many by remember(b) { mutableStateOf("${b.frequentDeals}") }; var gap by remember(b) { mutableStateOf(plain(b.tierGapPaise)) }
+    fun bad(s: String) = s.isNotBlank() && Money.parse(s) == null
+    val wrong = listOf(margin, dalali, week, fixed, cash, gap).any(::bad) || (Money.parse(margin) ?: 0) > 10_000 || (Money.parse(dalali) ?: 0) > 2_000 || many.toIntOrNull() !in 1..100
+    val a = LocalActivity.current; val next = b.copy(upiId = upi.trim().ifEmpty { null }, gstin = gst.trim().uppercase().ifEmpty { null }, minMarginBp = Money.parse(margin)?.toInt(), dalaliBp = Money.parse(dalali)?.toInt(), weeklyBudgetPaise = Money.parse(week), weeklyFixedPaise = Money.parse(fixed), cashPaise = Money.parse(cash), cashAt = if (Money.parse(cash) != b.cashPaise) System.currentTimeMillis() else b.cashAt, frequentDeals = many.toIntOrNull() ?: b.frequentDeals, tierGapPaise = Money.parse(gap) ?: b.tierGapPaise)
+    Panel { Text("On slips and reminders", style = MaterialTheme.typography.titleMedium); Entry("Your UPI ID", upi, { upi = it }, hint = "Added to payment reminders so buyers know where to pay"); Entry("Your GSTIN", gst, { gst = it }, hint = "Needed only for tax invoices") }
+    Panel { Text("Selling", style = MaterialTheme.typography.titleMedium); Entry("Lowest margin you accept (%)", margin, { margin = it }, number = true, error = bad(margin), hint = "Gaddi warns below this"); Entry("Dalali rate (%)", dalali, { dalali = it }, number = true, error = bad(dalali), hint = "Worked out on each brokered deal")
+        Entry("Deals a month to count as frequent", many, { many = it }, number = true, error = many.toIntOrNull() !in 1..100); Entry("Extra for occasional buyers (₹ per kg)", gap, { gap = it }, number = true, error = bad(gap)) }
+    Panel { Text("Paying", style = MaterialTheme.typography.titleMedium); Entry("Weekly payment budget (₹)", week, { week = it }, number = true, error = bad(week), hint = "Bills past this go on HOLD until you allow them"); Entry("Cash in hand and bank (₹)", cash, { cash = it }, number = true, error = bad(cash), hint = b.cashAt?.let { "Last updated ${stamp(it)}" } ?: "Update it when it changes"); Entry("Keep for wages and rent (₹ a week)", fixed, { fixed = it }, number = true, error = bad(fixed), hint = "Gaddi warns before a bill eats into this") }
+    if (next != b) { Main("Save settings", enabled = !wrong && !vm.busy) {
+        val save = { vm.act { vm.ops.settings(next, "business details and limits") } }
+        // A limit that stops money leaving may only be loosened by the owner.
+        fun looser(old: Long?, new: Long?) = old != null && (new == null || new > old)
+        if (looser(b.weeklyBudgetPaise, next.weeklyBudgetPaise) || next.cashPaise != b.cashPaise || (b.weeklyFixedPaise != null && (next.weeklyFixedPaise ?: 0) < b.weeklyFixedPaise) || next.upiId != b.upiId && b.upiId != null) Owner.ask(a, "Change payment settings", b.name, { vm.problem = it }) { save() } else save()
+    } }
+}

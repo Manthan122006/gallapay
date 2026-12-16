@@ -96,6 +96,8 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao) {
         }
     }
     suspend fun setKind(id: String, kind: InboxKind) = dao.setKind(id, kind)
+    /** Words typed or heard for a voice note. They replace the empty text, never the sound itself. */
+    suspend fun setWords(id: String, text: String) = db.withTransaction { val k = classify(text); dao.setText(id, text.trim(), k); log("Voice note words added", id) }
     suspend fun inboxDone(id: String) = dao.inboxDone(id, null)
 
     // ---- Deals and credit ----

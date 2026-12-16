@@ -48,6 +48,11 @@ class OpsTest {
         assertTrue(Words.reply(t, "Shah", "Moong", "3", MandiUnit.BORI, 92_00, MandiUnit.KG, true).contains("₹92/")); ReminderStep.entries.forEach { s -> assertTrue(Words.reminder(t, s, "Shah", 27_600_00).contains("₹27,600")) }
         assertTrue(Words.readBack(t, "Shah", "3", MandiUnit.BORI, "Moong", 27_600_00, 5_200_00).contains("₹5,200")); assertFalse(Words.readBack(t, "S", "3", MandiUnit.BORI, "M", 1_00, null).contains("₹5,200"))
     }
+    @Test fun joinedNamesMatchButNeedALook() = MandiReader.match("TraderB Bill No 1", listOf(KnownName("a", "Trader A"), KnownName("b", "Trader B"))).let { assertEquals("b", it.value); assertEquals(Sure.CHECK, it.sure) }
+    @Test fun readsDueDateApartFromBillDate() {
+        MandiReader.readBill("Bill No: T-9\nDue date: 26/12/2026\nDate: 16/12/2026\nTotal 500", emptyList()).let { assertEquals(LocalDate.of(2026, 12, 26), it.dueDate.value); assertEquals(d, it.date.value); assertEquals(500_00L, it.amountPaise.value) }
+        assertNull(MandiReader.readBill("Bill No: T-9 Date: 16/12/2026\nTotal 500", emptyList()).dueDate.value)
+    }
     @Test fun readsSameAsLastTimeDeliveryAndPromise() {
         fun r(s: String) = MandiReader.readDeal(s, emptyList(), emptyList())
         r("Shah ko 3 bori moong, kal jaisa rate").let { assertEquals("kal jaisa rate", it.sameAsLast); assertNull(it.deliverIn.value) }

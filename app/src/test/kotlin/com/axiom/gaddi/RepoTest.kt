@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.rules.*
+import com.axiom.gaddi.rules.Rule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -113,5 +114,76 @@ class RepoTest {
         val day = 86_400_000L; val now = System.currentTimeMillis()
         fun e(a: Long, ago: Long) = LedgerEntry(newId(), "p", a, "", null, now - ago * day, newId())
         assertEquals(40L, Repo.oldestDueDays(listOf(e(100, 40), e(100, 10)))); assertEquals(10L, Repo.oldestDueDays(listOf(e(100, 40), e(100, 10), e(-100, 1)))); assertNull(Repo.oldestDueDays(listOf(e(100, 40), e(-100, 1))))
+    }
+
+    // ---- After the deal ----
+    private val ops get() = Ops(db, db.dao(), repo)
+    private suspend fun stock(i: String) = ops.stock().first().first { it.item.id == i }
+
+    @Test fun stockFollowsReceiptsSalesReturnsAndOrders() = runBlocking {
+        val i = moong(); val buy = deal(form(supplier(), i, DealKind.PURCHASE)); stock(i).let { assertEquals(0L, it.grams); assertEquals(300_000L, it.comingGrams) }
+        ops.step(buy, DealStep.DELIVERED); fails { ops.step(buy, DealStep.PACKED) }; assertEquals(300_000L, stock(i).grams)
+        val b = buyer(null); val sale = deal(form(b, i).copy(qtyMilli = 2000)); assertEquals(100_000L, stock(i).grams)
+        ops.returnGoods("r1", sale, 1000, "wet"); ops.returnGoods("r1", sale, 1000, "wet"); assertEquals(200_000L, stock(i).grams); assertEquals(9_200_00L, db.dao().party(b).first()!!.balancePaise)
+        fails { ops.returnGoods("r2", sale, 1001, "") }
+        val o = ops.order(b, i, 5000, MandiUnit.BORI, 100_000, null, null); assertEquals(300_000L, stock(i).need.buyGrams)
+        deal(form(b, i).copy(orderId = o)); assertEquals(0L, stock(i).orderedGrams)
+    }
+    @Test fun lowMarginNeedsTheOwner() = runBlocking {
+        val b = buyer(null); val i = moong(); ops.settings(db.dao().businessNow()!!.copy(minMarginBp = 500), "margin"); val f = form(b, i).copy(costPaise = 27_000_00)
+        val asked = repo.saveDeal(f) as SaveDeal.NeedsOwner; assertEquals(Rule.LOW_MARGIN, asked.warnings.single().rule); deal(f.copy(acceptedWarnings = asked.warnings.map { it.reason })); Unit
+    }
+    @Test fun costComesFromTheLastPurchase() = runBlocking { val i = moong(); assertNull(ops.costFor(i, 1000)); deal(form(supplier(), i, DealKind.PURCHASE)); assertEquals(9_200_00L, ops.costFor(i, 100_000)) }
+    @Test fun returnedGoodsMustComeOffTheBill() = runBlocking {
+        val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); val id = repo.saveBill(bill(s, d)); assertEquals(Decision.PAY, verdict(id).decision)
+        ops.returnGoods("r", d, 1000, "poor"); assertEquals(Decision.HOLD, verdict(id).decision); fails { repo.approve(id) }
+    }
+    @Test fun weeklyBudgetHoldsUntilTheOwnerGivesAReason() = runBlocking {
+        val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); val id = repo.saveBill(bill(s, d)); ops.settings(db.dao().businessNow()!!.copy(weeklyBudgetPaise = 20_000_00), "budget")
+        val f = verdict(id).findings.single(); assertEquals(Rule.WEEKLY_BUDGET, f.rule); fails { repo.approve(id) }; fails { repo.addException(id, f, "ok") }
+        repo.addException(id, f, "Festival stock"); repo.approve(id); assertEquals(BillStatus.APPROVED, db.dao().billNow(id)!!.status)
+    }
+    @Test fun allowingTheBudgetNeverClearsAChangedAccount() = runBlocking {
+        val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); ops.settings(db.dao().businessNow()!!.copy(weeklyBudgetPaise = 20_000_00), "budget"); val id = repo.saveBill(bill(s, d, account = changed))
+        repo.addException(id, verdict(id).findings.first { it.rule == Rule.WEEKLY_BUDGET }, "Festival stock"); assertEquals(Rule.ACCOUNT_CHANGED, verdict(id).findings.first().rule); fails { repo.approve(id) }
+        fails { repo.addException(id, verdict(id).findings.first(), "trust me please") }
+    }
+    @Test fun remindersFollowTheOldestDueAndStopWhenPaid() = runBlocking {
+        val b = buyer(null); deal(form(b, moong()).copy(dueDay = today().toEpochDay() - 4)); val due = ops.dues().first().single(); assertEquals(4L, due.daysPast); assertEquals(ReminderStep.REMINDER, due.next)
+        deal(form(b, db.dao().itemsNow().single().id)); ops.dues().first().single().let { assertEquals(27_600_00L, it.latePaise); assertEquals(55_200_00L, it.totalPaise) }; repo.recordMoney("x", b, 27_600_00, true, "part"); assertEquals(0L, ops.dues().first().single().latePaise); return@runBlocking
+    }
+    @Test fun remindersStopWhenPaid() = runBlocking {
+        val b = buyer(null); deal(form(b, moong()).copy(dueDay = today().toEpochDay() - 4)); val due = ops.dues().first().single()
+        ops.reminded(due, ReminderStep.REMINDER, "text"); assertNull(ops.dues().first().single().next); repo.recordMoney("m", b, 27_600_00, true, "UPI"); assertTrue(ops.dues().first().isEmpty())
+    }
+    @Test fun invoiceIsMadeOnceAndAddsGstOnce() = runBlocking {
+        val b = buyer(null); val i = repo.saveItem(null, "Besan", "", 100_000, gstBp = 500); val d = deal(form(b, i)); fails { ops.invoice(d) }
+        ops.settings(db.dao().businessNow()!!.copy(gstin = "27ABCDE1234F1Z5"), "gst"); assertEquals(ops.invoice(d).id, ops.invoice(d).id); assertEquals(28_980_00L, db.dao().party(b).first()!!.balancePaise)
+    }
+    @Test fun dalaliIsWorkedOutAndSettledOnce() = runBlocking {
+        val m = repo.saveParty(null, "Mahesh", PartyType.BROKER, null, null, ""); ops.settings(db.dao().businessNow()!!.copy(dalaliBp = 100), "dalali"); val d = deal(form(buyer(null), moong()).copy(brokerId = m))
+        assertEquals(276_00L, ops.dalali().first().single().amountPaise); ops.step(d, DealStep.DALALI); assertTrue(ops.dalali().first().single().settled); fails { ops.step(d, DealStep.DALALI) }
+    }
+    @Test fun occasionalBuyersPayTheGap() = runBlocking {
+        val b = buyer(null); val i = moong(); val biz = db.dao().businessNow()!!.copy(frequentDeals = 2)
+        fun r(u: MandiUnit, p: Long) = OwnRate("r", i, p, u, 0)
+        assertEquals(94_00L, ops.tierRate(b, r(MandiUnit.KG, 92_00), biz)); assertEquals(9_400_00L, ops.tierRate(b, r(MandiUnit.QUINTAL, 9_200_00), biz))
+        repeat(2) { deal(form(b, i)) }; assertEquals(92_00L, ops.tierRate(b, r(MandiUnit.KG, 92_00), biz))
+    }
+    @Test fun practiceDataTellsOneConsistentStory() = runBlocking {
+        val x = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GaddiDb::class.java).allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build(); val r = Repo(x, x.dao()); Practice(x, x.dao(), r).fill()
+        val p = x.dao().parties().first(); assertEquals(27_600_00L, p.first { it.party.name == "Shah Kirana" }.balancePaise); val s = Ops(x, x.dao(), r).stock().first().first { it.item.name.startsWith("Moong") }; assertEquals(500_000L, s.grams); assertEquals(300_000L, s.need.buyGrams); x.close()
+    }
+
+    /** Builds a real version 1 file from the saved schema, then opens it with today's app. */
+    @Test fun upgradingKeepsEveryOldRecord() = runBlocking {
+        val c = ApplicationProvider.getApplicationContext<android.app.Application>(); c.deleteDatabase("old.db"); val schema = org.json.JSONObject(java.io.File("schemas/com.axiom.gaddi.data.GaddiDb/1.json").readText()).getJSONObject("database")
+        c.openOrCreateDatabase("old.db", 0, null).use { q -> val all = schema.getJSONArray("entities")
+            for (n in 0 until all.length()) { val e = all.getJSONObject(n); val t = e.getString("tableName"); q.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", t)); e.optJSONArray("indices")?.let { ix -> for (k in 0 until ix.length()) q.execSQL(ix.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", t)) } }
+            schema.getJSONArray("setupQueries").let { for (k in 0 until it.length()) q.execSQL(it.getString(k)) }
+            q.execSQL("INSERT INTO Business VALUES (1,'Old shop','Owner','Trader',30)"); q.execSQL("INSERT INTO Party (id,name,type,phone,phoneSavedAt,aliases,creditLimitPaise,createdAt) VALUES ('p','Shah','BUYER','9000000001',1,'',5000000,1)"); q.execSQL("INSERT INTO LedgerEntry (id,partyId,amountPaise,note,refId,at,actionId) VALUES ('l','p',2760000,'Opening',NULL,1,'a')"); q.version = 1 }
+        val now = Room.databaseBuilder(c, GaddiDb::class.java, "old.db").allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build()
+        assertEquals("Old shop", now.dao().businessNow()!!.name); now.dao().party("p").first()!!.let { assertEquals(2_760_000L, it.balancePaise); assertEquals(5_000_000L, it.party.creditLimitPaise); assertEquals(Tongue.HI, it.party.lang) }
+        fails { now.openHelper.writableDatabase.execSQL("DELETE FROM LedgerEntry") }; now.close()
     }
 }

@@ -12,7 +12,10 @@ data class StockRow(val item: Item, /** In hand. Null when a bag weight is missi
     val need get() = Need(item.id, orderedGrams, grams ?: 0, comingGrams)
     val low get() = item.lowGrams != null && grams != null && grams + comingGrams < item.lowGrams
 }
-data class DueRow(val party: Party, val open: List<OpenDue>, val totalPaise: Long, val daysPast: Long, val next: ReminderStep?, val last: ReminderLog?)
+data class DueRow(val party: Party, val open: List<OpenDue>, val totalPaise: Long, val daysPast: Long, val next: ReminderStep?, val last: ReminderLog?) {
+    /** Only the part whose own day has passed, not everything the buyer owes. */
+    val latePaise get() = open.filter { (it.dueDay ?: it.day) < today() }.sumOf { it.leftPaise }
+}
 data class DalaliRow(val deal: DealRow, val amountPaise: Long, val settled: Boolean)
 data class ProfitRow(val label: String, val salesPaise: Long, val profitPaise: Long)
 data class Today(val salesPaise: Long, val purchasesPaise: Long, val inPaise: Long, val outPaise: Long)

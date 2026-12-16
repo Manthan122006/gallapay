@@ -1,23 +1,29 @@
 package com.axiom.gaddi.ui
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +55,7 @@ abstract class BaseVm : ViewModel() {
         }
     }
 }
-@Composable fun Problem(text: String?) { if (text != null) Row(Modifier.fillMaxWidth().background(Ink.Block.copy(alpha = .08f), MaterialTheme.shapes.medium).padding(12.dp), Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, Ink.Block, 20); Text(text, color = Ink.Block, style = MaterialTheme.typography.bodySmall) } }
+@Composable fun Problem(text: String?) { if (text != null) Row(Modifier.fillMaxWidth().background(Ink.Block.copy(alpha = .08f), MaterialTheme.shapes.medium).padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, Ink.Block, 20); Text(text, color = Ink.Block, style = MaterialTheme.typography.bodySmall) } }
 
 @HiltViewModel class SetupVm @Inject constructor(val repo: Repo, private val practice: Practice) : BaseVm() {
     /** null while loading, false when the owner has not set up yet. */
@@ -62,14 +68,20 @@ val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity"
 
 @Composable fun Root(a: MainActivity) = CompositionLocalProvider(LocalActivity provides a) {
     val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle(); val practice = remember { Mode.isPractice(a) }
-    Column(Modifier.fillMaxSize().background(Ink.Paper).safeDrawingPadding()) {
-        if (practice) Text("Practice · illustrative test data", Modifier.fillMaxWidth().background(Ink.Gold).padding(vertical = 4.dp), color = Ink.Navy, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-        when {
-            a.locked -> Lock(a)
-            ready == null -> Loading()
-            ready == false && practice -> { LaunchedEffect(Unit) { vm.fillPractice() }; Loading(); Problem(vm.problem) }
-            ready == false -> Setup(vm, a)
-            else -> Shell(a)
+    val top by animateColorAsState(a.top, tween(350), label = "top"); val view = LocalView.current; val light = a.top.luminance() > .4f
+    LaunchedEffect(light) { WindowCompat.getInsetsController(a.window, view).isAppearanceLightStatusBars = light }
+    Column(Modifier.fillMaxSize().background(Ink.Paper)) {
+        Column(Modifier.fillMaxWidth().background(top).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+            if (practice) Text("Practice book. Illustrative test data.", Modifier.fillMaxWidth().background(Ink.Thread).padding(vertical = 3.dp), color = Ink.Navy, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+        }
+        Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+            when {
+                a.locked -> Lock(a)
+                ready == null -> Loading()
+                ready == false && practice -> { LaunchedEffect(Unit) { vm.fillPractice() }; Loading(); Problem(vm.problem) }
+                ready == false -> Setup(vm, a)
+                else -> Shell(a)
+            }
         }
     }
 }
@@ -77,25 +89,21 @@ val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity"
 @Composable private fun Lock(a: MainActivity) {
     var msg by remember { mutableStateOf<String?>(null) }
     fun ask() = Owner.ask(a, "Open Gaddi", "Confirm it is you", { msg = it }) { a.locked = false }
-    LaunchedEffect(Unit) { ask() }
-    Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Ico(R.drawable.ic_lock, null, Ink.Gold, 40); Text("Gaddi is locked", style = MaterialTheme.typography.headlineMedium)
-        msg?.let { Soft(it) }; Main("Unlock", icon = R.drawable.ic_fingerprint, onClick = ::ask)
+    Top(Ink.Navy); LaunchedEffect(Unit) { ask() }
+    Column(Modifier.fillMaxSize().background(Ink.Navy).padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Ico(R.drawable.ic_lock, null, Ink.Thread, 48); Text("Gaddi is locked", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        msg?.let { Soft(it, color = Color.White) }; Second("Unlock", color = Ink.Thread, icon = R.drawable.ic_fingerprint, onClick = ::ask)
     }
 }
 
 @Composable private fun Setup(vm: SetupVm, a: MainActivity) {
     var name by remember { mutableStateOf("") }; var owner by remember { mutableStateOf("") }; var role by remember { mutableStateOf("Trader") }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Spacer(Modifier.height(24.dp))
-        Text("Gaddi", color = Ink.Navy, style = AmountStyle)
-        Text("AI reads. Fixed rules decide. You approve.", style = MaterialTheme.typography.titleMedium); Soft("Everything stays on this phone, in an encrypted record.")
-        Entry("Business name", name, { name = it }); Entry("Your name", owner, { owner = it })
-        Chips(listOf("Trader", "Broker"), role, { it }) { role = it }
+    Box(Modifier.fillMaxSize()) { Page("Gaddi", color = Ink.Navy, hero = { Tarazu(0, 0); Text("Your khata, weighed and checked", style = MaterialTheme.typography.headlineMedium); Soft("Gaddi reads orders and bills. Fixed rules check them. You approve. Records stay encrypted on this phone.", color = Color(0xFFD5DBE8)) }) {
+        Entry("Business name", name, { name = it }); Entry("Your name", owner, { owner = it }); Chips(listOf("Trader", "Broker"), role, { it }) { role = it }
         Problem(vm.problem)
         Main("Start my khata", enabled = name.isNotBlank() && owner.isNotBlank() && !vm.busy) { vm.save(name, owner, role) }
         Second("Try with practice data") { a.switchMode(true) }
-    }
+    } }
 }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
@@ -108,23 +116,27 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
     val nav = rememberNavController(); val here = nav.currentBackStackEntryAsState().value?.destination?.route
     var capture by remember { mutableStateOf(false) }
     val cap: CaptureVm = hiltViewModel(); val c = LocalContext.current
-    LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate("item/$it") } } }
+    LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate(it) } } }
+    LaunchedEffect(a.goTo) { a.goTo?.let { r -> a.goTo = null; nav.navigate(r) { launchSingleTop = true } } }
     LaunchedEffect(cap.problem) { cap.problem?.let { Toast.makeText(c, it, Toast.LENGTH_LONG).show(); cap.problem = null } }
     val open: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }; val back: () -> Unit = { nav.popBackStack() }
     /** After something is saved, Back should not return to the half-filled form. */
     val replace: (String) -> Unit = { r -> nav.popBackStack(); nav.navigate(r) }
     Column {
         Box(Modifier.weight(1f)) {
-            NavHost(nav, "aaj", enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(200)) { it / 8 } + fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) },
-                popEnterTransition = { fadeIn(tween(200)) }, popExitTransition = { fadeOut(tween(150)) }) {
-                composable("aaj") { Aaj(open) { capture = true } }
+            // Going deeper slides in from the right, coming back slides out, and tabs only fade, so direction always means depth.
+            NavHost(nav, "aaj",
+                enterTransition = { if (tabbed(targetState.destination.route)) fadeIn(tween(160)) else slideIntoContainer(SlideDirection.Start, tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(200)) },
+                exitTransition = { fadeOut(tween(140)) }, popEnterTransition = { fadeIn(tween(200)) },
+                popExitTransition = { if (tabbed(initialState.destination.route)) fadeOut(tween(140)) else slideOutOfContainer(SlideDirection.End, tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(180)) }) {
+                composable("aaj") { Aaj(open) }
                 composable("inbox") { Inbox(open) { capture = true } }
                 composable("khata") { Khata(open) }
                 composable("more") { More(open) }
                 composable("item/{id}") { InboxDetail(it.arguments!!.getString("id")!!, open, back) }
-                composable("camera") { Camera(cap, { id -> replace("billedit?inbox=$id") }, back) }
-                composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}", listOf("kind", "inbox", "party", "item", "rate", "unit").map(::opt)) { OrderScreen({ replace("deal/$it") }, back) }
-                composable("deal/{id}") { DealScreen(it.arguments!!.getString("id")!!, back) }
+                composable("camera?parchi={parchi}", listOf(opt("parchi"))) { e -> val order = e.arguments?.getString("parchi") != null; Camera(cap, order, { id -> replace(if (order) "order?kind=SALE&inbox=$id" else "billedit?inbox=$id") }, back) }
+                composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}&order={order}", listOf("kind", "inbox", "party", "item", "rate", "unit", "order").map(::opt)) { OrderScreen({ replace("deal/$it?fresh=1") }, back) }
+                composable("deal/{id}?fresh={fresh}", listOf(opt("fresh"))) { DealScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("fresh") != null, back) }
                 composable("party/{id}") { PartyScreen(it.arguments!!.getString("id")!!, open, back) }
                 composable("claim?party={party}&inbox={inbox}", listOf(opt("party"), opt("inbox"))) { ClaimForm(it.arguments?.getString("party"), it.arguments?.getString("inbox"), { id -> replace("verify/$id") }, back) }
                 composable("verify/{id}") { Verify(it.arguments!!.getString("id")!!, back) }
@@ -133,29 +145,33 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("bills") { Bills(open, back) }
                 composable("buy") { Buy(open, back) }
                 composable("prices?inbox={inbox}", listOf(opt("inbox"))) { Prices(back) }
+                composable("reply?inbox={inbox}", listOf(opt("inbox"))) { Reply(open, back) }
+                composable("stock") { Stock(open, back) }
+                composable("rates") { Rates(back) }
+                composable("dues") { Dues(open, back) }
+                composable("dalali") { DalaliScreen(open, back) }
+                composable("reports") { Reports(open, back) }
                 composable("audit") { Audit(back) }
                 composable("items") { Items(back) }
                 composable("settings") { SettingsScreen(back) }
             }
         }
-        if (tabs.any { it.route == here }) Surface(color = Ink.Card, shadowElevation = 4.dp) {
-            Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (tabbed(here)) Surface(color = Ink.Card, shadowElevation = 12.dp) {
+            Row(Modifier.fillMaxWidth().height(74.dp), verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEachIndexed { i, t ->
-                    if (i == 2) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        FloatingActionButton({ capture = true }, containerColor = Ink.Navy, contentColor = Color.White, shape = CircleShape, elevation = FloatingActionButtonDefaults.elevation(0.dp)) { Ico(R.drawable.ic_add, "Capture") }
-                    }
-                    NavigationBarItemLite(t.label, t.icon, here == t.route, Modifier.weight(1f)) { nav.tab(t.route) }
+                    if (i == 2) Box(Modifier.weight(1f), Alignment.Center) { Box(Modifier.size(58.dp).tap("Capture", CircleShape) { capture = true }.clip(CircleShape).background(Ink.Navy), Alignment.Center) { Ico(R.drawable.ic_add, "Capture", Ink.Thread, 30) } }
+                    TabItem(t.label, t.icon, here == t.route, Modifier.weight(1f)) { nav.tab(t.route) }
                 }
             }
         }
     }
     if (capture) CaptureSheet(cap, { capture = false }) { r -> capture = false; nav.navigate(r) }
-    if (cap.busy) androidx.compose.ui.window.Dialog({}) { Surface(shape = MaterialTheme.shapes.medium, color = Ink.Card) { Row(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(28.dp)); Text("Reading on this phone…") } } }
+    if (cap.busy) androidx.compose.ui.window.Dialog({}) { Surface(shape = MaterialTheme.shapes.large, color = Ink.Card) { Row(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(28.dp), color = Ink.Gold); Text("Reading on this phone…", style = MaterialTheme.typography.titleMedium) } } }
 }
+private fun tabbed(x: String?) = tabs.any { it.route == x }
 
-@Composable private fun NavigationBarItemLite(label: String, icon: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Surface(on, onClick, modifier.fillMaxHeight(), color = Color.Transparent) {
-    Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, CircleShape).padding(horizontal = 16.dp, vertical = 3.dp)) { Ico(icon, null, if (on) Ink.Navy else Ink.Soft) }
+@Composable private fun TabItem(label: String, icon: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) { val w = animateFloatAsState(if (on) 1f else 0f, spring(.65f, 500f), label = "tab")
+    Surface(on, onClick, modifier.fillMaxHeight(), color = Color.Transparent) { Column(verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.drawBehind { val k = w.value; if (k > .01f) drawRoundRect(Ink.Navy.copy(alpha = .11f * k.coerceAtMost(1f)), Offset(size.width * (1 - k) / 2, 0f), Size(size.width * k, size.height), CornerRadius(size.height / 2)) }.padding(horizontal = 18.dp, vertical = 4.dp)) { Ico(icon, null, if (on) Ink.Navy else Ink.Soft) }
         Text(label, color = if (on) Ink.Navy else Ink.Soft, style = MaterialTheme.typography.labelSmall)
-    }
-}
+    } } }

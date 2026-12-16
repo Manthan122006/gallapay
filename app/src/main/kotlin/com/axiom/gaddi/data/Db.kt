@@ -42,6 +42,7 @@ interface GaddiDao {
     @Query("SELECT * FROM InboxItem ORDER BY createdAt DESC") fun inbox(): Flow<List<InboxItem>>
     @Query("SELECT * FROM InboxItem WHERE id = :id") suspend fun inboxNow(id: String): InboxItem?
     @Insert suspend fun add(i: InboxItem)
+    @Query("UPDATE InboxItem SET text = :text, kind = :kind WHERE id = :id") suspend fun setText(id: String, text: String, kind: InboxKind)
     @Query("UPDATE InboxItem SET kind = :kind WHERE id = :id") suspend fun setKind(id: String, kind: InboxKind)
     @Query("UPDATE InboxItem SET status = 'DONE', linkedId = :linked WHERE id = :id") suspend fun inboxDone(id: String, linked: String?)
 
@@ -108,6 +109,7 @@ interface GaddiDao {
     @Query("SELECT * FROM BuyerOrder WHERE id = :id") suspend fun orderNow(id: String): BuyerOrder?
     @Insert suspend fun add(o: BuyerOrder)
     @Insert suspend fun add(r: ReplyDraft)
+    @Query("SELECT * FROM Bill WHERE status IN ('OPEN','APPROVED','HANDED_OFF')") suspend fun unpaidNow(): List<Bill>
     @Query("SELECT * FROM ReminderLog ORDER BY at DESC") fun reminders(): Flow<List<ReminderLog>>
     @Insert suspend fun add(r: ReminderLog)
     @Query("SELECT * FROM OwnRate WHERE day = :day") fun ownRates(day: Long): Flow<List<OwnRate>>

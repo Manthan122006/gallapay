@@ -28,6 +28,7 @@ data class BillRead(
     val date: Read<LocalDate>, val accountNo: Read<String>, val ifsc: Read<String>,
     /** The bill talks about a bank account that could not be read. The owner must look, because it may be a different one. */
     val accountUnread: Boolean = false,
+    val dueDate: Read<LocalDate> = Read(null),
 )
 
 /**
@@ -122,6 +123,7 @@ object MandiReader {
     private val billNoRx = rx("(?:bill|invoice|inv|बिल|બિલ)\\s*(?:no|number|num|#|नं|क्र|નં)?\\s*[.:#-]*\\s*([A-Z]{0,5}[-/]?\\d[A-Z0-9/-]*)")
     private val accountRx = rx("(?:a\\s*/?\\s*c|account|acct|खाता|ખાતા)\\s*(?:no|number|num|नं|નં)?\\s*[.:#-]*\\s*([\\dX*•][\\dX*• -]{2,24}\\d)")
     private val dateRx = Regex("(?<!\\d)(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4}|\\d{2})(?!\\d)")
+    private val dueRx = rx("$L(?:due|pay by|payable by|देय)$E[^\\d\\n]{0,14}\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}")
     private val amountRx = Regex("(?<![\\d/-])($NUM)(?![\\d/-]\\d)")
 
     fun readBill(text: String, suppliers: List<KnownName>): BillRead {
@@ -133,10 +135,12 @@ object MandiReader {
             // OCR often puts the figure on the line after "Total".
             ?: totals.lastOrNull()?.let { v -> lines.getOrNull(v.index + 1)?.let { next -> amounts(next).lastOrNull()?.let { it to "${v.value} $next" } } }
         val guess = if (named == null) rx("(?:$RUPEE)\\s*($NUM)").findAll(t).mapNotNull { m -> Money.parse(m.groupValues[1])?.let { it to m.value } }.maxByOrNull { it.first } else null
-        val date: Read<LocalDate> = dateRx.find(t)?.let { m ->
+        fun date(m: MatchResult?): Read<LocalDate> = m?.let {
             val (d, mo, y) = m.destructured
             runCatching { LocalDate.of(if (y.length == 2) 2000 + y.toInt() else y.toInt(), mo.toInt(), d.toInt()) }.getOrNull()?.let { Read<LocalDate>(it, m.value) }
         } ?: Read(null)
+        val dueAt = dueRx.find(t); val due = date(dueAt?.let { dateRx.find(it.value) })
+        val date = date(dateRx.findAll(t).firstOrNull { dueAt == null || it.range.first !in dueAt.range })
         return BillRead(
             match(t, suppliers),
             billNoRx.find(t)?.let { Read(it.groupValues[1].uppercase(), it.value.trim()) } ?: Read(null),
@@ -145,7 +149,7 @@ object MandiReader {
             accountRx.find(t)?.let { m -> Read(m.groupValues[1].filter { it.isLetterOrDigit() }.uppercase(), m.value.trim()) } ?: Read(null),
             // The fifth IFSC character is always zero; cameras often read it as the letter O.
             Regex("$L([A-Z]{4})[0O]([A-Z0-9]{6})$E").find(t.uppercase())?.let { Read(it.groupValues[1] + "0" + it.groupValues[2], it.value) } ?: Read(null),
-            rx("a\\s*/\\s*c|account|acct|ifsc|bank|खाता|ખાતા").containsMatchIn(t) && accountRx.find(t) == null,
+            rx("a\\s*/\\s*c|account|acct|ifsc|bank|खाता|ખાતા").containsMatchIn(t) && accountRx.find(t) == null, due,
         )
     }
 
@@ -160,6 +164,8 @@ object MandiReader {
                 val want = words(label)
                 if (want.isEmpty()) null
                 else if (heard.windowed(want.size).any { it == want }) Hit(n.id, 100 + want.size, label)
+                // Cameras often lose the space: "TraderB". The owner is asked to confirm it.
+                else if (want.size > 1 && want.joinToString("").let { it.length >= 5 && it in heard }) Hit(n.id, 90, label)
                 else if (heard.any { it == want[0] && it.length >= 4 } && want.size > 1) Hit(n.id, 60, want[0])
                 else if (want.size == 1 && want[0].length >= 5 && heard.any { near(it, want[0]) }) Hit(n.id, 50, label)
                 else null
