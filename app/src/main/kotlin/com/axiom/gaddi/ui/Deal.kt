@@ -155,7 +155,7 @@ data class OrderState(
                 if (v == null) Text(empty, Modifier.fillMaxWidth(), color = Ink.Soft, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End) else Text(v, Modifier.fillMaxWidth(), color = if (check) Ink.Warn else Ink.Text, textAlign = TextAlign.End, style = MaterialTheme.typography.titleLarge)
             }
         }
-        if (check) Row(verticalAlignment = Alignment.CenterVertically) { Text("Heard “${heard ?: ""}”", Modifier.weight(1f), color = Ink.Warn, style = MaterialTheme.typography.labelSmall); TextButton(ok) { Text("Looks right") } }
+        if (check) Row(verticalAlignment = Alignment.CenterVertically) { Text("From “${heard ?: ""}”", Modifier.weight(1f), color = Ink.Warn, style = MaterialTheme.typography.labelSmall); TextButton(ok) { Text("Looks right") } }
     }
 }
 
@@ -263,7 +263,7 @@ data class OrderState(
         }
         if (!sale) { Heading("How was the quality?"); Chips(Quality.entries, rated, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { q -> vm.act { vm.repo.rate(id, q); rated = q } }; Soft("Used when comparing suppliers.") }
         if (sale) { Heading("Buyer's confirmation"); val replies = events.filter { it.step == DealStep.REPLY }
-            if (replies.isEmpty()) Soft("Send the slip and ask for an OK. Then attach their reply here as proof.") else replies.forEach { e -> Panel { Text(if (e.note.isEmpty()) "Reply attached" else "“${e.note}”", style = MaterialTheme.typography.titleMedium); Soft("You added this ${stamp(e.at)}"); e.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Buyer's reply", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit) } } } }
+            if (replies.isEmpty()) Soft("Send the slip and ask for an OK. Then attach their reply here as proof.") else replies.forEach { e -> Panel { if (e.note.isNotEmpty()) Text("“${e.note}”", style = MaterialTheme.typography.titleMedium); Soft("Buyer reply attached by owner, ${stamp(e.at)}"); e.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Buyer's reply", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit) } } } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Attach screenshot", Modifier.weight(1f), icon = R.drawable.ic_image) { reply.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }; Second("Write their reply", Modifier.weight(1f), icon = R.drawable.ic_edit_note) { sheet = "reply" } } }
         Heading("Returns and complaints"); if (returns.isNotEmpty() || events.any { it.step == DealStep.COMPLAINT }) { Panel(edge = Ink.Warn) { returns.forEach { Fact("${Quantity.format(it.qtyMilli)} ${deal.unit.label} returned${if (it.note.isEmpty()) "" else ", ${it.note}"}", "−${Money.format(it.amountPaise)}") }; events.filter { it.step == DealStep.COMPLAINT }.forEach { Fact(it.note, stamp(it.at)) } } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Goods returned", Modifier.weight(1f), icon = R.drawable.ic_undo) { sheet = "return" }; Second("Add complaint", Modifier.weight(1f), icon = R.drawable.ic_warning) { sheet = "complaint" } }
