@@ -38,4 +38,21 @@ class BillLayoutTest {
         for ((t, n) in listOf("Invoice No. : SKT/24-25/1789" to "SKT/24-25/1789", "Bill No - A-102" to "A-102", "Inv No.: GST1024" to "GST1024", "Cash Memo No. 77" to "77", "Bill No.  Date\nSKT-9  14/12/2024" to "SKT-9", "Krishna Traders\nNo. 1789" to "1789", "Bill No  :  0042" to "0042")) assertEquals(t, n, read("$t\nTotal 500").billNo.value)
         for (t in listOf("TAX INVOICE\n12 Grain Market", "Bill Date: 14/12/2024", "Invoice\nSr. No.  Item", "Bill Amount 500")) assertNull(t, read("$t\nTotal 500").billNo.value)
     }
+    /** Found on 18 Dec 2026: the camera read "Twenty" as "Tventy", so the words said 7,450 and beat the printed 27,450. */
+    @Test fun aMisreadWordNeverChangesThePrintedTotal() {
+        val t = "TraderB\nBill No: TB-101  Date: 18/12/2026\nItem  Bori Kg Rate  Amount\nMoong Mogar A  3  300 91.50  27,450.00\nTotal  27,450.00\nTventy Seven Thousand Four Hundred Fifty Rupees Only\nPay to\nA/C No: 50100000004471"
+        read(t).amountPaise.let { assertEquals(27_450_00L to Sure.HIGH, it.value to it.sure) }
+        read(t.replace("91.50  27,450.00", "")).amountPaise.let { assertEquals("nothing else proves it, so it is shown", 27_450_00L to Sure.CHECK, it.value to it.sure) }
+    }
+    @Test fun noGarbledWordEverMakesAWrongTotalCertain() {
+        val amounts = listOf(27_450L to "Twenty Seven Thousand Four Hundred Fifty", 17_200L to "Seventeen Thousand Two Hundred", 1_32_300L to "One Lakh Thirty Two Thousand Three Hundred", 35_500L to "Thirty Five Thousand Five Hundred", 2_15_640L to "Two Lakh Fifteen Thousand Six Hundred Forty", 72_000L to "Seventy Two Thousand", 12_00_000L to "Twelve Lakh")
+        var tried = 0
+        for ((n, words) in amounts) { val w = words.split(" "); val f = Money.format(n * 100).removePrefix("₹")
+            for (i in w.indices) for (bad in listOf("", "Tv" + w[i].drop(2), w[i].dropLast(1) + "x", w[i] + ".", "l" + w[i].drop(1), w[i].take(2) + " " + w[i].drop(2)))
+                for (item in listOf("", "Moong  $f.00\n")) for (shown in listOf(f, "7$f", "2$f")) for (gap in listOf(" ", "\n")) {
+                    val text = "Patel Traders\nBill No 5\n${item}Total  $shown.00\n" + w.toMutableList().also { it[i] = bad }.joinToString(" ").replaceFirst(" ", gap) + " Rupees Only"
+                    read(text).amountPaise.let { tried++; assertFalse("$text -> $it", it.sure == Sure.HIGH && it.value != n * 100) }
+                } }
+        assertTrue(tried > 1500)
+    }
 }

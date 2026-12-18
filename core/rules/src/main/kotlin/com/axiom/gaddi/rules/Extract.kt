@@ -207,10 +207,13 @@ object MandiReader {
         if (!photo) return Read(v, from, if (doubtful(v, from, lines, amounts, false)) Sure.CHECK else Sure.HIGH)
         if (spelled == v / 100) return Read(v, from)
         val digits = (v / 100).toString(); val short = if (digits.length > 3 && digits[0] in "1237") digits.drop(1).takeIf { it[0] != '0' }?.let { it.toLong() * 100 + v % 100 } else null
-        val rows = lines.filter { it !in from }
-        // Item lines may carry the same stray digit.
-        fun proves(want: Long) = listOf(rows.mapNotNull { amounts(it).lastOrNull() }, rows.mapNotNull { amounts(it).lastOrNull() }.map { x -> (x / 100).toString().drop(1).toLongOrNull()?.let { it * 100 + x % 100 } ?: x }).any { adds(it, want, 2) }
-        if (short != null && (spelled == short / 100 || !adds(rows.mapNotNull { amounts(it).lastOrNull() }, v, 1) && proves(short))) return Read(short, from)
+        val rows = lines.filter { it !in from }.mapNotNull { amounts(it).lastOrNull() }
+        // A printed line or sum that agrees with the total settles it: the words may be the part that was misread.
+        if (short != null && !adds(rows, v, 1)) {
+            if (adds(rows, short, 2)) return Read(short, from)
+            // Item lines may carry the same stray digit. Words or repaired lines alone are a good guess, so the owner looks.
+            if (spelled == short / 100 || adds(rows.map { x -> (x / 100).toString().drop(1).toLongOrNull()?.let { it * 100 + x % 100 } ?: x }, short, 2)) return Read(short, from, Sure.CHECK)
+        }
         return Read(v, from, if (spelled != null || doubtful(v, from, lines, amounts, true)) Sure.CHECK else Sure.HIGH)
     }
     /** Some run of at least [least] figures, top to bottom, adds up to [want]. */

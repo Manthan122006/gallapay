@@ -58,6 +58,12 @@ class DeviceTest {
             assertEquals("$turn $size\n${s.text}", listOf("Shree Krishan Traders", "SKT-1789", LocalDate.of(2024, 12, 14), 1_32_300_00L, "123456789012", "HDFC0001234"), listOf(r.printedName.value, r.billNo.value, r.date.value, r.amountPaise.value, r.accountNo.value, r.ifsc.value)); assertEquals(Sure.HIGH, r.amountPaise.sure)
         }
     }
+    /** On this bill the camera reads "Twenty" as "Tventy", which once turned 27,450 into 7,450. */
+    @Test fun aMisreadWordDoesNotChangeTheTotal() = runBlocking {
+        val o = InstrumentationRegistry.getInstrumentation().context.assets.open("words.jpg").use { BitmapFactory.decodeStream(it) }; val f = File(c.cacheDir, "words.jpg")
+        for (size in listOf(1f, .8f, .6f, .45f)) { f.outputStream().use { Bitmap.createScaledBitmap(o, (o.width * size).toInt(), (o.height * size).toInt(), true).compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            val s = Papers.scan(f); val r = MandiReader.readBill(s.text, supplier, true, s.big); android.util.Log.i("BILL", "$size " + s.text.lines().firstOrNull { "Hundred" in it } + " -> ${r.amountPaise.value} ${r.amountPaise.sure}"); assertEquals(s.text, 27_450_00L, r.amountPaise.value) }
+    }
     @Test fun readsHindi() = runBlocking { val t = Papers.read(page("रमेश ट्रेडर्स", "मूंग मोगर तीन बोरी", "कुल राशि 27450")); assertTrue(t, t.contains("मूंग") && t.contains("कुल")) }
     @Test fun blankPhotoInventsNothing() = runBlocking { val r = MandiReader.readBill(Papers.read(page("")), supplier); assertNull(r.amountPaise.value); assertNull(r.billNo.value) }
 

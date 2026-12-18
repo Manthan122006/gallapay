@@ -25,11 +25,17 @@ object NumberWords {
     fun clean(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace("ज़", "ज")
 
     private val ones = EN.split("|").take(9).toSet(); private val englishTens = setOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    private val beside = setOf("rupees", "rupee", "rs", "inr", "only", "words", "in", "amount", "total", "paise", "paisa", "रुपये", "रुपए", "मात्र", "રૂપિયા", "પુરા").map(::clean).toSet()
     /** Amounts a bill writes out, as in "One Lakh Thirty Two Thousand Three Hundred Rupees Only". */
     fun spelled(text: String): List<Long> {
-        val runs = mutableListOf(mutableListOf<String>())
-        for (m in token.findAll(text)) clean(m.value).let { w -> if (w in value || w in times) runs.last() += w else if (w != "and" && runs.last().isNotEmpty()) runs += mutableListOf<String>() }
-        return runs.filter { r -> r.size > 1 && r.any { it in times } }.mapNotNull { parse(it)?.toLong() }
+        val out = mutableListOf<Long>(); var run = mutableListOf<String>(); var clear = true; var end = 0
+        fun close(ok: Boolean) { if (ok && clear && run.size > 1 && run.any { it in times }) parse(run)?.let { out += it.toLong() }; run = mutableListOf() }
+        for (m in token.findAll(text)) {
+            val w = clean(m.value); val near = '\n' !in text.substring(end, m.range.first); end = m.range.last + 1
+            // An unknown word touching the number, such as "Tventy Seven Thousand", may be a misread part of it, so the number is not used.
+            if (w in value || w in times) { if (run.isEmpty()) clear = clear || !near; run += w } else if (w != "and") { val plain = w in beside || w[0].isDigit(); close(!near || plain); clear = plain }
+        }
+        close(true); return out
     }
 
     private fun parse(words: List<String>): BigDecimal? {

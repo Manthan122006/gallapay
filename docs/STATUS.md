@@ -1,4 +1,4 @@
-# Status of 0.4.1, 18 Dec 2026
+# Status of 0.4.2, 18 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -18,6 +18,9 @@
 | M12 Billing | Invoice with GST split | Tests; the no-tax invoice in the emulator |
 | M13 Munim mode | On the same phone: own number and PIN, writes records, cannot approve or change accounts and limits. **A second phone needs a server** | Tests on every blocked action, emulator |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
+
+## What 0.4.2 fixed
+On one printed bill the camera read "Twenty" as "Tventy". The amount in words then said 7,450, and Gaddi believed it over the printed 27,450 without asking. Now a printed line or sum that agrees with the total always wins, a number next to an unreadable word is ignored, and words alone can only suggest an amount for the owner to check. A test garbles every word of seven amounts and allows no wrong total to look certain.
 
 ## What 0.4.1 fixed: reading bills without help
 A real designed bill showed only a wrong amount. Now the supplier (even one not saved yet), bill number, date, pay-by date, account and amount are filled in.
@@ -47,7 +50,7 @@ Scanner, 14 damaged test invoices: 11 read fully (was 8), none wrong without ask
 | Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
 | No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
 
-Tests: 143 on the computer, 15 in the emulator, all passing. Lint has no errors.
+Tests: 145 on the computer, 16 in the emulator, all passing. Lint has no errors.
 Upgrade: a khata made in 0.3.0 opened in the 0.4.0 release, offline, with the same balance.
 
 ## Not verified, needs a phone
