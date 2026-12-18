@@ -956,3 +956,37 @@ Choose the broker.	दलाल चुनें।	દલાલ પસંદ ક
 “Trader B ka bill number 101, total 27,450 rupaye”	“ट्रेडर बी का बिल नंबर 101, कुल 27,450 रुपये”	“ટ્રેડર બી નું બિલ નંબર 101, કુલ 27,450 રૂપિયા”
 “Moong mogar 92 rupaye kilo, chana 5200 quintal”	“मूंग मोगर 92 रुपये किलो, चना 5200 क्विंटल”	“મગ મોગર 92 રૂપિયા કિલો, ચણા 5200 ક્વિન્ટલ”
 Save it as an order	ऑर्डर में रखें	ઓર્ડરમાં રાખો
+That is too large. Check the quantity and the rate.	यह बहुत बड़ा है। मात्रा और भाव देखें।	આ ખૂબ મોટું છે. જથ્થો અને ભાવ જુઓ.
+{} new − {} advance = {}. Limit is {}, over by {}.	{} नया − {} पेशगी = {}। लिमिट {} है, {} ऊपर।	{} નવું − {} એડવાન્સ = {}. લિમિટ {} છે, {} ઉપર.
+Advance {}	पेशगी {}	એડવાન્સ {}
+Advance {}, limit {}	पेशगी {}, लिमिट {}	એડવાન્સ {}, લિમિટ {}
+{} of their advance is left	उनकी पेशगी में से {} बचे	તેમના એડવાન્સમાંથી {} બાકી
+Write it again, corrected	सुधारकर फिर लिखें	સુધારીને ફરી લખો
+CANCELLED	रद्द	રદ
+Cancelled	रद्द	રદ
+Cancelled {}	{} रद्द	{} રદ
+This deal no longer counts in the khata, stock or reports. It stays here for the record.	यह सौदा अब खाते, माल या रिपोर्ट में नहीं गिना जाता। रिकॉर्ड के लिए यहीं रहेगा।	આ સોદો હવે ખાતા, માલ કે રિપોર્ટમાં ગણાતો નથી. રેકોર્ડ માટે અહીં રહેશે.
+Cancel this deal?	यह सौदा रद्द करें?	આ સોદો રદ કરવો?
+It comes out of the khata, stock and reports. The deal and your reason stay in the record. Money already received stays as an advance.	यह खाते, माल और रिपोर्ट से निकल जाएगा। सौदा और आपका कारण रिकॉर्ड में रहेंगे। मिला हुआ पैसा पेशगी रहेगा।	આ ખાતા, માલ અને રિપોર્ટમાંથી નીકળી જશે. સોદો અને તમારું કારણ રેકોર્ડમાં રહેશે. મળેલા પૈસા એડવાન્સ રહેશે.
+Wrong buyer	गलत खरीदार	ખોટો ખરીદદાર
+Wrong supplier	गलत सप्लायर	ખોટો સપ્લાયર
+Wrong quantity	गलत मात्रा	ખોટો જથ્થો
+Wrong rate	गलत भाव	ખોટો ભાવ
+Deal called off	सौदा टूट गया	સોદો તૂટી ગયો
+Cancel the deal	सौदा रद्द करें	સોદો રદ કરો
+Keep it	रहने दें	રહેવા દો
+Wrong deal? Cancel it	गलत सौदा? रद्द करें	ખોટો સોદો? રદ કરો
+The difference is right	फ़र्क सही है	ફરક બરાબર છે
+Accept the difference?	फ़र्क मान लें?	ફરક માની લેવો?
+Accept the difference	फ़र्क मानें	ફરક માનો
+GST on the bill	बिल पर GST	બિલ પર GST
+Freight or hamali	भाड़ा या हमाली	ભાડું કે હમાલી
+Rounding off	राउंड ऑफ़	રાઉન્ડ ઑફ
+Weight difference	वज़न का फ़र्क	વજનનો ફરક
+Check the bill in your hand first	पहले हाथ का बिल देख लें	પહેલાં હાથનું બિલ જોઈ લો
+Tax or charges on bill {}	बिल {} पर टैक्स या खर्च	બિલ {} પર ટૅક્સ કે ખર્ચ
+This deal is already cancelled	यह सौदा पहले से रद्द है	આ સોદો પહેલેથી રદ છે
+This deal is cancelled	यह सौदा रद्द है	આ સોદો રદ છે
+Bill {} is for this purchase. Reject that bill first.	बिल {} इसी खरीद का है। पहले वह बिल नामंज़ूर करें।	બિલ {} આ જ ખરીદીનું છે. પહેલાં તે બિલ નામંજૂર કરો.
+Bill {} for this purchase is already approved or paid. Record a return instead.	इस खरीद का बिल {} मंज़ूर या चुकाया जा चुका है। इसके बजाय वापसी लिखें।	આ ખરીદીનું બિલ {} મંજૂર અથવા ચૂકવાઈ ગયું છે. તેના બદલે પરત લખો.
+An invoice was made for this sale. Record a return instead.	इस बिक्री का बिल बन चुका है। इसके बजाय वापसी लिखें।	આ વેચાણનું બિલ બની ગયું છે. તેના બદલે પરત લખો.

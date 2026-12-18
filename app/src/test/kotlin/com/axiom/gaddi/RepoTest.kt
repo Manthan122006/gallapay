@@ -217,4 +217,30 @@ class RepoTest {
         repo.handedOff(id); repo.markResult(id, true, "412233"); fails { repo.markResult(id, true) }; assertEquals(1, db.dao().ledgerNow(s).count { it.note == "Paid bill B-1, UPI ref 412233" })
     }
     @Test fun sameReceiptSentTwiceCountsOnce() = runBlocking { val b = buyer(null); deal(form(b, moong())); val a = newId(); repeat(2) { repo.recordMoney(a, b, 1_000_00, true, "UPI") }; assertEquals(26_600_00L, db.dao().party(b).first()!!.balancePaise) }
+
+    // ---- Failures found in the audit of 18 Dec 2026 ----
+    @Test fun advanceIsCountedBeforeWarning() = runBlocking {
+        val b = buyer(50_000_00); repo.recordMoney(newId(), b, 60_000_00, true, "UPI"); val f = form(b, moong()).copy(qtyMilli = 1_000_000, unit = MandiUnit.KG, ratePaise = 100_00)
+        deal(f); assertEquals("owes only what the advance did not cover", 40_000_00L, db.dao().party(b).first()!!.balancePaise); assertTrue(repo.saveDeal(f.copy(actionId = newId())) is SaveDeal.NeedsOwner)
+    }
+    @Test fun billWithGstIsPaidAfterTheOwnerAcceptsTheDifference() = runBlocking {
+        val s = supplier(); val id = repo.saveBill(bill(s, deal(form(s, moong(), DealKind.PURCHASE))).copy(amountPaise = 28_980_00)); val f = verdict(id).findings.single(); assertEquals(Rule.AMOUNT_DIFFERS, f.rule)
+        fails { repo.approve(id) }; fails { munim().addException(id, f, "GST on the bill") }; fails { repo.addException(id, f, "x") }; repo.addException(id, f, "GST on the bill"); assertEquals(Decision.PAY, verdict(id).decision)
+        repo.approve(id); repo.handedOff(id); repo.markResult(id, true); assertEquals("the supplier is owed nothing more", 0L, db.dao().party(s).first()!!.balancePaise); assertTrue(db.dao().audit().first().any { "accepted the difference" in it.text && "GST on the bill" in it.text })
+    }
+    @Test fun cancelledDealLeavesEverythingButTheRecord() = runBlocking {
+        val ops = Ops(db, db.dao(), repo); val b = buyer(null); val i = moong(); val keep = deal(form(b, i)); val wrong = deal(form(b, i).copy(qtyMilli = 9000)); repo.recordMoney(newId(), b, 10_000_00, true, "")
+        fails { munim().cancelDeal(wrong, "Wrong quantity") }; fails { repo.cancelDeal(wrong, "x") }; repo.cancelDeal(wrong, "Wrong quantity"); fails { repo.cancelDeal(wrong, "Wrong quantity") }
+        assertEquals(17_600_00L, db.dao().party(b).first()!!.balancePaise); val due = ops.dues().first().single(); assertEquals("the cancelled sale must not settle the good one", listOf(keep to 17_600_00L), due.open.map { it.id to it.leftPaise })
+        assertEquals(-300_000L, ops.stock().first().single().grams); assertEquals(listOf(keep), db.dao().deals().first().map { it.deal.id }); assertEquals(2, db.dao().dealsOf(b).first().size); assertEquals("a number is never used twice", "DS-0003", db.dao().dealNow(deal(form(b, i)))!!.slipNo)
+        fails { ops.returnGoods(newId(), wrong, 1000, "") }; fails { ops.invoice(wrong) }; fails { ops.step(wrong, DealStep.PACKED) }
+    }
+    @Test fun dealWithABillOrInvoiceIsNotCancelled() = runBlocking {
+        val s = supplier(); val i = moong(); val d = deal(form(s, i, DealKind.PURCHASE)); val id = repo.saveBill(bill(s, d)); fails { repo.cancelDeal(d, "Wrong rate") }; repo.rejectBill(id); repo.cancelDeal(d, "Wrong rate"); assertEquals(0L, db.dao().party(s).first()!!.balancePaise)
+        val sale = deal(form(buyer(null), i)); Ops(db, db.dao(), repo).invoice(sale); fails { repo.cancelDeal(sale, "Wrong rate") }
+    }
+    @Test fun chosenBuyerIsKeptUntilSomeoneElseIsNamed() {
+        val iqbal = com.axiom.gaddi.ui.given("iqbal"); fun heard(v: String) = com.axiom.gaddi.ui.Slot(v, v, v, Sure.HIGH)
+        assertEquals("iqbal", iqbal.hear(com.axiom.gaddi.ui.Slot()).value); assertFalse(iqbal.hear(heard("iqbal")).needsCheck); val other = iqbal.hear(heard("patil")); assertEquals("patil", other.value); assertTrue("a different name is shown for a look", other.needsCheck); assertEquals("iqbal", other.hear(com.axiom.gaddi.ui.Slot()).value); assertEquals("shah", iqbal.edit("shah").hear(heard("patil")).value)
+    }
 }

@@ -42,7 +42,7 @@ class DeviceTest {
     private val supplier = listOf(KnownName("b", "Trader B"))
 
     @Test fun readsAPrintedBillOffline() = runBlocking {
-        for (tilt in listOf(0f, 1.5f)) {
+        for (tilt in listOf(0f, 1.5f, 4f, -8f)) {
             val text = Papers.read(page("Trader B", "Bill No: TB-101|Date: 14/12/2026", "Moong Mogar A|3 bori", "Sub total|27,000", "Total|27,450.00", "A/C No: 50100000009083", "IFSC: HDFC0001234", tilt = tilt))
             val r = MandiReader.readBill(text, supplier)
             assertEquals(text, listOf("b", "TB-101", 27_450_00L, LocalDate.of(2026, 12, 14), "50100000009083", "HDFC0001234"), listOf(r.supplier.value, r.billNo.value, r.amountPaise.value, r.date.value, r.accountNo.value, r.ifsc.value))

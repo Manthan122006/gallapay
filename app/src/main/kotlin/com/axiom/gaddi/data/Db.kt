@@ -48,14 +48,15 @@ interface GaddiDao {
 
     @Query("$DEAL WHERE d.partyId = :partyId ORDER BY d.createdAt DESC") fun dealsOf(partyId: String): Flow<List<DealRow>>
     @Query("$DEAL WHERE d.id = :id") fun deal(id: String): Flow<DealRow?>
-    @Query("$DEAL WHERE d.kind = 'PURCHASE' AND d.partyId = :supplier ORDER BY d.createdAt DESC") suspend fun purchasesNow(supplier: String): List<DealRow>
-    @Query("$DEAL ORDER BY d.createdAt DESC LIMIT 5") fun recentDeals(): Flow<List<DealRow>>
-    @Query("$DEAL WHERE d.partyId = :party AND d.itemId = :item AND d.kind = :kind ORDER BY d.createdAt DESC LIMIT 1") suspend fun lastDeal(party: String, item: String, kind: DealKind): DealRow?
+    @Query("$DEAL WHERE d.kind = 'PURCHASE' AND d.partyId = :supplier AND d.cancelledAt IS NULL ORDER BY d.createdAt DESC") suspend fun purchasesNow(supplier: String): List<DealRow>
+    @Query("$DEAL WHERE d.partyId = :party AND d.itemId = :item AND d.kind = :kind AND d.cancelledAt IS NULL ORDER BY d.createdAt DESC LIMIT 1") suspend fun lastDeal(party: String, item: String, kind: DealKind): DealRow?
     @Query("SELECT * FROM Deal WHERE id = :id") suspend fun dealNow(id: String): Deal?
     @Query("SELECT * FROM Deal WHERE actionId = :a") suspend fun dealByAction(a: String): Deal?
     @Query("SELECT COUNT(*) FROM Deal WHERE kind = :kind") suspend fun dealCount(kind: DealKind): Int
-    @Query("SELECT COUNT(*) FROM Deal WHERE kind = 'PURCHASE' AND partyId = :supplier AND createdAt >= :since") suspend fun purchasesSince(supplier: String, since: Long): Int
+    @Query("SELECT COUNT(*) FROM Deal WHERE kind = 'PURCHASE' AND partyId = :supplier AND createdAt >= :since AND cancelledAt IS NULL") suspend fun purchasesSince(supplier: String, since: Long): Int
     @Insert suspend fun add(d: Deal)
+    @Query("UPDATE Deal SET cancelledAt = :at WHERE id = :id AND cancelledAt IS NULL") suspend fun cancelDeal(id: String, at: Long): Int
+    @Query("SELECT * FROM Bill WHERE dealId = :deal AND status != 'REJECTED' LIMIT 1") suspend fun billOn(deal: String): Bill?
 
     @Query("SELECT * FROM LedgerEntry WHERE partyId = :id ORDER BY at DESC, rowid DESC") fun ledger(id: String): Flow<List<LedgerEntry>>
     @Query("SELECT * FROM LedgerEntry WHERE partyId = :id ORDER BY at, rowid") suspend fun ledgerNow(id: String): List<LedgerEntry>
@@ -91,7 +92,8 @@ interface GaddiDao {
     @Query("SELECT * FROM AuditEntry WHERE refId = :ref ORDER BY seq") fun auditOf(ref: String): Flow<List<AuditEntry>>
     @Insert suspend fun add(a: AuditEntry)
 
-    @Query("$DEAL ORDER BY d.createdAt DESC") fun deals(): Flow<List<DealRow>>
+    /** Deals that count. Cancelled ones are seen only on their own page and the party's. */
+    @Query("$DEAL WHERE d.cancelledAt IS NULL ORDER BY d.createdAt DESC") fun deals(): Flow<List<DealRow>>
     @Query("SELECT * FROM DealEvent ORDER BY at") fun events(): Flow<List<DealEvent>>
     @Query("SELECT * FROM DealEvent WHERE dealId = :id ORDER BY at") fun eventsOf(id: String): Flow<List<DealEvent>>
     @Query("SELECT * FROM DealEvent WHERE dealId = :id") suspend fun eventsNow(id: String): List<DealEvent>
@@ -133,7 +135,7 @@ interface GaddiDao {
 }
 
 @Database(
-    version = 3, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
         QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
         DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class],

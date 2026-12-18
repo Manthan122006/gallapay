@@ -80,13 +80,15 @@ object Papers {
         try {
             val a = latin.process(image).await(); val b = hindi.process(image).await()
             val best = if (b.text.count { it in 'ऀ'..'ॿ' } > 10) b else a
-            val lines = best.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }.sortedBy { it.boundingBox!!.centerY() }
-            val rows = mutableListOf<MutableList<com.google.mlkit.vision.text.Text.Line>>()
+            // Each line is placed as if the paper lay straight, or a slight tilt moves "Total" and its figure to different rows.
+            val found = best.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }; val tilt = Math.toRadians(found.map { it.angle.toDouble() }.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }); val cos = kotlin.math.cos(tilt); val sin = kotlin.math.sin(tilt)
+            class At(val l: com.google.mlkit.vision.text.Text.Line) { val box = l.boundingBox!!; val x = box.exactCenterX() * cos + box.exactCenterY() * sin; val y = box.exactCenterY() * cos - box.exactCenterX() * sin; val h = l.cornerPoints?.takeIf { it.size == 4 }?.let { kotlin.math.hypot((it[3].x - it[0].x).toDouble(), (it[3].y - it[0].y).toDouble()) } ?: box.height().toDouble() }
+            val lines = found.map(::At).sortedBy { it.y }; val rows = mutableListOf<MutableList<At>>()
             for (l in lines) {
                 val row = rows.lastOrNull()
-                if (row != null && kotlin.math.abs(row.map { it.boundingBox!!.centerY() }.average() - l.boundingBox!!.centerY()) < l.boundingBox!!.height() * 0.5) row += l else rows += mutableListOf(l)
+                if (row != null && kotlin.math.abs(row.map { it.y }.average() - l.y) < l.h * 0.5) row += l else rows += mutableListOf(l)
             }
-            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.boundingBox!!.left }.joinToString("  ") { it.text } }, bmp.width, bmp.height, lines.map { l -> l.boundingBox!!.let { Box(l.text, it.left, it.top, it.right, it.bottom) } }).also { scans.put(f.path, it) }
+            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { it.l.text } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }).also { scans.put(f.path, it) }
         } finally { latin.close(); hindi.close() }
     }
 }

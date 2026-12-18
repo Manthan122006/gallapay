@@ -95,10 +95,11 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
 
 /** What they owe, what this deal adds, and where the limit stands. The part over the limit is striped, so it reads without colour. */
 @Composable fun Exposure(duePaise: Long, addPaise: Long, limitPaise: Long, modifier: Modifier = Modifier) {
-    val due = duePaise.coerceAtLeast(0); val total = due + addPaise; val full = max(total, limitPaise).coerceAtLeast(1) * 1.08f
+    // Money paid in advance covers part of the deal first, so only the rest counts against the limit.
+    val advance = (-duePaise).coerceAtLeast(0); val due = duePaise.coerceAtLeast(0); val total = (duePaise + addPaise).coerceAtLeast(0); val full = max(total, limitPaise).coerceAtLeast(1) * 1.08f
     val a by animateFloatAsState(due / full, spring(.8f, 200f), label = "due"); val b by animateFloatAsState(total / full, spring(.8f, 200f), label = "total"); val over = total > limitPaise
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(34.dp).semantics { contentDescription = "Owes ${Money.format(due)}, this deal ${Money.format(addPaise)}, limit ${Money.format(limitPaise)}" }) {
+        Canvas(Modifier.fillMaxWidth().height(34.dp).semantics { contentDescription = tr(if (advance > 0) "Advance ${Money.format(advance)}, limit ${Money.format(limitPaise)}" else "Owes ${Money.format(due)}, limit ${Money.format(limitPaise)}") }) {
             val y = 10.dp.toPx(); val h = 18.dp.toPx(); val r = CornerRadius(9.dp.toPx()); val lim = limitPaise / full * size.width
             drawRoundRect(Ink.Wash, Offset(0f, y), Size(size.width, h), r)
             val shape = Path().apply { addRoundRect(RoundRect(Rect(0f, y, b * size.width, y + h), r)) }
@@ -106,8 +107,8 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
                 if (over) clipRect(lim, y, size.width, y + h) { drawRect(Ink.Warn, Offset(lim, y), Size(size.width, h)); var x = lim - h; while (x < size.width) { drawLine(Color.White.copy(alpha = .45f), Offset(x, y + h), Offset(x + h, y), 3.dp.toPx()); x += 9.dp.toPx() } } }
             drawLine(Ink.Text, Offset(lim, 2.dp.toPx()), Offset(lim, size.height), 2.5.dp.toPx(), StrokeCap.Round); drawCircle(Ink.Text, 4.dp.toPx(), Offset(lim, 4.dp.toPx()))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { Key(Ink.Navy, "Owes ${Money.format(due)}"); if (addPaise > 0) Key(Ink.Gold, "This deal ${Money.format(addPaise)}") }
-        Text(if (over) "${Money.format(total - limitPaise)} over the ${Money.format(limitPaise)} limit" else "${Money.format(limitPaise - total)} left of the ${Money.format(limitPaise)} limit", color = if (over) Ink.Warn else Ink.Text, style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { if (advance > 0) Key(Ink.Pay, "Advance ${Money.format(advance)}") else Key(Ink.Navy, "Owes ${Money.format(due)}"); if (addPaise > 0) Key(Ink.Gold, "This deal ${Money.format(addPaise)}") }
+        Text(if (over) "${Money.format(total - limitPaise)} over the ${Money.format(limitPaise)} limit" else if (advance > 0 && advance >= addPaise) "${Money.format(advance - addPaise)} of their advance is left" else "${Money.format(limitPaise - total)} left of the ${Money.format(limitPaise)} limit", color = if (over) Ink.Warn else Ink.Text, style = MaterialTheme.typography.titleSmall)
     }
 }
 @Composable fun Key(c: Color, text: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp))); Text(text, style = MaterialTheme.typography.labelSmall, color = Ink.Soft) }

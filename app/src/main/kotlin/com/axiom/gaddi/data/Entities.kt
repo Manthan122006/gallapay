@@ -62,6 +62,7 @@ data class Deal(
     val actionId: String,
     val dueDay: Long? = null, val deliverDay: Long? = null, /** What these goods cost, for the margin. */ val costPaise: Long? = null,
     val photo: String? = null, val brokerId: String? = null, val dalaliPaise: Long? = null,
+    /** Set once when the owner cancels a wrong deal. The deal and its khata lines stay; an opposite line clears them. */ val cancelledAt: Long? = null,
 )
 
 enum class DealStep(val label: String) { PACKED("Packed"), ON_WAY("On the way"), DELIVERED("Delivered"), REPLY("Buyer reply attached by owner"), COMPLAINT("Complaint"), DALALI("Dalali settled") }

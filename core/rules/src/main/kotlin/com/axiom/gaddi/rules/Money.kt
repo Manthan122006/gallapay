@@ -51,7 +51,9 @@ object Trade {
      * Total for one line. Bag weight is never assumed: if the sum needs it and it is unknown, the
      * amount is null and the explanation says what is missing.
      */
-    fun lineTotal(qtyMilli: Long, unit: MandiUnit, ratePaise: Long, rateUnit: MandiUnit, bagGrams: Long?): LineTotal {
+    fun lineTotal(qtyMilli: Long, unit: MandiUnit, ratePaise: Long, rateUnit: MandiUnit, bagGrams: Long?): LineTotal =
+        try { work(qtyMilli, unit, ratePaise, rateUnit, bagGrams) } catch (_: ArithmeticException) { LineTotal(null, null, "That is too large. Check the quantity and the rate.") }
+    private fun work(qtyMilli: Long, unit: MandiUnit, ratePaise: Long, rateUnit: MandiUnit, bagGrams: Long?): LineTotal {
         val qty = BigDecimal(qtyMilli).movePointLeft(3)
         val perUnit = gramsPer(unit, bagGrams)
         val grams = perUnit?.multiply(qty)
@@ -74,10 +76,12 @@ object Trade {
     /** Converts any quoted rate to paise per quintal so lists in different units can be compared. */
     fun perQuintal(ratePaise: Long, rateUnit: MandiUnit, bagGrams: Long?): Long? {
         val grams = gramsPer(rateUnit, bagGrams) ?: return null
-        return BigDecimal(ratePaise).multiply(BigDecimal(100_000)).divide(grams, 0, RoundingMode.HALF_UP).longValueExact()
+        return BigDecimal(ratePaise).multiply(BigDecimal(100_000)).divide(grams, 0, RoundingMode.HALF_UP).takeIf { it <= MOST }?.toLong()
     }
 
-    private fun BigDecimal.toPaise() = setScale(0, RoundingMode.HALF_UP).longValueExact()
+    /** ₹1 lakh crore. Far above any deal, and low enough that later sums such as tax and margin cannot overflow. */
+    private val MOST = BigDecimal(100_000_000_000_000)
+    private fun BigDecimal.toPaise(): Long { val v = setScale(0, RoundingMode.HALF_UP); if (v > MOST) throw ArithmeticException("too large"); return v.toLong() }
 }
 
 /** Devanagari (०-९) and Gujarati (૦-૯) digits to 0-9. */

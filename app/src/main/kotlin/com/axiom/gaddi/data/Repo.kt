@@ -108,7 +108,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     // ---- Deals and credit ----
     suspend fun credit(partyId: String, newPaise: Long): List<Finding> {
         val rows = dao.ledgerNow(partyId)
-        val due = rows.sumOf { it.amountPaise }.coerceAtLeast(0)
+        val due = rows.sumOf { it.amountPaise }
         return CreditRule.check(due, newPaise, dao.partyNow(partyId)?.creditLimitPaise, oldestDueDays(rows), dao.businessNow()?.maxOverdueDays)
     }
 
@@ -136,6 +136,18 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         SaveDeal.Saved(d.id)
     }
 
+    /** Takes a wrong deal back out of the khata, stock and reports without erasing it. */
+    suspend fun cancelDeal(dealId: String, reason: String) = db.withTransaction {
+        ownerOnly("cancel a deal"); require(reason.trim().length >= 5) { "Write the reason" }
+        val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is already cancelled" }
+        dao.billOn(dealId)?.let { b -> error(if (b.status == BillStatus.OPEN) "Bill ${b.billNo} is for this purchase. Reject that bill first." else "Bill ${b.billNo} for this purchase is already approved or paid. Record a return instead.") }
+        check(dao.invoiceNow(dealId) == null) { "An invoice was made for this sale. Record a return instead." }
+        val left = dao.ledgerNow(d.partyId).filter { it.refId == dealId }.sumOf { it.amountPaise }
+        check(dao.cancelDeal(dealId, now()) == 1)
+        if (left != 0L) dao.add(LedgerEntry(newId(), d.partyId, -left, "Cancelled ${d.slipNo}", dealId, now(), "cancel:$dealId"))
+        log("${d.slipNo} cancelled, ${Money.format(d.amountPaise)}. Reason: ${reason.trim()}", dealId)
+    }
+
     /** Money the owner has received from, or paid to, a party outside a supplier bill. */
     suspend fun recordMoney(actionId: String, partyId: String, amountPaise: Long, received: Boolean, note: String) = db.withTransaction {
         require(amountPaise > 0) { "Enter an amount" }
@@ -160,7 +172,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         })
     }
     suspend fun rate(dealId: String, quality: Quality) = db.withTransaction {
-        val d = dao.dealNow(dealId)!!
+        val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }
         dao.save(QualityRating(dao.ratingOf(dealId)?.id ?: newId(), d.partyId, dealId, quality, now()))
         log("Delivery ${d.slipNo} rated ${quality.name.lowercase()}", dealId)
     }
@@ -182,7 +194,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     }
     suspend fun linkDeal(billId: String, dealId: String) = db.withTransaction {
         val b = dao.billNow(billId)!!; val d = dao.dealNow(dealId)!!
-        check(b.status == BillStatus.OPEN && d.partyId == b.supplierId && d.kind == DealKind.PURCHASE)
+        check(b.status == BillStatus.OPEN && d.partyId == b.supplierId && d.kind == DealKind.PURCHASE && d.cancelledAt == null)
         dao.update(b.copy(dealId = dealId)); log("Bill ${b.billNo} linked to ${d.slipNo}", billId)
     }
 
@@ -215,7 +227,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         val b = dao.billNow(billId)!!
         check(b.status == BillStatus.OPEN && finding.rule in BillRule.ALLOWABLE && finding in view(b).verdict.findings)
         dao.add(BillException(newId(), billId, finding.rule, finding.relatedId!!, finding.reason, reason.trim(), now()))
-        log((if (finding.rule in BillRule.OWN_LIMITS) "Owner allowed bill ${b.billNo} past their own limit" else "Owner marked bill ${b.billNo} as a genuine new bill") + ". Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
+        log((if (finding.rule == Rule.AMOUNT_DIFFERS) "Owner accepted the difference on bill ${b.billNo}" else if (finding.rule in BillRule.OWN_LIMITS) "Owner allowed bill ${b.billNo} past their own limit" else "Owner marked bill ${b.billNo} as a genuine new bill") + ". Reason: ${reason.trim()}. Original warning: ${finding.reason}", billId)
     }
     suspend fun rejectBill(billId: String) = db.withTransaction {
         ownerOnly("reject a bill")
@@ -243,6 +255,9 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         val b = dao.billNow(billId)!!; check(b.status == BillStatus.HANDED_OFF); val v = view(b)
         dao.update(b.copy(status = if (paid) BillStatus.PAID else BillStatus.APPROVED)); pay(v, if (paid) PayEvent.PAID else PayEvent.NOT_PAID)
         if (paid) dao.add(LedgerEntry(newId(), b.supplierId!!, b.amountPaise, "Paid bill ${b.billNo}" + ref.trim().let { if (it.isEmpty()) "" else ", UPI ref $it" }, b.id, now(), "paid:${b.id}"))
+        // Tax or freight the owner accepted was never part of the purchase, so it joins the khata with the payment.
+        val extra = v.deal?.let { d -> b.amountPaise - (d.amountPaise - dao.returnsNow(d.id).sumOf { it.amountPaise }) } ?: 0
+        if (paid && extra != 0L) dao.add(LedgerEntry(newId(), b.supplierId!!, -extra, "Tax or charges on bill ${b.billNo}", b.id, now(), "extra:${b.id}"))
         log("Owner marked bill ${b.billNo} as ${if (paid) "paid" else "not paid"}" + ref.trim().let { if (it.isEmpty()) "" else ". UPI ref $it" }, billId)
     }
     suspend fun reopen(billId: String) = db.withTransaction {
@@ -295,8 +310,10 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     }
 
     companion object {
+        /** Lines of cancelled deals cancel out, and must not be taken for a payment against another sale. */
+        fun live(rows: List<LedgerEntry>): List<LedgerEntry> { val gone = rows.filter { it.actionId.startsWith("cancel:") }.map { it.refId }.toSet(); return if (gone.isEmpty()) rows else rows.filter { it.refId !in gone } }
         /** Payments settle the oldest sale first; what is left tells how old the due is. */
-        fun oldestDueDays(rows: List<LedgerEntry>, today: LocalDate = today()): Long? {
+        fun oldestDueDays(all: List<LedgerEntry>, today: LocalDate = today()): Long? { val rows = live(all)
             var paid = -rows.filter { it.amountPaise < 0 }.sumOf { it.amountPaise }
             for (r in rows.filter { it.amountPaise > 0 }.sortedBy { it.at }) {
                 if (paid < r.amountPaise) return today.toEpochDay() - r.at.toDay().toEpochDay()

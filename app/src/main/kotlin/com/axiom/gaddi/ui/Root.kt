@@ -110,7 +110,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("item/{id}") { InboxDetail(it.arguments!!.getString("id")!!, open, back) }
                 composable("camera?parchi={parchi}", listOf(opt("parchi"))) { e -> val order = e.arguments?.getString("parchi") != null; Camera(cap, order, { id -> replace(if (order) "order?kind=SALE&inbox=$id" else "billedit?inbox=$id") }, back) }
                 composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}&order={order}", listOf("kind", "inbox", "party", "item", "rate", "unit", "order").map(::opt)) { OrderScreen({ replace("deal/$it?fresh=1") }, back) }
-                composable("deal/{id}?fresh={fresh}", listOf(opt("fresh"))) { DealScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("fresh") != null, back) }
+                composable("deal/{id}?fresh={fresh}", listOf(opt("fresh"))) { DealScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("fresh") != null, open, back) }
                 composable("party/{id}") { PartyScreen(it.arguments!!.getString("id")!!, open, back) }
                 composable("claim?party={party}&inbox={inbox}", listOf(opt("party"), opt("inbox"))) { ClaimForm(it.arguments?.getString("party"), it.arguments?.getString("inbox"), { id -> replace("verify/$id") }, back) }
                 composable("verify/{id}") { Verify(it.arguments!!.getString("id")!!, back) }

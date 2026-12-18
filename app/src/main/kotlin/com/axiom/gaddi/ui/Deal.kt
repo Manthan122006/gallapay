@@ -44,14 +44,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** One field on the form: its value, and what the reader heard, until the owner confirms or changes it. */
-data class Slot(val value: String = "", val heard: String = "", val source: String = "", val sure: Sure = Sure.MISSING, val checked: Boolean = false) {
+data class Slot(val value: String = "", val heard: String = "", val source: String = "", val sure: Sure = Sure.MISSING, val checked: Boolean = false, /** Chosen before the form opened, as in "Sell to Shah Kirana". */ val given: String = "") {
     val needsCheck get() = heard.isNotEmpty() && sure == Sure.CHECK && !checked && value == heard
     fun edit(v: String) = copy(value = v, checked = true)
     fun ok() = copy(checked = true)
     /** Later words may refill a slot the reader filled, but never one the owner typed or confirmed. */
-    fun hear(n: Slot) = if (checked && value.isNotEmpty() && (value != heard || n.heard.isEmpty() || n.heard == heard)) this else n
+    fun hear(n: Slot) = when {
+        checked && value.isNotEmpty() && (value != heard || n.heard.isEmpty() || n.heard == heard) -> this
+        // Words that name nobody keep the one already chosen. Words that name someone else are shown for a look, never quietly ignored.
+        given.isNotEmpty() && (n.heard.isEmpty() || n.value == given) -> Slot(given, given = given)
+        given.isNotEmpty() -> n.copy(sure = Sure.CHECK, given = given)
+        else -> n
+    }
     fun record(name: String) = if (heard.isEmpty()) null else ReadField("", name, heard, source, sure.name, value, value != heard)
 }
+fun given(v: String) = Slot(v, given = v)
 fun <T> Read<T>.slot(show: (T) -> String) = value?.let { show(it).let { s -> Slot(s, s, source, sure) } } ?: Slot()
 fun plain(p: Long) = Money.format(p).removePrefix("₹").replace(",", "")
 private val soon get() = dates("EEE d MMM")
@@ -85,9 +92,9 @@ data class OrderState(
 
     init {
         viewModelScope.launch {
-            saved.get<String>("party")?.let { set(s.copy(party = Slot(it))) }; saved.get<String>("item")?.let { pickItem(it) }
-            saved.get<String>("rate")?.let { r -> set(s.copy(rate = Slot(r), rateUnit = Slot(saved.get<String>("unit").orEmpty()))) }
-            orderId?.let { repo.dao.orderNow(it) }?.let { o -> set(s.copy(party = Slot(o.partyId), item = Slot(o.itemId), qty = Slot(Quantity.format(o.qtyMilli)), unit = Slot(o.unit.name), bag = (o.bagGrams ?: repo.dao.itemNow(o.itemId)?.bagGrams)?.let(Quantity::format).orEmpty(), deliver = o.wantedDay?.let { Slot("$it") } ?: Slot())) }
+            saved.get<String>("party")?.let { set(s.copy(party = given(it))) }; saved.get<String>("item")?.let { pickItem(it) }
+            saved.get<String>("rate")?.let { r -> set(s.copy(rate = given(r), rateUnit = given(saved.get<String>("unit").orEmpty()))) }
+            orderId?.let { repo.dao.orderNow(it) }?.let { o -> set(s.copy(party = given(o.partyId), item = given(o.itemId), qty = given(Quantity.format(o.qtyMilli)), unit = given(o.unit.name), bag = (o.bagGrams ?: repo.dao.itemNow(o.itemId)?.bagGrams)?.let(Quantity::format).orEmpty(), deliver = o.wantedDay?.let { Slot("$it") } ?: Slot())) }
             inboxId?.let { id -> repo.dao.inboxNow(id)?.let { from = it; read(it.text) } }
         }
     }
@@ -108,7 +115,7 @@ data class OrderState(
         if (t.isBlank()) return
         val d = MandiReader.readDeal(t, repo.knownParties(), repo.knownItems()); val o = s; val base = today().toEpochDay(); val item = o.item.hear(d.item.slot { it })
         val bag = item.value.takeIf { it.isNotEmpty() && it != o.item.value }?.let { repo.dao.itemNow(it)?.bagGrams }?.let(Quantity::format) ?: o.bag
-        set(s.copy(read = true, party = o.party.hear(d.party.slot { it }), item = item, qty = o.qty.hear(d.qtyMilli.slot(Quantity::format)), unit = if (d.unit.value == null) o.unit else o.unit.hear(d.unit.slot { it.name }), rate = o.rate.hear(d.ratePaise.slot(::plain)), rateUnit = o.rateUnit.hear(d.rateUnit.slot { it.name }),
+        set(s.copy(read = true, party = o.party.hear(d.party.slot { it }).let { p -> d.unknownName?.takeIf { p.given.isNotEmpty() && p.value == p.given && !p.checked }?.let { p.copy(heard = p.value, source = it, sure = Sure.CHECK) } ?: p }, item = item, qty = o.qty.hear(d.qtyMilli.slot(Quantity::format)), unit = if (d.unit.value == null) o.unit else o.unit.hear(d.unit.slot { it.name }), rate = o.rate.hear(d.ratePaise.slot(::plain)), rateUnit = o.rateUnit.hear(d.rateUnit.slot { it.name }),
             bag = bag, unknownName = d.unknownName, deliver = o.deliver.hear(d.deliverIn.slot { "${base + it}" }), due = o.due.hear(d.payIn.slot { "${base + it}" }), same = d.sameAsLast))
     }
     fun pickItem(id: String) { viewModelScope.launch { set(s.copy(item = s.item.edit(id), bag = repo.dao.itemNow(id)?.bagGrams?.let(Quantity::format) ?: s.bag)) } }
@@ -160,7 +167,7 @@ data class OrderState(
     var newParty by remember { mutableStateOf<String?>(null) }; var newItem by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }
     val sale = vm.kind == DealKind.SALE; val type = if (sale) PartyType.BUYER else PartyType.SUPPLIER; val total = s.total; val amount = total?.amountPaise
     val who = parties.firstOrNull { it.party.id == s.party.value }; val what = items.firstOrNull { it.id == s.item.value }
-    val over = if (sale && who != null && amount != null) who.party.creditLimitPaise?.let { (who.balancePaise.coerceAtLeast(0) + amount - it).takeIf { o -> o > 0 } } else null
+    val over = if (sale && who != null && amount != null) who.party.creditLimitPaise?.let { (who.balancePaise + amount - it).takeIf { o -> o > 0 } } else null
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.photo(c, u) }
     Page(if (sale) "New deal slip" else "New purchase", back, color = Ink.Navy, hero = { vm.from?.takeIf { it.photo != null }?.let { ScanView(rememberPhoto(it.photo) ?: return@let, Papers.scanOf(it.photo), s.slots.map { x -> x.source }.filter { x -> x.length > 1 }.toSet()) } ?: SpeakHero(vm, speaker) { lang = it } }, bottom = {
         Problem(vm.problem ?: speaker.problem)
@@ -225,10 +232,10 @@ data class OrderState(
 
 @HiltViewModel class DealVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val business = repo.dao.business() }
 
-@Composable fun DealScreen(id: String, fresh: Boolean, back: () -> Unit) {
+@Composable fun DealScreen(id: String, fresh: Boolean, open: (String) -> Unit, back: () -> Unit) {
     val vm: DealVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; val dao = vm.repo.dao; val d by remember(id) { dao.deal(id) }.collectAsStateWithLifecycle(null); val b by vm.business.collectAsStateWithLifecycle(null)
     val fields by remember(id) { dao.fields(id) }.collectAsStateWithLifecycle(emptyList()); val events by remember(id) { dao.eventsOf(id) }.collectAsStateWithLifecycle(emptyList()); val returns by remember(id) { dao.returnsOf(id) }.collectAsStateWithLifecycle(emptyList()); val inv by remember(id) { dao.invoice(id) }.collectAsStateWithLifecycle(null)
-    var rated by remember { mutableStateOf<Quality?>(null) }; var sheet by remember { mutableStateOf<String?>(null) }; var first by remember { mutableStateOf(fresh) }; var bag by remember { mutableStateOf<String?>(null) }
+    val log by remember(id) { dao.auditOf(id) }.collectAsStateWithLifecycle(emptyList()); var rated by remember { mutableStateOf<Quality?>(null) }; var sheet by remember { mutableStateOf<String?>(null) }; var first by remember { mutableStateOf(fresh) }; var bag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { rated = dao.ratingOf(id)?.rating }
     val r = d ?: return Loading(); val biz = b ?: return Loading(); val deal = r.deal; val sale = deal.kind == DealKind.SALE; val done = events.map { it.step }.toSet()
     val qr = remember(r, biz.name) { Slip.qr(Slip.qrText(r, biz.name), 480).asImageBitmap() }
@@ -243,8 +250,11 @@ data class OrderState(
         } }
     }, bottom = {
         Problem(vm.problem)
-        Main(if (sale) "Send slip to ${r.partyName}" else "Share slip", icon = R.drawable.ic_share) { first = false; vm.act { Slip.share(c, Slip.pdf(c, r, biz.name, Mode.isPractice(c)), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.") } }
+        if (deal.cancelledAt != null) Main("Write it again, corrected", icon = R.drawable.ic_edit_note) { open("order?kind=${deal.kind.name}&party=${deal.partyId}&item=${deal.itemId}&rate=${plain(deal.ratePaise)}&unit=${deal.rateUnit.name}") }
+        else Main(if (sale) "Send slip to ${r.partyName}" else "Share slip", icon = R.drawable.ic_share) { first = false; vm.act { Slip.share(c, Slip.pdf(c, r, biz.name, Mode.isPractice(c)), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.") } }
     }) {
+        if (deal.cancelledAt != null) { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Look("CANCELLED", Ink.Block, R.drawable.ic_block)) }
+            Panel(edge = Ink.Block) { Text("This deal no longer counts in the khata, stock or reports. It stays here for the record.", style = MaterialTheme.typography.titleMedium); Soft(stamp(deal.cancelledAt)); log.lastOrNull { "cancelled" in it.text }?.let { Text(it.text, style = MaterialTheme.typography.bodySmall) } }; return@Page }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text("Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(deal.amountPaise - returns.sumOf { it.amountPaise })} for this.") }
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
         if (sale && !a.staff) deal.costPaise?.let { MarginRule.of(deal.amountPaise, it) }?.let { m -> Panel { Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
@@ -270,8 +280,13 @@ data class OrderState(
                     (deal.amountPaise - v.taxablePaise).takeIf { it > 0 }?.let { Triple("Returns", "Goods returned", "-" + Money.format(it)) }, v.cgstPaise.takeIf { v.cgstPaise + v.sgstPaise > 0 }?.let { Triple("CGST", "Central tax", Money.format(it)) }, v.sgstPaise.takeIf { v.cgstPaise + v.sgstPaise > 0 }?.let { Triple("SGST", "State tax", Money.format(it)) }, v.igstPaise.takeIf { it > 0 }?.let { Triple("IGST", "Integrated tax", Money.format(it)) },
                     Triple("Total", "Amount to pay", Money.format(v.taxablePaise + v.cgstPaise + v.sgstPaise + v.igstPaise))), "Against deal slip ${deal.slipNo}.", Mode.isPractice(c)), "Invoice ${v.no} from ${biz.name}") } } }
         if (fields.isNotEmpty()) { Heading("What was read"); Ledger(fields) { f -> Line(f.field, "“${f.source}”", if (f.corrected) "Corrected" else "Kept", if (f.corrected) Ink.Warn else Ink.Soft) } }
+        if (!a.staff) TextButton({ vm.problem = null; sheet = "cancel" }, Modifier.align(Alignment.CenterHorizontally)) { Text("Wrong deal? Cancel it", color = Ink.Block) }
     }
     when (sheet) {
+        "cancel" -> Sheet("Cancel this deal?", { sheet = null }) { var t by remember { mutableStateOf("") }
+            Text("${r.partyName}, ${Money.format(deal.amountPaise)}", style = MaterialTheme.typography.titleMedium); Soft("It comes out of the khata, stock and reports. The deal and your reason stay in the record. Money already received stays as an advance.")
+            Chips(listOf(if (sale) "Wrong buyer" else "Wrong supplier", "Wrong quantity", "Wrong rate", "Deal called off"), t, { it }) { t = it }; Entry("Reason", t, { t = it }); Problem(vm.problem)
+            Main("Cancel the deal", color = Ink.Block, enabled = t.trim().length >= 5 && !vm.busy) { vm.act { Gate.owner(a, tr("Cancel this deal?"), "${deal.slipNo}, ${r.partyName}, ${Money.format(deal.amountPaise)}"); vm.repo.cancelDeal(id, t); sheet = null } }; Second("Keep it") { sheet = null } }
         "reply", "complaint" -> Sheet(if (sheet == "reply") "What did they reply?" else "What went wrong?", { sheet = null }) { var t by remember { mutableStateOf("") }; val step = if (sheet == "reply") DealStep.REPLY else DealStep.COMPLAINT
             Entry(if (step == DealStep.REPLY) "Their words" else "Complaint", t, { t = it }, lines = 2, hint = if (step == DealStep.REPLY) "Copy it from WhatsApp. Gaddi records that you added it." else null); Problem(vm.problem); Main("Save", enabled = t.isNotBlank() && !vm.busy) { vm.act { vm.ops.step(id, step, t); sheet = null } } }
         "return" -> Sheet("Goods returned", { sheet = null }) { var q by remember { mutableStateOf("") }; var t by remember { mutableStateOf("") }; val action = remember { newId() }; val n = Quantity.parse(q); val back1 = n?.let { Trade.lineTotal(it, deal.unit, deal.ratePaise, deal.rateUnit, deal.bagGrams).amountPaise }

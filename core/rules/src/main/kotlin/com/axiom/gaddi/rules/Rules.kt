@@ -7,7 +7,7 @@ import kotlin.math.abs
 /** Ordered by severity: the strictest finding wins. PAY means "ready for the owner", never "paid". */
 enum class Decision { PAY, WARN, HOLD, BLOCK }
 
-enum class Rule { CREDIT_LIMIT, OVERDUE, SUPPLIER_UNCONFIRMED, MISSING_FIELD, DUPLICATE_BILL_NO, DUPLICATE_AMOUNT, ACCOUNT_CHANGED, NO_SAVED_ACCOUNT, NO_DEAL_SLIP, DEAL_MISMATCH, WEEKLY_BUDGET, LOW_CASH, LOW_MARGIN }
+enum class Rule { CREDIT_LIMIT, OVERDUE, SUPPLIER_UNCONFIRMED, MISSING_FIELD, DUPLICATE_BILL_NO, DUPLICATE_AMOUNT, ACCOUNT_CHANGED, NO_SAVED_ACCOUNT, NO_DEAL_SLIP, DEAL_MISMATCH, /** Only the money differs: tax, freight or rounding. */ AMOUNT_DIFFERS, WEEKLY_BUDGET, LOW_CASH, LOW_MARGIN }
 
 /** One failed check, in plain words, with the record it was compared against. */
 data class Finding(val rule: Rule, val decision: Decision, val reason: String, val relatedId: String? = null)
@@ -15,12 +15,12 @@ data class Finding(val rule: Rule, val decision: Decision, val reason: String, v
 data class Verdict(val decision: Decision, val findings: List<Finding>, val passed: List<String>)
 
 object CreditRule {
-    /** Master Plan 9.3: balance + new order > limit, or overdue > X days. Returns warnings only; the owner decides. */
+    /** Master Plan 9.3: balance + new order > limit, or overdue > X days. Returns warnings only; the owner decides. A negative due is money paid in advance, and it counts. */
     fun check(duePaise: Long, newOrderPaise: Long, limitPaise: Long?, oldestDueDays: Long?, maxOverdueDays: Int?): List<Finding> = buildList {
         val exposure = Math.addExact(duePaise, newOrderPaise)
         if (limitPaise != null && exposure > limitPaise) add(
             Finding(Rule.CREDIT_LIMIT, Decision.WARN,
-                "${Money.format(duePaise)} due + ${Money.format(newOrderPaise)} new = ${Money.format(exposure)}. Limit is ${Money.format(limitPaise)}, over by ${Money.format(exposure - limitPaise)}."),
+                (if (duePaise < 0) "${Money.format(newOrderPaise)} new − ${Money.format(-duePaise)} advance" else "${Money.format(duePaise)} due + ${Money.format(newOrderPaise)} new") + " = ${Money.format(exposure)}. Limit is ${Money.format(limitPaise)}, over by ${Money.format(exposure - limitPaise)}."),
         )
         if (maxOverdueDays != null && oldestDueDays != null && duePaise > 0 && oldestDueDays > maxOverdueDays) add(
             Finding(Rule.OVERDUE, Decision.WARN, "Oldest due is $oldestDueDays days old. Your limit is $maxOverdueDays days."),
@@ -58,7 +58,7 @@ data class SlipFacts(val slipNo: String, val amountPaise: Long, val returnsPaise
 /** Everything the account check needs. [openClaim] is an unresolved "our account changed" message. */
 data class AccountFacts(val savedAccount: String?, val openClaim: String? = null)
 
-/** The owner's "this is a genuine new bill" decision. It covers one duplicate warning about one earlier bill, nothing else. */
+/** An owner's decision about one finding: a genuine new bill, their own limit this week, or one exact difference in money. Nothing else. */
 data class OwnerException(val rule: Rule, val relatedId: String, val reason: String)
 
 object BillRule {
@@ -67,7 +67,7 @@ object BillRule {
     val OVERRIDABLE = setOf(Rule.DUPLICATE_BILL_NO, Rule.DUPLICATE_AMOUNT)
     /** Limits the owner set on their own spending. The plan sends these to the owner, so the owner may allow one with a reason. */
     val OWN_LIMITS = setOf(Rule.WEEKLY_BUDGET, Rule.LOW_CASH)
-    val ALLOWABLE = OVERRIDABLE + OWN_LIMITS
+    val ALLOWABLE = OVERRIDABLE + OWN_LIMITS + Rule.AMOUNT_DIFFERS
 
     fun normaliseBillNo(s: String) = s.asciiDigits().uppercase().filter(Char::isLetterOrDigit)
     fun normaliseAccount(s: String) = s.asciiDigits().uppercase().filter(Char::isLetterOrDigit)
@@ -118,13 +118,14 @@ object BillRule {
             val expected = slip.amountPaise - slip.returnsPaise
             val gap = bill.amountPaise - expected
             val less = if (slip.returnsPaise > 0) " after ${Money.format(slip.returnsPaise)} returns" else ""
-            if (gap != 0L) found += Finding(Rule.DEAL_MISMATCH, Decision.HOLD, "Deal ${slip.slipNo} says ${Money.format(expected)}$less. Bill says ${Money.format(bill.amountPaise)}: ${Money.format(abs(gap))} ${if (gap > 0) "more" else "less"}.", slip.slipNo)
+            // The two figures are part of the id, so accepting one difference never covers another.
+            if (gap != 0L) found += Finding(Rule.AMOUNT_DIFFERS, Decision.HOLD, "Deal ${slip.slipNo} says ${Money.format(expected)}$less. Bill says ${Money.format(bill.amountPaise)}: ${Money.format(abs(gap))} ${if (gap > 0) "more" else "less"}.", "${slip.slipNo}:${bill.amountPaise}:$expected")
             // Returns change the quantity, so then only the money can be compared.
             if (bill.line != null && slip.line != null && slip.returnsPaise == 0L) {
                 if (!bill.line.sameQty(slip.line)) found += Finding(Rule.DEAL_MISMATCH, Decision.HOLD, "Deal ${slip.slipNo} says ${slip.line.qtyText}. Bill says ${bill.line.qtyText}.", slip.slipNo)
                 if (!bill.line.sameRate(slip.line)) found += Finding(Rule.DEAL_MISMATCH, Decision.HOLD, "Deal ${slip.slipNo} says ${slip.line.rateText}. Bill says ${bill.line.rateText}.", slip.slipNo)
             }
-            if (found.none { it.rule == Rule.DEAL_MISMATCH }) passed += "Matches deal ${slip.slipNo}$less"
+            if (found.none { it.rule == Rule.DEAL_MISMATCH || it.rule == Rule.AMOUNT_DIFFERS }) passed += "Matches deal ${slip.slipNo}$less"
         }
 
         fun exceptionFor(f: Finding) = exceptions.firstOrNull { f.rule in ALLOWABLE && it.rule == f.rule && it.relatedId == f.relatedId && it.reason.isNotBlank() }

@@ -55,7 +55,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     suspend fun cancelOrder(id: String) = db.withTransaction { val o = dao.orderNow(id)!!; if (dao.close(id, OrderStatus.CANCELLED) > 0) repo.log("Order cancelled: ${dao.itemNow(o.itemId)!!.name}", o.partyId) }
 
     suspend fun step(dealId: String, step: DealStep, note: String = "", photo: String? = null) = db.withTransaction {
-        val d = dao.dealNow(dealId)!!; val done = dao.eventsNow(dealId).map { it.step }
+        val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }; val done = dao.eventsNow(dealId).map { it.step }
         if (step in listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED)) check(done.none { it in DealStep.entries.filter { s -> s.ordinal in step.ordinal..DealStep.DELIVERED.ordinal } }) { "That is already recorded" }
         if (step == DealStep.DALALI) check(DealStep.DALALI !in done) { "Dalali is already settled" }
         dao.add(DealEvent(newId(), dealId, step, note.trim(), photo, now())); repo.log("${d.slipNo}: ${step.label}${note.trim().let { if (it.isEmpty()) "" else ". $it" }}", dealId)
@@ -63,7 +63,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     /** Returned goods come off the khata and off what a supplier may bill for. */
     suspend fun returnGoods(action: String, dealId: String, qty: Long, note: String) = db.withTransaction {
         if (dao.returnHas(action) > 0) return@withTransaction
-        val d = dao.dealNow(dealId)!!; val left = d.qtyMilli - dao.returnsNow(dealId).sumOf { it.qtyMilli }
+        val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }; val left = d.qtyMilli - dao.returnsNow(dealId).sumOf { it.qtyMilli }
         require(qty in 1..left) { "Only ${Quantity.format(left)} ${d.unit.label} can be returned" }
         val amount = Trade.lineTotal(qty, d.unit, d.ratePaise, d.rateUnit, d.bagGrams).amountPaise!!
         dao.add(GoodsReturn(newId(), dealId, qty, amount, note.trim(), now(), action))
@@ -74,11 +74,11 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     suspend fun costFor(itemId: String, grams: Long): Long? {
         val d = dao.deals().first().firstOrNull { it.deal.itemId == itemId && it.deal.kind == DealKind.PURCHASE }?.deal ?: return null
         val w = grams(d, bag = dao.itemNow(itemId)?.bagGrams)?.takeIf { it > 0 } ?: return null
-        return java.math.BigDecimal(d.amountPaise).multiply(java.math.BigDecimal(grams)).divide(java.math.BigDecimal(w), 0, java.math.RoundingMode.HALF_UP).longValueExact()
+        return java.math.BigDecimal(d.amountPaise).multiply(java.math.BigDecimal(grams)).divide(java.math.BigDecimal(w), 0, java.math.RoundingMode.HALF_UP).takeIf { it <= java.math.BigDecimal(100_000_000_000_000) }?.toLong()
     }
 
     // ---- Dues and reminders ----
-    fun moves(rows: List<LedgerEntry>, deals: Map<String, Deal>) = rows.map { l -> Movement(l.refId ?: l.id, l.note, l.amountPaise, l.at.toDay(), deals[l.refId]?.dueDay?.let(java.time.LocalDate::ofEpochDay)) }
+    fun moves(rows: List<LedgerEntry>, deals: Map<String, Deal>) = Repo.live(rows).map { l -> Movement(l.refId ?: l.id, l.note, l.amountPaise, l.at.toDay(), deals[l.refId]?.dueDay?.let(java.time.LocalDate::ofEpochDay)) }
     fun dues(): Flow<List<DueRow>> = combine(dao.parties(), dao.allLedger(), dao.deals(), dao.reminders()) { ps, ledger, deals, sent ->
         val by = deals.associate { it.deal.id to it.deal }; val rows = ledger.groupBy { it.partyId }
         ps.filter { it.balancePaise > 0 }.map { p ->
@@ -93,7 +93,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     // ---- Rates and replies ----
     suspend fun saveOwnRates(rows: List<Triple<String, Long, MandiUnit>>) = db.withTransaction { val day = today().toEpochDay(); rows.forEach { (i, r, u) -> dao.clearOwnRate(i, day); dao.add(OwnRate(newId(), i, r, u, day)) }; repo.log("Today's selling rates set for ${rows.size} goods") }
     suspend fun tierRate(partyId: String, r: OwnRate, b: Business): Long {
-        val since = now() - 30L * 86_400_000; val n = dao.dealsOf(partyId).first().count { it.deal.createdAt >= since && it.deal.kind == DealKind.SALE }
+        val since = now() - 30L * 86_400_000; val n = dao.dealsOf(partyId).first().count { it.deal.cancelledAt == null && it.deal.createdAt >= since && it.deal.kind == DealKind.SALE }
         // The gap is per kg, so it is scaled to the unit the rate is quoted in.
         val per = when (r.unit) { MandiUnit.KG -> 1L; MandiUnit.QUINTAL -> 100L; else -> (dao.itemNow(r.itemId)?.bagGrams ?: 0) / 1000 }
         return TierRule.rate(r.ratePaise, n, b.frequentDeals, b.tierGapPaise * per)
@@ -105,7 +105,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     fun dalali(): Flow<List<DalaliRow>> = combine(dao.deals(), dao.events()) { d, e -> val done = e.filter { it.step == DealStep.DALALI }.map { it.dealId }.toSet(); d.filter { (it.deal.dalaliPaise ?: 0) > 0 }.map { DalaliRow(it, it.deal.dalaliPaise!!, it.deal.id in done) } }
     suspend fun invoice(dealId: String): Invoice = db.withTransaction {
         dao.invoiceNow(dealId)?.let { return@withTransaction it }
-        val d = dao.dealNow(dealId)!!; check(d.kind == DealKind.SALE); val b = dao.businessNow()!!; val i = dao.itemNow(d.itemId)!!; val p = dao.partyNow(d.partyId)!!
+        val d = dao.dealNow(dealId)!!; check(d.kind == DealKind.SALE && d.cancelledAt == null) { "This deal is cancelled" }; val b = dao.businessNow()!!; val i = dao.itemNow(d.itemId)!!; val p = dao.partyNow(d.partyId)!!
         check(i.gstBp == 0 || b.gstin != null) { "Add your GSTIN in Settings first" }
         val t = GstRule.of(d.amountPaise - dao.returnsNow(dealId).sumOf { it.amountPaise }, i.gstBp, b.gstin, p.gstin)
         val inv = Invoice(newId(), "INV-%04d".format(dao.invoiceCount() + 1), dealId, t.taxablePaise, t.cgstPaise, t.sgstPaise, t.igstPaise, i.gstBp, now()); dao.add(inv)

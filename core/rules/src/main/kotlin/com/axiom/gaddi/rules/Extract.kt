@@ -58,14 +58,17 @@ object MandiReader {
         rx("($NUM)\\s*(?:$RUPEE|/-)\\s*($unitAlt)$E"),
     )
     private val unitThenRate = rx("$L(?:per|prati|har|प्रति|हर|પ્રતિ|દર)\\s*($unitAlt)$E\\s*(?:$RUPEE)?\\s*($NUM)")
+    private const val BHAV = "bhav|bhaav|rate|भाव|दर|ભાવે|ભાવ"
     private val bareRate = listOf(
+        // "2760 ka bhav", "92 ke bhav se": the figure comes before the word.
+        rx("($NUM)\\s*(?:$RUPEE)?\\s*(?:ka|ke|ki|का|के|की|ના|નો)?\\s*(?:$BHAV)$E"),
         rx("(?:$RUPEE|@|$L(?:bhav|bhaav|rate|भाव|दर|ભાવ)$E)\\s*(?:$RUPEE)?\\s*($NUM)"),
         rx("($NUM)\\s*(?:$RUPEE|/-)"),
     )
     private val qtyUnit = rx("(?<![\\d.,])($NUM)\\s*($unitAlt)$E")
 
     /** What may follow a number word for it to be a number: goods, money or "per". */
-    private val counted = rx("\\s*(?:(?:$unitAlt)$E|(?:$RUPEE)|/-)")
+    private val counted = rx("\\s*(?:(?:$unitAlt)$E|(?:$RUPEE)|/-|(?:(?:ka|ke|का|के|ના)\\s+)?(?:$BHAV)$E)")
     private val afterRate = rx("$L(bhav|bhaav|rate|भाव|दर|ભાવ)\\s+(?:है\\s+|hai\\s+)?([\\p{L}\\p{M}]+)$E")
 
     /** Makes typed and spoken text look alike: digits for number words, and Gujarati endings set apart from names. */
@@ -128,15 +131,19 @@ object MandiReader {
     private val dueRx = rx("$L(?:due|pay by|payable by|देय)$E[^\\d\\n]{0,14}\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}")
     private val amountRx = Regex("(?<![\\d/-])($NUM)(?![\\d/-]\\d)")
 
-    fun readBill(text: String, suppliers: List<KnownName>): BillRead {
+    /** [photo]: the words came through a camera, which can drop or change a digit without any sign of it. */
+    fun readBill(text: String, suppliers: List<KnownName>, photo: Boolean = false): BillRead {
         val t = prepare(text)
         val lines = t.lines().map(String::trim).filter(String::isNotEmpty)
-        val totals = lines.withIndex().filter { rx("$L(grand total|net amount|amount payable|total|कुल|एकूण|કુલ)$E").containsMatchIn(it.value) && !rx("sub\\s*-?total|total\\s*(qty|bags|weight)").containsMatchIn(it.value) }
-        fun amounts(s: String) = amountRx.findAll(s).mapNotNull { Money.parse(it.groupValues[1]) }.filter { it > 0 }.toList()
+        val totals = lines.withIndex().filter { rx("$L(grand total|net amount|amount payable|total|कुल|एकूण|કુલ)$E").containsMatchIn(it.value) && !rx("sub\\s*-?total").containsMatchIn(it.value) && !countRx.containsMatchIn(it.value) }
+        fun amounts(s: String) = amountRx.findAll(misread(s)).mapNotNull { Money.parse(it.groupValues[1]) }.filter { it > 0 }.toList()
         val named = totals.lastOrNull { amounts(it.value).isNotEmpty() }?.let { amounts(it.value).last() to it.value }
             // OCR often puts the figure on the line after "Total".
             ?: totals.lastOrNull()?.let { v -> lines.getOrNull(v.index + 1)?.let { next -> amounts(next).lastOrNull()?.let { it to "${v.value} $next" } } }
         val guess = if (named == null) rx("(?:$RUPEE)\\s*($NUM)").findAll(t).mapNotNull { m -> Money.parse(m.groupValues[1])?.let { it to m.value } }.maxByOrNull { it.first } else null
+        val total: Read<Long> = named?.let { (v, from) -> Read<Long>(v, from, if (doubtful(v, from, lines, ::amounts, photo)) Sure.CHECK else Sure.HIGH) } ?: guess?.let { Read<Long>(it.first, it.second, Sure.CHECK) }
+            // "Amount 18300" alone may be one line of several, so it is only a suggestion.
+            ?: lines.lastOrNull { rx("$L(?:bill )?(?:amount|amt|राशि|रकम|રકમ)$E").containsMatchIn(it) && amounts(it).isNotEmpty() }?.let { Read<Long>(amounts(it).last(), it, Sure.CHECK) } ?: Read(null)
         fun date(m: MatchResult?): Read<LocalDate> = m?.let {
             val (d, mo, y) = m.destructured
             runCatching { LocalDate.of(if (y.length == 2) 2000 + y.toInt() else y.toInt(), mo.toInt(), d.toInt()) }.getOrNull()?.let { Read<LocalDate>(it, m.value) }
@@ -146,13 +153,31 @@ object MandiReader {
         return BillRead(
             match(t, suppliers),
             spokenNoRx.find(t)?.let { Read((it.groupValues[1] + "-" + it.groupValues[2]).uppercase(), it.value.trim(), Sure.CHECK) } ?: billNoRx.find(t)?.let { Read(it.groupValues[1].uppercase(), it.value.trim()) } ?: Read(null),
-            named?.let { Read(it.first, it.second) } ?: guess?.let { Read(it.first, it.second, Sure.CHECK) } ?: Read(null),
+            total,
             date,
             accountRx.find(t)?.let { m -> Read(m.groupValues[1].filter { it.isLetterOrDigit() }.uppercase(), m.value.trim()) } ?: Read(null),
             // The fifth IFSC character is always zero; cameras often read it as the letter O.
             Regex("$L([A-Z]{4})[0O]([A-Z0-9]{6})$E").find(t.uppercase())?.let { Read(it.groupValues[1] + "0" + it.groupValues[2], it.value) } ?: Read(null),
             rx("a\\s*/\\s*c|account|acct|ifsc|bank|खाता|ખાતા").containsMatchIn(t) && accountRx.find(t) == null, due,
         )
+    }
+
+    /** "Total Bags 15", "Total 15 bags": a count, not money. */
+    private val countRx = rx("$L(?:total|कुल|एकूण|કુલ)\\s*(?:no\\.?\\s*(?:of)?\\s*)?(?:qty|quantity|weight|wt|items?|pcs|pieces|nos|$unitAlt)$E|$L(?:total|कुल|एकूण|કુલ)\\s*[:=-]?\\s*$NUM\\s*(?:qty|items?|pcs|pieces|nos|$unitAlt)$E")
+    private val mixedRx = Regex("(?<![\\p{L}\\d])(?=[\\d,.OoIl]*\\d[\\d,.OoIl]*\\d)\\d[\\d,.]*[OoIl][\\dOoIl,.]*(?![\\p{L}])")
+    /** Cameras read 0 as O and 1 as l inside figures. The repaired figure is always shown to the owner. */
+    private fun misread(s: String) = mixedRx.replace(s) { it.value.replace(Regex("[Oo]"), "0").replace(Regex("[Il]"), "1") }
+    private val groupedRx = Regex("\\d{1,3}(?:,\\d{2})*,\\d{3}(?:\\.\\d+)?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?")
+
+    /** A total is taken as certain only when nothing on the bill argues against it and, for a photo, its own sums agree. */
+    private fun doubtful(total: Long, from: String, lines: List<String>, amounts: (String) -> List<Long>, photo: Boolean): Boolean {
+        if (mixedRx.containsMatchIn(from)) return true
+        if (amountRx.findAll(from).any { m -> ',' in m.groupValues[1] && !groupedRx.matches(m.groupValues[1].trimEnd(',')) }) return true
+        // Something printed as money that is bigger than the "total".
+        if (lines.any { l -> amountRx.findAll(l).any { m -> (groupedRx.matches(m.groupValues[1]) || Regex("\\d+\\.\\d{2}").matches(m.groupValues[1])) && (Money.parse(m.groupValues[1]) ?: 0) > total } }) return true
+        if (!photo) return false
+        val figures = lines.filter { it !in from }.mapNotNull { amounts(it).lastOrNull() }
+        return figures.indices.none { i -> var sum = 0L; figures.drop(i).take(40).any { sum += it; sum == total } }
     }
 
     private fun words(s: String) = Regex("[\\p{L}\\p{M}\\p{N}]+").findAll(s.lowercase()).map { it.value }.toList()

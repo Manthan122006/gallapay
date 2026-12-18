@@ -103,7 +103,7 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
             if (quality.isNotEmpty()) { Heading("Quality"); Panel { Text("${quality.take(6).count { it.rating == Quality.GOOD }} of last ${quality.take(6).size} deliveries good", style = MaterialTheme.typography.titleMedium); Grades(quality.take(6).map { it.rating }) } }
             if (quotes.isNotEmpty()) { Heading("Rates given"); Panel { quotes.forEach { q -> Fact(java.time.LocalDate.ofEpochDay(q.day).format(dayFormat), "${Money.format(q.ratePaise)}/${q.unit.label}") } } }
         }
-        Heading("Deals"); if (deals.isEmpty()) Soft("No deals yet.") else Ledger(deals.take(20)) { d -> Line(d.itemName, "${d.deal.slipNo}, ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}, ${d.deal.createdAt.toDay().format(dayFormat)}", Money.format(d.deal.amountPaise), onClick = { open("deal/${d.deal.id}") }) }
+        Heading("Deals"); if (deals.isEmpty()) Soft("No deals yet.") else Ledger(deals.take(20)) { d -> Line(d.itemName, "${d.deal.slipNo}, ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}, ${d.deal.createdAt.toDay().format(dayFormat)}", if (d.deal.cancelledAt != null) "Cancelled" else Money.format(d.deal.amountPaise), if (d.deal.cancelledAt != null) Ink.Block else Ink.Text, onClick = { open("deal/${d.deal.id}") }) }
         Heading("Khata entries"); if (ledger.isEmpty()) Soft("No entries yet.") else Ledger(ledger.take(50)) { l -> Line(l.note, l.at.toDay().format(dayFormat), (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise)), if (l.amountPaise > 0) Ink.Text else Ink.Pay) }
     }
     if (edit) PartySheet(p, p.name, p.type, { edit = false }) { edit = false }

@@ -39,8 +39,8 @@ class RulesTest {
     }
     @Test fun exceptionNeverClearsAccountOrDealHold() {
         val v = BillRule.check(bill.copy(accountNo = "9083", amountPaise = 28_000_00), emptyList(), slip, saved,
-            listOf(OwnerException(Rule.ACCOUNT_CHANGED, "", "ok"), OwnerException(Rule.DEAL_MISMATCH, "DS-1", "ok")))
-        assertEquals(setOf(Rule.ACCOUNT_CHANGED, Rule.DEAL_MISMATCH), rules(v).toSet())
+            listOf(OwnerException(Rule.ACCOUNT_CHANGED, "", "ok"), OwnerException(Rule.AMOUNT_DIFFERS, "DS-1", "ok")))
+        assertEquals(setOf(Rule.ACCOUNT_CHANGED, Rule.AMOUNT_DIFFERS), rules(v).toSet())
     }
     @Test fun returnsReduceWhatTheBillShouldBe() {
         assertEquals(Decision.PAY, BillRule.check(bill.copy(amountPaise = 25_000_00), emptyList(), slip.copy(returnsPaise = 2_600_00), saved).decision)

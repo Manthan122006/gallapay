@@ -38,7 +38,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     var f by mutableStateOf(BillForm(date = Slot(today().format(typed)))); private set
     var deals by mutableStateOf<List<DealRow>>(emptyList()); private set
     init { viewModelScope.launch { inboxId?.let { repo.dao.inboxNow(it) }?.let { i ->
-        original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers())
+        original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers(), i.photo != null)
         f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty(), accountUnread = r.accountUnread, due = r.dueDate.value?.format(typed).orEmpty()); match()
     } } }
     /** Spoken words fill only what was said; every filled line still goes past the owner. */
@@ -144,9 +144,10 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
                 when (first!!.rule) {
                     Rule.ACCOUNT_CHANGED -> v.claim?.let { k -> Main("Verify with supplier", color = Ink.Hold, icon = R.drawable.ic_call) { open("verify/${k.id}") } } ?: Text("${v.supplier?.name} did not confirm this account. Ask for a corrected bill.")
                     Rule.NO_SAVED_ACCOUNT -> Main("Save their account", color = Ink.Hold) { open("party/${b.supplierId}") }
-                    Rule.NO_DEAL_SLIP, Rule.DEAL_MISMATCH -> Main("Choose the right purchase", color = Ink.Hold, enabled = !vm.busy) { vm.act { link = vm.repo.dao.purchasesNow(b.supplierId!!) } }
+                    Rule.NO_DEAL_SLIP, Rule.DEAL_MISMATCH, Rule.AMOUNT_DIFFERS -> Main("Choose the right purchase", color = Ink.Hold, enabled = !vm.busy) { vm.act { link = vm.repo.dao.purchasesNow(b.supplierId!!) } }
                     else -> Unit
                 }
+                if (first.rule == Rule.AMOUNT_DIFFERS) Second("The difference is right", color = Ink.Hold) { excuse = first }
                 if (first.rule in BillRule.OWN_LIMITS) { Main("Wait, do not pay now", onClick = back); Second("Allow it this week", color = Ink.Warn) { excuse = first } }
                 else if (first.rule in BillRule.OVERRIDABLE) { Main("Reject this bill", color = Ink.Block, enabled = !vm.busy) { vm.act { vm.repo.rejectBill(id) } }; Second("This is a genuine new bill") { excuse = first } }
                 else Second("Reject this bill", color = Ink.Block, enabled = !vm.busy) { vm.act { vm.repo.rejectBill(id) } }
@@ -161,9 +162,9 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         if (b.photo != null) Original("Bill photo", b.photo)
         if (log.isNotEmpty()) { Heading("What happened"); Panel { Timeline(log.map { Step(it.text, stamp(it.at), true, Ink.Navy) }) } }
     }
-    excuse?.let { f -> val own = f.rule in BillRule.OWN_LIMITS; Sheet(if (own) "Go past your own limit?" else "Genuine new bill?", { excuse = null }) {
-        var why by remember { mutableStateOf("") }; Text(f.reason); Entry(if (own) "Why pay it now?" else "Why is this a new bill?", why, { why = it }, lines = 2, hint = if (own) "For example: festival stock" else "For example: second truck on the same day"); Soft("The warning and your reason stay in the record. Every other check still applies."); Problem(vm.problem)
-        Main("Continue the checks", enabled = why.trim().length >= 5 && !vm.busy) { vm.act { Gate.owner(a, tr(if (own) "Go past your own limit" else "Genuine new bill"), tr("Confirm it is you")); vm.repo.addException(id, f, why); excuse = null } }
+    excuse?.let { f -> val own = f.rule in BillRule.OWN_LIMITS; val gap = f.rule == Rule.AMOUNT_DIFFERS; Sheet(if (gap) "Accept the difference?" else if (own) "Go past your own limit?" else "Genuine new bill?", { excuse = null }) {
+        var why by remember { mutableStateOf("") }; Text(f.reason); if (gap) Chips(listOf("GST on the bill", "Freight or hamali", "Rounding off", "Weight difference"), why, { it }) { why = it }; Entry(if (gap) "Why is it different?" else if (own) "Why pay it now?" else "Why is this a new bill?", why, { why = it }, lines = 2, hint = if (gap) "Check the bill in your hand first" else if (own) "For example: festival stock" else "For example: second truck on the same day"); Soft("The warning and your reason stay in the record. Every other check still applies."); Problem(vm.problem)
+        Main("Continue the checks", enabled = why.trim().length >= 5 && !vm.busy) { vm.act { Gate.owner(a, tr(if (gap) "Accept the difference" else if (own) "Go past your own limit" else "Genuine new bill"), if (gap) "${v.supplier?.name.orEmpty()}, ${Money.format(b.amountPaise)}" else tr("Confirm it is you")); vm.repo.addException(id, f, why); excuse = null } }
     } }
     link?.let { ds -> Sheet("Choose the purchase", { link = null }) { if (ds.isEmpty()) { Text("No purchase is saved for ${v.supplier?.name}."); Main("Record the purchase") { link = null; open("order?kind=PURCHASE&party=${b.supplierId}") } } else Ledger(ds) { d -> Line("${d.deal.slipNo}, ${d.itemName}", d.deal.createdAt.toDay().format(dayFormat), Money.format(d.deal.amountPaise), onClick = { vm.act { vm.repo.linkDeal(id, d.deal.id); link = null } }) } } }
 }

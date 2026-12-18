@@ -36,19 +36,19 @@ class MainActivity : FragmentActivity() {
     /** A screen asked for by a reminder notification. */
     var goTo by mutableStateOf<String?>(null)
     var top by mutableStateOf(Ink.Paper)
-    private var leftAt = 0L
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); enableEdgeToEdge()
-        // Turning the phone rebuilds this screen; it must neither ask again nor let a locked khata open.
-        session(locked = if (state != null && !state.getBoolean("locked")) false else Mode.account(this)?.lock == true)
+        // Turning the phone rebuilds this screen and must not ask again. Only this running app knows the PIN was given: saved
+        // screen state outlives it, so trusting that let a khata reopen without a PIN after Android closed Gaddi.
+        session(locked = Mode.account(this)?.let { it.lock && !(state != null && unlocked == it.id && !away()) } == true)
         if (state == null) take(intent)
         Daily.schedule(this)
         setContent { GaddiTheme { Root(this) } }
     }
-    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putBoolean("locked", locked) }
+    private fun away() = leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 60_000
     private fun session(locked: Boolean) {
-        open = Mode.isOpen(this); this.locked = open && locked; Lang.load(this)
+        open = Mode.isOpen(this); this.locked = open && locked; unlocked = if (this.locked) null else Mode.account(this)?.id; Lang.load(this)
         // Real business records cannot be captured on screen. Demo data can, for showing others.
         if (Mode.isPractice(this) || BuildConfig.DEBUG) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
@@ -62,7 +62,7 @@ class MainActivity : FragmentActivity() {
         i.getStringExtra("open")?.takeIf { it in setOf("dues", "bills") }?.let { goTo = it }
     }
     override fun onStop() { super.onStop(); leftAt = SystemClock.elapsedRealtime(); if (open) Daily.refreshNow(this) }
-    override fun onStart() { super.onStart(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 60_000 && Mode.account(this)?.lock == true) locked = true }
+    override fun onStart() { super.onStart(); if (away() && Mode.account(this)?.lock == true) session(locked = true) }
 
     /** Called once the PIN or fingerprint has been accepted. */
     fun entered() = session(locked = false)
@@ -74,4 +74,5 @@ class MainActivity : FragmentActivity() {
         File(cacheDir, "slips").deleteRecursively()
         startActivity(Intent.makeRestartActivityTask(componentName).setPackage(packageName)); exitProcess(0)
     }
+    private companion object { /** The account whose PIN was accepted, kept only while the app runs. */ var unlocked: String? = null; var leftAt = 0L }
 }
