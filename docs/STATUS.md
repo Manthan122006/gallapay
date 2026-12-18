@@ -1,4 +1,4 @@
-# Status of 0.3.0, 16 Dec 2026
+# Status of 0.4.0, 18 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -19,6 +19,20 @@
 | M13 Munim mode | On the same phone: own number and PIN, writes records, cannot approve or change accounts and limits. **A second phone needs a server** | Tests on every blocked action, emulator |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
 
+## What 0.4.0 fixed (audit of 18 Dec 2026)
+| Found | Now |
+|---|---|
+| Khata reopened without a PIN after Android closed the app | The PIN is always asked; only turning the phone does not ask |
+| A bill with GST, freight or rounding could never be paid | The owner may accept that exact difference with a reason and PIN. Repeat bills, changed accounts, quantity and rate differences still stop it |
+| Credit ignored an advance | The advance is counted first |
+| Misread totals looked certain | Counts such as "Total Bags" are not money; a photo's total is certain only when the bill's own sums agree; tilted and sideways bills are straightened |
+| A wrong deal could not be undone | The owner can cancel it with a reason. It leaves the khata, stock and reports, and stays in the record |
+| The chosen buyer vanished when speaking | Kept, unless someone else is named, which is shown for a look |
+| Huge numbers crashed the app | A message instead |
+| "2760 ka bhav" was not understood | Understood; Gaddi then asks "per what?" |
+
+Scanner, 14 damaged test invoices: 11 read fully (was 8), none wrong without asking (was 2).
+
 ## What 0.3.0 fixed
 | Reported | Cause found | Proof of the fix |
 |---|---|---|
@@ -26,8 +40,8 @@
 | Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
 | No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
 
-Tests: 122 on the computer, 14 in the emulator, all passing. Lint has no errors.
-Upgrade: a khata made in 0.2.0 opened in the 0.3.0 release, offline, with the same balance.
+Tests: 136 on the computer, 14 in the emulator, all passing. Lint has no errors.
+Upgrade: a khata made in 0.3.0 opened in the 0.4.0 release, offline, with the same balance.
 
 ## Not verified, needs a phone
 Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, calling the saved number, a real UPI app, placing the widget, speed and battery.
@@ -44,6 +58,7 @@ Fingerprint, **real speech recognition** (the emulator has no speech service, so
 - Turning a voice note into text needs Android 13 and a speech service that accepts files. On older phones the note can be played and typed.
 - Bill photos and voice notes sit in private app storage but are not inside the encrypted database.
 - "Called" means the dialler was opened. Gaddi cannot hear the call; the owner confirms the answer.
+- No backup yet: a lost phone means a lost khata. One kind of goods per deal. A cancelled deal with a bill or invoice needs that settled first.
 - One bill per purchase. Hindi and Gujarati screens were written by Gaddi's makers and need a native speaker's review. Slips, invoices and the record stay in English.
 - GST rates and the split follow what the owner enters. Have an accountant check an invoice before real use.
 - Screenshots of real data are blocked on purpose; practice data can be captured.
