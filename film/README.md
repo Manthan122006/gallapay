@@ -1,45 +1,48 @@
 # Gaddi film
 
-The three-minute product film. The finished videos are in `../outputs`.
+The product film, 2:36, narrated in Hinglish with English captions. The finished videos are in `../outputs`.
 
 | File | What it is |
 |---|---|
 | `script.json` | The narration, line by line |
 | `cut.py` | The edit: which app clip plays at which second |
 | `index.html`, `assets/art.js` | Motion graphics and the drawn market |
-| `audio.py` | Music, market sound, effects and the mix, all made here |
+| `audio.py` | Cuts the music, makes market sound and effects, and mixes everything |
 | `rec.py` | Records the real app from the emulator |
 | `clips/` | The app recordings |
 | `captions.srt` | Subtitles |
 
-Everything on the phone is the real app running on its demo data. Long pauses are shortened and cuts are made between steps; nothing on the phone screen is drawn or faked, except one sample phone number that is covered.
+Everything on the phone is the real app running on its demo data. Long pauses are shortened and cuts are made between steps; nothing on the phone screen is drawn or faked, except one sample phone number that is covered. The emulator has no speech engine or WhatsApp, so the reminder uses a ready-made voice saying the words Gaddi wrote, and the WhatsApp chats are drawn and labelled as illustrations.
 
 Rebuild: `npm install`, then `python3 cut.py`, `audio.py` (needs kokoro-onnx, soundfile, scipy and the `KOKORO` model folder), then `npx hyperframes render . -o render/gaddi.mp4 -f 30` with `HYPERFRAMES_FFMPEG_PATH` and `HYPERFRAMES_FFPROBE_PATH` set. `python3 look.py out.jpg 4 10 60 120` shows single frames quickly.
 
-Made with HyperFrames (Apache 2.0), FFmpeg, Kokoro voice (Apache 2.0), Whisper (MIT, used to check the narration) and the Manrope font (OFL). No stock footage or stock music.
+Made with HyperFrames (Apache 2.0), FFmpeg, Kokoro voice (Apache 2.0), Whisper (MIT, used to check the narration) and the Manrope font (OFL). No stock footage.
+
+Music: "Vadodora" and "Vadodora Chill Mix" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/. Edited and sped up by 8%. Keep the credit on the end card, and add it to the description when uploading. Put both MP3s in `audio/music/` to rebuild.
 
 ## Script for a human narrator
-| Start | Line |
-|---|---|
-| 0:02.4 | Six in the morning. APMC Vashi is already awake. |
-| 0:07.2 | Trucks arrive. Traders negotiate. The phone never stops ringing. |
-| 0:12.8 | For Rameshbhai, a grain trader, the day is a string of decisions. And every one of them is money. |
-| 0:20.4 | Customer orders are buried in messages. Bills come on paper. Credit lives in his memory. |
-| 0:27.6 | And one wrong payment can cost him real money. |
-| 0:34.6 | Meet Gaddi. The whole business of a mandi trader, in one place. |
-| 0:43.0 | One look, and he knows what he will get, what he must pay, and what needs him today. |
-| 0:50.7 | A new order. He says it, or types it, just the way he talks. Gaddi fills in the deal slip: buyer, goods, quantity, rate and total. |
-| 1:01.4 | But Shah Kirana already owes twenty seven thousand six hundred. This deal would cross the credit limit. So Gaddi warns him, before the goods leave. The decision stays his. |
-| 1:16.0 | Now, a supplier's bill. He takes a photo. With no internet, Gaddi reads the supplier, bill number, dates, account and amount. |
-| 1:26.6 | Then fixed rules check it. Is it new? Is the account right? Does it match the purchase? Everything agrees. Pay. |
-| 1:36.4 | He approves with his PIN, and Gaddi hands over to his UPI app. Gaddi never moves money by itself. |
-| 1:46.4 | The same bill comes again. Blocked. |
-| 1:51.4 | Then, this one. Same supplier. Same goods. Everything looks right. |
-| 1:57.9 | But the bank account has changed. Gaddi says, hold. |
-| 2:04.6 | Call the number you already trust, before you pay. |
-| 2:10.6 | And the rest of the day? He can compare suppliers on price and quality. Know what to buy today. Send a reminder to buyers who owe. |
-| 2:20.4 | Track dalali, profit, and the full khata of every buyer. Each step is kept in a record that nobody can edit. |
-| 2:29.8 | The munim can write entries, but can never approve a payment. |
-| 2:35.4 | And it all works in English, Hindi, and Gujarati. |
-| 2:42.2 | Less confusion. Safer decisions. And a trader who stays in control. |
-| 2:51.6 | Gaddi. Business ka Bharosa, Ek Nazar Mein. |
+| Start | Hinglish | English caption |
+|---|---|---|
+| 0:01.2 | सुबह के छह बजे। वाशी मार्केट जाग चुका है। | Six in the morning. Vashi market is already awake. |
+| 0:05.3 | ट्रक आ रहे हैं, सौदे हो रहे हैं, और फ़ोन रुकता ही नहीं। | Trucks arrive, deals are made, and the phone never stops. |
+| 0:10.3 | ऑर्डर मैसेज में। बिल काग़ज़ पर। और उधार, सिर्फ़ याद में। | Orders in messages. Bills on paper. And credit, only in his memory. |
+| 0:15.2 | बस एक ग़लत पेमेंट, और पैसे गए। | One wrong payment, and the money is gone. |
+| 0:20.5 | मिलिए गद्दी से। मंडी का पूरा कारोबार, एक ही जगह। | Meet Gaddi. The whole mandi business, in one place. |
+| 0:26.8 | एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है। | See at a glance what to collect, what to pay, and what to do first. |
+| 0:33.4 | नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है। | A new order? Just say it, or type it. Gaddi fills in the whole deal slip. |
+| 0:40.0 | शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है। | Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave. |
+| 0:48.0 | स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए। | The slip is ready. Now send it straight to WhatsApp. |
+| 0:54.4 | सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है। | A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet. |
+| 1:01.6 | बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं। | The bill is new. The account is right. The deal matches. So it is safe to pay. |
+| 1:08.0 | मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती। | Only the owner approves. Gaddi never sends money by itself. |
+| 1:15.0 | वही बिल फिर से आया? ब्लॉक। | The same bill again? Blocked. |
+| 1:19.3 | अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है। | Now look at this one. Same supplier, same goods. It all looks right. |
+| 1:25.0 | लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए। | But the bank account has changed. Gaddi says, stop. |
+| 1:31.4 | पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था। | First call the number you saved yourself. |
+| 1:37.9 | किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है। | Someone owes you money? Now Gaddi speaks the reminder for you. |
+| 1:50.2 | यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में। | Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English. |
+| 1:57.3 | डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए। | Deal slips, invoices, today's rates. Share it all on WhatsApp. |
+| 2:04.4 | सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता। | Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata. |
+| 2:14.6 | मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता। | The munim can make entries, but cannot approve a payment. |
+| 2:21.9 | कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में। | Less confusion. Safer decisions. And full control, in your hands. |
+| 2:29.3 | गद्दी। बिज़नेस का भरोसा, एक नज़र में। | Gaddi. Business ka Bharosa, Ek Nazar Mein. |

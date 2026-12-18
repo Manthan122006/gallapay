@@ -1,113 +1,25 @@
 [
- {
-  "id": "a1",
-  "text": "Six in the morning. APMC Vashi is already awake.",
-  "speed": 0.96
- },
- {
-  "id": "a2",
-  "text": "Trucks arrive. Traders negotiate. The phone never stops ringing.",
-  "speed": 0.96
- },
- {
-  "id": "a3",
-  "text": "For Rameshbhai, a grain trader, the day is a string of decisions. And every one of them is money.",
-  "speed": 0.96
- },
- {
-  "id": "b1",
-  "text": "Customer orders are buried in messages. Bills come on paper. Credit lives in his memory.",
-  "speed": 0.96
- },
- {
-  "id": "b2",
-  "text": "And one wrong payment can cost him real money.",
-  "speed": 0.96
- },
- {
-  "id": "c1",
-  "text": "Meet Gaddi. The whole business of a mandi trader, in one place.",
-  "speed": 0.96
- },
- {
-  "id": "d1",
-  "text": "One look, and he knows what he will get, what he must pay, and what needs him today.",
-  "speed": 0.96
- },
- {
-  "id": "e1",
-  "text": "A new order. He says it, or types it, just the way he talks. Gaddi fills in the deal slip: buyer, goods, quantity, rate and total.",
-  "speed": 0.96
- },
- {
-  "id": "e2",
-  "text": "But Shah Kirana already owes twenty seven thousand six hundred. This deal would cross the credit limit. So Gaddi warns him, before the goods leave. The decision stays his.",
-  "speed": 0.96
- },
- {
-  "id": "f1",
-  "text": "Now, a supplier's bill. He takes a photo. With no internet, Gaddi reads the supplier, bill number, dates, account and amount.",
-  "speed": 0.96
- },
- {
-  "id": "f2",
-  "text": "Then fixed rules check it. Is it new? Is the account right? Does it match the purchase? Everything agrees. Pay.",
-  "speed": 0.96
- },
- {
-  "id": "f3",
-  "text": "He approves with his PIN, and Gaddi hands over to his UPI app. Gaddi never moves money by itself.",
-  "speed": 0.96
- },
- {
-  "id": "g1",
-  "text": "The same bill comes again. Blocked.",
-  "speed": 0.96
- },
- {
-  "id": "g2",
-  "text": "Then, this one. Same supplier. Same goods. Everything looks right.",
-  "speed": 0.96
- },
- {
-  "id": "g3",
-  "text": "But the bank account has changed. Gaddi says, hold.",
-  "speed": 0.92
- },
- {
-  "id": "g4",
-  "text": "Call the number you already trust, before you pay.",
-  "speed": 0.96
- },
- {
-  "id": "h1",
-  "text": "And the rest of the day? He can compare suppliers on price and quality. Know what to buy today. Send a reminder to buyers who owe.",
-  "speed": 0.96
- },
- {
-  "id": "h2",
-  "text": "Track dalali, profit, and the full khata of every buyer. Each step is kept in a record that nobody can edit.",
-  "speed": 0.96
- },
- {
-  "id": "h25",
-  "text": "The munim can write entries, but can never approve a payment.",
-  "speed": 0.96
- },
- {
-  "id": "h3",
-  "text": "And it all works in English, Hindi, and Gujarati.",
-  "speed": 0.96
- },
- {
-  "id": "i1",
-  "text": "Less confusion. Safer decisions. And a trader who stays in control.",
-  "speed": 0.96
- },
- {
-  "id": "j1",
-  "text": "Gaddi. Business ka Bharosa, Ek Nazar Mein.",
-  "hi": "गद्दी। बिज़नेस का भरोसा, एक नज़र में।",
-  "speed": 0.96
- }
+{"id":"a1","hi":"सुबह के छह बजे। वाशी मार्केट जाग चुका है।","en":"Six in the morning. Vashi market is already awake."},
+{"id":"a2","hi":"ट्रक आ रहे हैं, सौदे हो रहे हैं, और फ़ोन रुकता ही नहीं।","en":"Trucks arrive, deals are made, and the phone never stops."},
+{"id":"b1","hi":"ऑर्डर मैसेज में। बिल काग़ज़ पर। और उधार, सिर्फ़ याद में।","en":"Orders in messages. Bills on paper. And credit, only in his memory."},
+{"id":"b2","hi":"बस एक ग़लत पेमेंट, और पैसे गए।","en":"One wrong payment, and the money is gone."},
+{"id":"c1","hi":"मिलिए गद्दी से। मंडी का पूरा कारोबार, एक ही जगह।","en":"Meet Gaddi. The whole mandi business, in one place."},
+{"id":"d1","hi":"एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है।","en":"See at a glance what to collect, what to pay, and what to do first."},
+{"id":"e1","hi":"नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है।","en":"A new order? Just say it, or type it. Gaddi fills in the whole deal slip."},
+{"id":"e2","hi":"शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है।","en":"Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave."},
+{"id":"w1","hi":"स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए।","en":"The slip is ready. Now send it straight to WhatsApp."},
+{"id":"f1","hi":"सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है।","en":"A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet."},
+{"id":"f2","hi":"बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं।","en":"The bill is new. The account is right. The deal matches. So it is safe to pay."},
+{"id":"f3","hi":"मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती।","en":"Only the owner approves. Gaddi never sends money by itself."},
+{"id":"g1","hi":"वही बिल फिर से आया? ब्लॉक।","en":"The same bill again? Blocked."},
+{"id":"g2","hi":"अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है।","en":"Now look at this one. Same supplier, same goods. It all looks right."},
+{"id":"g3","hi":"लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए।","en":"But the bank account has changed. Gaddi says, stop."},
+{"id":"g4","hi":"पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था।","en":"First call the number you saved yourself."},
+{"id":"r1","hi":"किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है।","en":"Someone owes you money? Now Gaddi speaks the reminder for you."},
+{"id":"r2","hi":"यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में।","en":"Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English."},
+{"id":"r3","hi":"डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए।","en":"Deal slips, invoices, today's rates. Share it all on WhatsApp."},
+{"id":"h1","hi":"सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता।","en":"Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata."},
+{"id":"h2","hi":"मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता।","en":"The munim can make entries, but cannot approve a payment."},
+{"id":"i1","hi":"कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में।","en":"Less confusion. Safer decisions. And full control, in your hands."},
+{"id":"j1","hi":"गद्दी। बिज़नेस का भरोसा, एक नज़र में।","en":"Gaddi. Business ka Bharosa, Ek Nazar Mein."}
 ]

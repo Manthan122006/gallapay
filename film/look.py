@@ -9,7 +9,7 @@ def work(ts):
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=exe,args=['--allow-file-access-from-files']); g=b.new_page(viewport=dict(width=1920,height=1080)); g.on('pageerror',lambda e:print('ERR',e)); g.goto('file://'+H+'/index.html'); g.wait_for_function("window.__timelines&&window.__timelines.main&&document.fonts.status=='loaded'",timeout=60000)
         for t in ts:
-            g.evaluate("""async t=>{const v=document.querySelector('#screen');v.style.visibility=(t>=34&&t<161.5)?'visible':'hidden';if(t>=34&&t<161.5){await new Promise(r=>{v.onseeked=r;v.currentTime=t-34+.01;setTimeout(r,3000)})}window.__timelines.main.seek(t);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}""",t); out.append((t,g.screenshot(type='jpeg',quality=88)))
+            g.evaluate("""async t=>{const v=document.querySelector('#screen');v.style.visibility=(t>=19.9&&t<140.4)?'visible':'hidden';if(t>=19.9&&t<140.4){await new Promise(r=>{v.onseeked=r;v.currentTime=t-19.9+.01;setTimeout(r,3000)})}window.__timelines.main.seek(t);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}""",t); out.append((t,g.screenshot(type='jpeg',quality=88)))
         b.close()
     return out
 if __name__=="__main__":

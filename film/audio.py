@@ -1,4 +1,4 @@
-"""Original soundtrack, made from nothing but maths and the narrator's voice model: market ambience, music, effects, then the mix."""
+"""Market sound and effects made here; music is "Vadodora" by Kevin MacLeod (incompetech.com), CC BY 4.0, cut and sped up by 8%."""
 import numpy as np,soundfile as sf,json,os,subprocess,sys
 from scipy.signal import butter,sosfilt,fftconvolve,resample_poly
 import cut
@@ -12,14 +12,6 @@ def add(buf,x,t,g=1,pan=0):
     x=x[:N-i]; buf[i:i+len(x),0]+=x*g*np.cos((pan+1)*np.pi/4)*1.2; buf[i:i+len(x),1]+=x*g*np.sin((pan+1)*np.pi/4)*1.2
 T=lambda d:np.arange(int(d*SR))/SR
 hz=lambda m:440*2**((m-69)/12)
-def pluck(m,d=2.6,b=.5):
-    f=hz(m); t=T(d); x=sum(np.sin(2*np.pi*f*k*(1+.0004*k*k)*t+k)*np.exp(-t*(1.5+k*1.1))/k**(1.35-b*.3) for k in range(1,9)); return x*np.minimum(1,t/.003)*.32+filt(R.normal(size=len(t)),3000,"high")*np.exp(-t*90)*.03
-def pad(ms,d):
-    t=T(d); x=sum(np.sin(2*np.pi*hz(m)*(1+dt)*t+p)*a for m in ms for dt,p,a in [(0,0,1),(.0022,1,.7),(-.0021,2,.7)]); x+=.35*sum(np.sin(4*np.pi*hz(m)*t+1) for m in ms); a=min(1.6,d/3); return x/len(ms)*np.minimum(1,t/a)*np.minimum(1,(d-t)/a)*.16
-def tabla(k):
-    if k=="ge": t=T(.5); return np.sin(2*np.pi*np.cumsum(78+52*np.exp(-t*16))/SR)*np.exp(-t*8)*.8
-    if k=="na": t=T(.3); return (np.sin(2*np.pi*392*t)+.5*np.sin(2*np.pi*790*t))*np.exp(-t*20)*.22+filt(R.normal(size=len(t)),2500,"high")*np.exp(-t*75)*.12
-    t=T(.12); return filt(R.normal(size=len(t)),[1200,5000],"band")*np.exp(-t*60)*.24
 def fx(k):
     if k=="key": t=T(.09); return np.sin(2*np.pi*1250*t)*np.exp(-t*70)*.16
     if k=="tap": t=T(.1); return np.sin(2*np.pi*(700-1500*t)*t)*np.exp(-t*60)*.22
@@ -46,52 +38,42 @@ def ambience():
             v=resample_poly(vs[i%len(vs)].astype(float),2*int(100*R.uniform(.92,1.1)),100); v=filt(v,[260,R.uniform(1300,2600)],"band"); s=int(R.uniform(0,L)); p=R.uniform(0,1); g=R.uniform(.2,1)**2
             idx=(s+np.arange(len(v)))%L; np.add.at(c[:,0],idx,v*g*(1-p)); np.add.at(c[:,1],idx,v*g*p)
         c/=np.abs(c).max(); sf.write(f,c*.9,SR)
-    c,_=sf.read(f); c=np.tile(c,(5,1))[:N]; lv=env((0,.2),(1.5,.3),(8,.36),(13,.2),(19.5,.22),(26,.32),(32.2,.36),(33.6,.0),(160.5,0),(163.5,.11),(170,.13),(174,.17),(178,.2)); b+=c*lv[:,None]
-    air=filt(R.normal(size=N),[120,900],"band")*.02; b+=(air*env((0,1),(32.5,1),(33.6,0),(161,0),(164,1),(178,1)))[:,None]
-    t=np.arange(N)/SR; e=filt(np.sign(np.sin(2*np.pi*np.cumsum(27+9*np.exp(-((t-3)/2.6)**2))/SR))+.6*R.normal(size=N),170,"low")*env((0,0),(1,.5),(4.5,1),(7,.55),(9,.1),(11,0),(178,0))*.22; b+=np.stack([e*env((0,1.2),(6,.8),(178,.8)),e*env((0,.4),(6,.8),(178,.8))],1)
-    for s in(4.6,4.95): tt=T(.28); add(b,(np.sign(np.sin(2*np.pi*349*tt))+np.sign(np.sin(2*np.pi*440*tt)))*np.minimum(1,tt/.02)*np.minimum(1,(.28-tt)/.05)*.02,s,1,-.5)
-    for i in range(26): s=R.uniform(1,12); tt=T(.07); add(b,np.sin(2*np.pi*(R.uniform(2900,3700)+1800*np.sin(tt*90))*tt)*np.sin(np.pi*tt/.07)*.02,s,1,R.uniform(-.8,.8))
+    c,_=sf.read(f); c=np.tile(c,(5,1))[:N]; lv=env((0,.2),(4,.2),(9.3,.2),(10.5,.12),(18,.2),(19.3,0),(140.2,0),(142,.07),(147,.08),(152,.1),(156,.2)); b+=c*lv[:,None]
+    air=filt(R.normal(size=N),[120,900],"band")*.02; b+=(air*env((0,1),(18.5,1),(19.5,0),(140,0),(142,1),(156,1)))[:,None]
+    t=np.arange(N)/SR; e=filt(np.sign(np.sin(2*np.pi*np.cumsum(27+9*np.exp(-((t-3)/2.6)**2))/SR))+.6*R.normal(size=N),170,"low")*env((0,0),(1,.5),(4.5,1),(7,.55),(9,.1),(9.5,0),(156,0))*.16; b+=np.stack([e*env((0,1.2),(6,.8),(156,.8)),e*env((0,.4),(6,.8),(156,.8))],1)
+    for s in(3.3,3.6): tt=T(.28); add(b,(np.sign(np.sin(2*np.pi*349*tt))+np.sign(np.sin(2*np.pi*440*tt)))*np.minimum(1,tt/.02)*np.minimum(1,(.28-tt)/.05)*.02,s,1,-.5)
+    for i in range(16): s=R.uniform(.5,5); tt=T(.07); add(b,np.sin(2*np.pi*(R.uniform(2900,3700)+1800*np.sin(tt*90))*tt)*np.sin(np.pi*tt/.07)*.02,s,1,R.uniform(-.8,.8))
     return b
+BPM=97; UP=1.08
 def music():
-    b=np.zeros((N,2)); bt=60/92; bar=4*bt; C=[[50,57,62,66],[47,54,59,62],[43,55,59,62],[45,57,61,64]]; pent=[62,64,66,69,71,74,76,78,81,83]; t0=34.35
-    for s in np.arange(0,34,8.5): add(b,pad([38,50,57,62],10),s,.8)
-    for s,m in[(1.2,69),(1.9,74),(2.6,71),(5.2,66),(6.6,69),(7.3,71),(8.9,74),(9.6,76),(11.6,71),(12.5,69),(14.4,66),(15.8,69),(17.4,64),(18.6,62)]: add(b,pluck(m),s,.5,R.uniform(-.4,.4))
-    add(b,pad([38,45,50,53],7),19.5,.9); add(b,pad([38,45,51,56],7),25.8,1.1)
-    for i,s in enumerate(np.arange(20,32.4,bt/(1))): add(b,tabla("ge"),s,.26+.022*i); add(b,tabla("ti"),s+bt/2,.2+.02*i,.3)
-    t=T(2.0); add(b,filt(R.normal(size=len(t)),[500,6000],"band")*(t/2)**3*.22+np.sin(2*np.pi*np.cumsum(120+500*(t/2)**2)/SR)*(t/2)**2*.05,32.1)
-    add(b,stamp(1.0,1.4),34.3,.8); g=lambda s:105<=s<111 or 111<=s<130 or s>=160.5
-    for k in range(int((176-t0)/bar)+1):
-        s=t0+k*bar; c=C[k%4]
-        if s>173: break
-        hold=116.8<s<125; quiet=110<s<130
-        if not(119.2<s<122): add(b,pad(c,bar*1.35),s,.55 if hold else .95)
-        if s<41 or hold: continue
-        full=(50<s<104) or (130<s<159.5)
-        for i in range(8):
-            if R.random()<(.8 if full else .45) and not(quiet and i%2): add(b,pluck(pent[(c[0]+k*3+i*(2 if i%3 else 5))%10]-(0 if full else 0),1.8),s+i*bt/2+R.normal(0,.004),.2 if full else .24,R.uniform(-.5,.5))
-        if not quiet: add(b,np.sin(2*np.pi*hz(c[0]-12)*T(bar*.9))*np.exp(-T(bar*.9)*.9)*.5,s,.55)
-        if full:
-            for i,h in enumerate(["ge","ti","na","ti","ge","ge","na","ti"]): add(b,tabla(h),s+i*bt/2,.34 if h!="ti" else .26,{"ge":-.1,"na":.2,"ti":.35}[h])
-    for s,m in[(161.6,69),(162.3,71),(163.6,74),(165.2,78),(166.5,76),(167.6,74),(168.9,71),(170.2,69),(171.2,74),(171.2,62),(171.5,78),(171.8,81),(174.9,74),(176.1,69)]: add(b,pluck(m,3.2),s,.5,R.uniform(-.3,.3))
-    add(b,pad([38,50,57,62],9.5),169,.9); return b
+    """Two versions of the same track lie on top of each other: with the lead melody between the spoken lines, without it under them."""
+    out=[]
+    for n in("Vadodora","Vadodora Chill Mix"):
+        r=subprocess.run([cut.FF,"-loglevel","error","-i",f"{H}/audio/music/{n}.mp3","-af",f"atempo={UP}","-ar",str(SR),"-ac","2","-f","f32le","-"],capture_output=True).stdout; x=np.frombuffer(r,np.float32).reshape(-1,2).astype(float)
+        bar=240/BPM/UP; t0=2.531/UP; a=int(t0*SR); b=int((t0+50*bar)*SR); c=int((t0+62*bar)*SR); f=int(.03*SR); h=x[a:b+f].copy(); g=x[c:].copy(); w=np.linspace(0,1,f)[:,None]
+        h[-f:]=h[-f:]*(1-w)+g[:f]*w; x=np.concatenate([h,g[f:]])[:N]; out.append(x/np.sqrt((x[:60*SR]**2).mean())*.13)
+    return out
 def main():
-    m=verb(music(),.34); a=ambience(); f=np.zeros((N,2))
-    for t,k in cut.SFX: add(f,fx(k),t,.62)
-    d=json.loads(open(H+"/assets/data.js").read()[12:-1])
-    for x in d["taps"]:
-        if x[0]>42: add(f,fx("soft" if len(x)>3 else "tap"),x[0],.6)
-    for i,t in enumerate([20.9,21.9,22.8,23.6,24.4,25.1,25.8,26.4,27.0,27.5,28.0,28.5,29.0,29.4,29.8,30.2]): add(f,fx("ping" if i%3 else "buzz"),t,.42+.02*i,R.uniform(-.7,.7))
-    for t in(41.9,50.3,75.6,104.9,130.0,161.2,170.3): add(f,fx("whoosh"),t-.35,.5)
-    f=verb(f,.16); v=np.zeros(N); dur=d["dur"]
+    dur=json.loads(open(H+"/assets/data.js").read()[12:-1])["dur"]; v=np.zeros(N); talk=np.zeros(N)
     for k,t in cut.VO.items():
-        x,sr=sf.read(f"{H}/audio/vo/{k}.wav"); x=resample_poly(x,2,1); x=filt(x,75,"high"); x=x/np.sqrt((x[np.abs(x)>.02]**2).mean())*.13; i=int(t*SR); v[i:i+len(x)]+=x
-    e=np.abs(v); w=int(.02*SR); e=np.convolve(e,np.ones(w)/w,"same"); g=np.zeros(N); c=0.
-    tgt=(e>.008).astype(float); from_=np.maximum.accumulate; k=int(.35*SR); tgt=np.convolve(np.pad(tgt,(k,k)),np.ones(k)/k,"same")[k:-k]; tgt=np.clip(tgt*2.2,0,1)
-    duck=1-.56*tgt; v2=np.stack([v,v],1); v2=v2+.05*np.stack([fftconvolve(v,ir[:,c])[:N] for c in(0,1)],1)
-    mix=v2*1.15+m*.62*duck[:,None]+a*(1-.35*tgt)[:,None]+f*(1-.25*tgt)[:,None]; mix=np.tanh(mix*1.05)
-    # Loop: the last moments lead back into the first.
-    n=int(.8*SR); mix[-n:]*=np.linspace(1,.75,n)[:,None]
-    def out(x,name):
-        sf.write("/tmp/gaddi_mix.wav",x,SR); subprocess.run([cut.FF,"-y","-loglevel","error","-i","/tmp/gaddi_mix.wav","-af","loudnorm=I=-15:TP=-1.2:LRA=11","-ar","48000",H+"/assets/"+name],check=True)
-    out(mix,"mix.wav"); bed=m*.62+a+f; out(np.tanh(bed),"music_only.wav"); print("sound ready; peak",round(np.abs(mix).max(),2))
+        x,sr=sf.read(f"{H}/audio/vo/{k}.wav"); x=resample_poly(x,2,1); x=filt(x,80,"high"); x=x+.22*filt(x,[2300,6200],"band"); x=x/np.sqrt((x[np.abs(x)>.02]**2).mean())*.14
+        if k=="note": x=filt(x,[190,5200],"band")*1.15
+        i=int(t*SR); v[i:i+len(x)]+=x; talk[max(0,i-int(.12*SR)):i+len(x)+int(.1*SR)]=1
+    k=int(.22*SR); talk=np.convolve(np.pad(talk,(k,k),"edge"),np.ones(k)/k,"same")[k:-k]
+    mel,bed=music(); m=mel*(1-talk)[:,None]*.95+bed*(talk)[:,None]; low=np.stack([filt(m[:,c],320,"low",4) for c in(0,1)],1)
+    # The music steps back for the fraud moment and for the voice message, then comes back full.
+    calm=env((0,0),(85.6,0),(86.3,1),(90.6,1),(91.2,0),(101.9,0),(102.7,1),(109.2,1),(110.0,0),(cut.LEN,0)); lv=env((0,.5),(1.0,.8),(9.3,.9),(17.5,1),(19.3,1.1),(140,1),(150,1.05),(152.3,.95),(155.2,.0),(156,0))
+    m=(m*(1-calm)[:,None]+low*1.1*calm[:,None]*.6)*lv[:,None]; m*=(1-.66*talk)[:,None]
+    a=ambience(); f=np.zeros((N,2)); d=json.loads(open(H+"/assets/data.js").read()[12:-1])
+    for t,q in cut.SFX: add(f,fx(q),t,.62)
+    for x in d["taps"]:
+        if x[0]>26: add(f,fx("soft" if len(x)>3 else "tap"),x[0],.55)
+    for i,t in enumerate(CHAOS): add(f,fx("ping" if i%3 else "buzz"),t,.45+.03*i,R.uniform(-.7,.7))
+    for t in(26.0,32.6,39.0,53.4,73.4,97.0,116.4,123.6,140.2,148.2): add(f,fx("whoosh"),t-.35,.42)
+    f=verb(f,.14); v2=np.stack([v,v],1)+.035*np.stack([fftconvolve(v,ir[:,c])[:N] for c in(0,1)],1)
+    def out(x,name): sf.write("/tmp/gaddi_mix.wav",np.tanh(x),SR); subprocess.run([cut.FF,"-y","-loglevel","error","-i","/tmp/gaddi_mix.wav","-af","loudnorm=I=-14:TP=-1.2:LRA=9","-ar","48000",H+"/assets/"+name],check=True)
+    out(v2*1.25+m+a*(1-.4*talk)[:,None]+f*(1-.2*talk)[:,None],"mix.wav")
+    r=lambda x,w:20*np.log10(np.sqrt((x[w]**2).mean())+1e-9); w=talk>.95; print("voice above music, dB:",round(r(v2*1.25,w)-r(m,w),1),"| music between lines vs under:",round(r(m,talk<.05)-r(m,w),1))
+    out((mel*.95*lv[:,None]*(1-calm*.6)[:,None])+a+f,"music_only.wav")
+CHAOS=[10.35,10.7,11.0,11.35,11.7,12.3,12.9,13.6,14.6,15.4,16.0]
 if __name__=="__main__": main()

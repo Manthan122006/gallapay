@@ -1,180 +1,164 @@
 1
-00:00:02,400 --> 00:00:04,090
+00:00:01,200 --> 00:00:02,510
 Six in the morning.
 
 2
-00:00:04,090 --> 00:00:06,670
-APMC Vashi is already awake.
+00:00:02,510 --> 00:00:04,670
+Vashi market is already awake.
 
 3
-00:00:07,200 --> 00:00:09,300
-Trucks arrive. Traders negotiate.
+00:00:05,300 --> 00:00:09,160
+Trucks arrive, deals are made, and the phone never stops.
 
 4
-00:00:09,300 --> 00:00:11,490
-The phone never stops ringing.
+00:00:10,300 --> 00:00:12,240
+Orders in messages. Bills on paper.
 
 5
-00:00:12,800 --> 00:00:16,970
-For Rameshbhai, a grain trader, the day is a string of decisions.
+00:00:12,240 --> 00:00:14,230
+And credit, only in his memory.
 
 6
-00:00:16,970 --> 00:00:19,360
-And every one of them is money.
+00:00:15,200 --> 00:00:17,880
+One wrong payment, and the money is gone.
 
 7
-00:00:20,400 --> 00:00:23,090
-Customer orders are buried in messages.
-
-8
-00:00:23,090 --> 00:00:24,620
-Bills come on paper.
-
-9
-00:00:24,620 --> 00:00:26,820
-Credit lives in his memory.
-
-10
-00:00:27,600 --> 00:00:30,900
-And one wrong payment can cost him real money.
-
-11
-00:00:34,600 --> 00:00:35,520
+00:00:20,500 --> 00:00:21,450
 Meet Gaddi.
 
+8
+00:00:21,450 --> 00:00:24,300
+The whole mandi business, in one place.
+
+9
+00:00:26,800 --> 00:00:32,110
+See at a glance what to collect, what to pay, and what to do first.
+
+10
+00:00:33,400 --> 00:00:35,970
+A new order? Just say it, or type it.
+
+11
+00:00:35,970 --> 00:00:38,660
+Gaddi fills in the whole deal slip.
+
 12
-00:00:35,520 --> 00:00:38,980
-The whole business of a mandi trader, in one place.
+00:00:40,000 --> 00:00:43,260
+Shah Kirana is going over the credit limit.
 
 13
-00:00:43,000 --> 00:00:47,960
-One look, and he knows what he will get, what he must pay, and what needs him today.
+00:00:43,260 --> 00:00:46,490
+Gaddi warns him before the goods leave.
 
 14
-00:00:50,700 --> 00:00:51,720
-A new order.
+00:00:48,000 --> 00:00:49,360
+The slip is ready.
 
 15
-00:00:51,720 --> 00:00:54,850
-He says it, or types it, just the way he talks.
+00:00:49,360 --> 00:00:51,870
+Now send it straight to WhatsApp.
 
 16
-00:00:54,850 --> 00:00:59,550
-Gaddi fills in the deal slip: buyer, goods, quantity, rate and total.
+00:00:54,400 --> 00:00:56,790
+A supplier's bill? Take a photo.
 
 17
-00:01:01,400 --> 00:01:05,320
-But Shah Kirana already owes twenty seven thousand six hundred.
+00:00:56,790 --> 00:01:00,260
+Gaddi reads the whole bill, with no internet.
 
 18
-00:01:05,320 --> 00:01:07,860
-This deal would cross the credit limit.
+00:01:01,600 --> 00:01:03,970
+The bill is new. The account is right.
 
 19
-00:01:07,860 --> 00:01:10,630
-So Gaddi warns him, before the goods leave.
+00:01:03,970 --> 00:01:06,640
+The deal matches. So it is safe to pay.
 
 20
-00:01:10,630 --> 00:01:12,490
-The decision stays his.
+00:01:08,000 --> 00:01:10,060
+Only the owner approves.
 
 21
-00:01:16,000 --> 00:01:18,900
-Now, a supplier's bill. He takes a photo.
+00:01:10,060 --> 00:01:13,070
+Gaddi never sends money by itself.
 
 22
-00:01:18,900 --> 00:01:24,710
-With no internet, Gaddi reads the supplier, bill number, dates, account and amount.
+00:01:15,000 --> 00:01:17,150
+The same bill again? Blocked.
 
 23
-00:01:26,600 --> 00:01:28,870
-Then fixed rules check it. Is it new?
+00:01:19,300 --> 00:01:20,750
+Now look at this one.
 
 24
-00:01:28,870 --> 00:01:30,270
-Is the account right?
+00:01:20,750 --> 00:01:23,840
+Same supplier, same goods. It all looks right.
 
 25
-00:01:30,270 --> 00:01:33,020
-Does it match the purchase? Everything agrees.
-
-26
-00:01:33,020 --> 00:01:33,760
-Pay.
-
-27
-00:01:36,400 --> 00:01:40,750
-He approves with his PIN, and Gaddi hands over to his UPI app.
-
-28
-00:01:40,750 --> 00:01:43,530
-Gaddi never moves money by itself.
-
-29
-00:01:46,400 --> 00:01:48,920
-The same bill comes again. Blocked.
-
-30
-00:01:51,400 --> 00:01:53,960
-Then, this one. Same supplier. Same goods.
-
-31
-00:01:53,960 --> 00:01:55,740
-Everything looks right.
-
-32
-00:01:57,900 --> 00:02:00,030
+00:01:25,000 --> 00:01:27,350
 But the bank account has changed.
 
+26
+00:01:27,350 --> 00:01:28,960
+Gaddi says, stop.
+
+27
+00:01:31,400 --> 00:01:35,730
+First call the number you saved yourself.
+
+28
+00:01:37,900 --> 00:01:39,550
+Someone owes you money?
+
+29
+00:01:39,550 --> 00:01:42,340
+Now Gaddi speaks the reminder for you.
+
+30
+00:01:42,900 --> 00:01:47,480
+“Patil Traders, ₹62,000 has been pending for many days.
+
+31
+00:01:47,480 --> 00:01:49,410
+Please pay today.
+
+32
+00:01:50,200 --> 00:01:52,870
+Send that voice straight to WhatsApp.
+
 33
-00:02:00,030 --> 00:02:01,510
-Gaddi says, hold.
+00:01:52,870 --> 00:01:55,910
+In Hindi, Gujarati, Marathi or English.
 
 34
-00:02:04,600 --> 00:02:07,930
-Call the number you already trust, before you pay.
+00:01:57,300 --> 00:01:59,970
+Deal slips, invoices, today's rates.
 
 35
-00:02:10,600 --> 00:02:12,120
-And the rest of the day?
+00:01:59,970 --> 00:02:02,180
+Share it all on WhatsApp.
 
 36
-00:02:12,120 --> 00:02:14,790
-He can compare suppliers on price and quality.
+00:02:04,400 --> 00:02:07,350
+Compare suppliers. Today's buying. Dalali.
 
 37
-00:02:14,790 --> 00:02:16,260
-Know what to buy today.
+00:02:07,350 --> 00:02:10,230
+Profit. And every buyer's full khata.
 
 38
-00:02:16,260 --> 00:02:18,550
-Send a reminder to buyers who owe.
+00:02:14,600 --> 00:02:19,300
+The munim can make entries, but cannot approve a payment.
 
 39
-00:02:20,400 --> 00:02:24,150
-Track dalali, profit, and the full khata of every buyer.
-
-40
-00:02:24,150 --> 00:02:27,850
-Each step is kept in a record that nobody can edit.
-
-41
-00:02:29,800 --> 00:02:33,830
-The munim can write entries, but can never approve a payment.
-
-42
-00:02:35,400 --> 00:02:38,840
-And it all works in English, Hindi, and Gujarati.
-
-43
-00:02:42,200 --> 00:02:44,420
+00:02:21,900 --> 00:02:24,030
 Less confusion. Safer decisions.
 
-44
-00:02:44,420 --> 00:02:47,010
-And a trader who stays in control.
+40
+00:02:24,030 --> 00:02:26,410
+And full control, in your hands.
 
-45
-00:02:51,600 --> 00:02:54,610
+41
+00:02:29,300 --> 00:02:32,010
 Gaddi. Business ka Bharosa, Ek Nazar Mein.
 
