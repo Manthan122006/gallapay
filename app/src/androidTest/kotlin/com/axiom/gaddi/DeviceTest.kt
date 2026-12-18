@@ -48,6 +48,16 @@ class DeviceTest {
             assertEquals(text, listOf("b", "TB-101", 27_450_00L, LocalDate.of(2026, 12, 14), "50100000009083", "HDFC0001234"), listOf(r.supplier.value, r.billNo.value, r.amountPaise.value, r.date.value, r.accountNo.value, r.ifsc.value))
         }
     }
+    /** A designed bill in colour, with a logo, a stamp, month names and ₹ signs that the camera reads as 7. */
+    @Test fun readsADesignedBillWithoutHelp() = runBlocking {
+        val o = InstrumentationRegistry.getInstrumentation().context.assets.open("krishan.webp").use { BitmapFactory.decodeStream(it) }; val p = Paint(Paint.FILTER_BITMAP_FLAG)
+        for ((turn, size) in listOf(0f to 1f, 5f to 1f, -7f to 1f, 90f to 1f, 180f to 1f, 0f to .6f)) {
+            val b = Bitmap.createBitmap(1900, 1900, Bitmap.Config.ARGB_8888); Canvas(b).apply { drawColor(0xFF6B5F50.toInt()); rotate(turn, 950f, 950f); scale(size, size, 950f, 950f); drawBitmap(o, 407f, 226f, p) }
+            val f = File(c.cacheDir, "krishan.jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            val s = Papers.scan(f); val r = MandiReader.readBill(s.text, emptyList(), true, s.big)
+            assertEquals("$turn $size\n${s.text}", listOf("Shree Krishan Traders", "SKT-1789", LocalDate.of(2024, 12, 14), 1_32_300_00L, "123456789012", "HDFC0001234"), listOf(r.printedName.value, r.billNo.value, r.date.value, r.amountPaise.value, r.accountNo.value, r.ifsc.value)); assertEquals(Sure.HIGH, r.amountPaise.sure)
+        }
+    }
     @Test fun readsHindi() = runBlocking { val t = Papers.read(page("रमेश ट्रेडर्स", "मूंग मोगर तीन बोरी", "कुल राशि 27450")); assertTrue(t, t.contains("मूंग") && t.contains("कुल")) }
     @Test fun blankPhotoInventsNothing() = runBlocking { val r = MandiReader.readBill(Papers.read(page("")), supplier); assertNull(r.amountPaise.value); assertNull(r.billNo.value) }
 

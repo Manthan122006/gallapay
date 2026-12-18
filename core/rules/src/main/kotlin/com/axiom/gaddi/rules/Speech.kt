@@ -15,7 +15,7 @@ object NumberWords {
         add(1, "ek"); add(2, "do दोन be"); add(3, "teen tran"); add(4, "char chaar"); add(5, "paanch panch पाच"); add(6, "chhe chah chhah सहा"); add(7, "saat"); add(8, "aath"); add(9, "nau नऊ"); add(10, "das dus दहा")
         add(11, "gyarah अकरा"); add(12, "barah बारा"); add(13, "terah"); add(14, "chaudah"); add(15, "pandrah पंधरा"); add(16, "solah"); add(18, "atharah"); add(20, "bees वीस"); add(25, "pachees पंचवीस"); add(50, "पन्नास"); add(60, "साठ")
     }
-    private val times = mapOf("सौ" to 100, "सो" to 100, "शे" to 100, "સો" to 100, "sau" to 100, "hundred" to 100, "हजार" to 1000, "હજાર" to 1000, "hazar" to 1000, "hazaar" to 1000, "hajar" to 1000, "thousand" to 1000, "लाख" to 100_000, "લાખ" to 100_000, "lakh" to 100_000)
+    private val times = mapOf("सौ" to 100, "सो" to 100, "शे" to 100, "સો" to 100, "sau" to 100, "hundred" to 100, "हजार" to 1000, "હજાર" to 1000, "hazar" to 1000, "hazaar" to 1000, "hajar" to 1000, "thousand" to 1000, "लाख" to 100_000, "લાખ" to 100_000, "lakh" to 100_000, "lac" to 100_000, "lakhs" to 100_000, "crore" to 10_000_000, "करोड़" to 10_000_000, "કરોડ" to 10_000_000)
         .mapKeys { clean(it.key) }
     /** "साढ़े तीन" is 3.5 and "पौने दो सौ" is 175, so these shift the number that follows. */
     private val shift = mapOf("साढ़े" to "0.5", "साडे" to "0.5", "સાડા" to "0.5", "sadhe" to "0.5", "saadhe" to "0.5", "सवा" to "0.25", "સવા" to "0.25", "sava" to "0.25", "पौने" to "-0.25", "પોણા" to "-0.25", "paune" to "-0.25").map { clean(it.key) to BigDecimal(it.value) }.toMap()
@@ -24,18 +24,28 @@ object NumberWords {
     /** One spelling for letters that can be typed two ways, such as ड़, and without the dot under ज़. */
     fun clean(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace("ज़", "ज")
 
+    private val ones = EN.split("|").take(9).toSet(); private val englishTens = setOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    /** Amounts a bill writes out, as in "One Lakh Thirty Two Thousand Three Hundred Rupees Only". */
+    fun spelled(text: String): List<Long> {
+        val runs = mutableListOf(mutableListOf<String>())
+        for (m in token.findAll(text)) clean(m.value).let { w -> if (w in value || w in times) runs.last() += w else if (w != "and" && runs.last().isNotEmpty()) runs += mutableListOf<String>() }
+        return runs.filter { r -> r.size > 1 && r.any { it in times } }.mapNotNull { parse(it)?.toLong() }
+    }
+
     private fun parse(words: List<String>): BigDecimal? {
-        var total = BigDecimal.ZERO; var now: BigDecimal? = null; var add: BigDecimal? = null; var small = true
+        var total = BigDecimal.ZERO; var now: BigDecimal? = null; var add: BigDecimal? = null; var small = true; var tens = false
         for (w in words) {
             val v = value[w] ?: whole[w] ?: w.replace(",", "").takeIf { it.isNotEmpty() && it[0].isDigit() }?.toBigDecimalOrNull(); val m = times[w]
             when {
                 w in shift -> { if (add != null) return null; add = shift.getValue(w) }
-                m != null -> {
+                m != null -> { tens = false
                     val n = (now ?: BigDecimal.ONE) + (add ?: BigDecimal.ZERO); add = null
                     if (m == 100) { if (n >= BigDecimal(100)) return null; now = n * BigDecimal(100); small = true } else { total += n * BigDecimal(m); now = null; small = true }
                 }
+                // English says "thirty two" in two words.
+                tens && w in ones -> { now = now!! + v!!; tens = false }
                 // Two small numbers in a row, "तीन चार", are not one number.
-                v != null -> { if (now != null && (!small || v >= BigDecimal(100))) return null; now = (now ?: BigDecimal.ZERO) + v; small = false }
+                v != null -> { if (now != null && (!small || v >= BigDecimal(100))) return null; now = (now ?: BigDecimal.ZERO) + v; small = false; tens = w in englishTens }
                 else -> return null
             }
         }

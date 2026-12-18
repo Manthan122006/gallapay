@@ -160,7 +160,7 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
         val k = min(size.width / tall.width, size.height / tall.height); val ox = (size.width - tall.width * k) / 2; val oy = (size.height - tall.height * k) / 2; val px = img.width / (scan?.w?.toFloat() ?: img.width.toFloat())
         drawImage(img, IntOffset(0, (tall.top * px).toInt()), IntSize(img.width, (tall.height * px).toInt()), IntOffset(ox.toInt(), oy.toInt()), IntSize((tall.width * k).toInt(), (tall.height * k).toInt()))
         val y = size.height * sweep.value
-        scan?.lines?.forEach { b -> val t = oy + (b.t - tall.top) * k; if (t < y) { val on = used.any { u -> b.text.contains(u, true) || u.contains(b.text, true) }; val o = Offset(ox + b.l * k - 4f, t - 3f); val s = Size((b.r - b.l) * k + 8f, (b.b - b.t) * k + 6f)
+        scan?.lines?.forEach { b -> val t = oy + (b.t - tall.top) * k; if (t < y) { val on = used.any { u -> b.text.contains(u, true) || b.text.length > 2 && u.contains(b.text) }; val o = Offset(ox + b.l * k - 4f, t - 3f); val s = Size((b.r - b.l) * k + 8f, (b.b - b.t) * k + 6f)
             drawRoundRect(if (on) Ink.Thread.copy(alpha = .30f) else Color.White.copy(alpha = .10f), o, s, CornerRadius(8f)); drawRoundRect(if (on) Ink.Gold else Ink.Soft.copy(alpha = .5f), o, s, CornerRadius(8f), Stroke(if (on) 2.dp.toPx() else 1.dp.toPx())) } }
         if (sweep.value < 1f) { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Ink.Thread.copy(alpha = .45f)), y - 60.dp.toPx(), y), Offset(0f, (y - 60.dp.toPx()).coerceAtLeast(0f)), Size(size.width, min(y, 60.dp.toPx()))); drawLine(Ink.Thread, Offset(0f, y), Offset(size.width, y), 2.5.dp.toPx()) }
     }

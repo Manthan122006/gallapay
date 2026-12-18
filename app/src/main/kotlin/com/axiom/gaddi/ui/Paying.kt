@@ -29,7 +29,8 @@ private val typed: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M/yyyy")
 private fun day(s: String): LocalDate? = runCatching { LocalDate.parse(s.trim().replace('-', '/').replace('.', '/'), typed) }.getOrNull()
 
 data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amount: Slot = Slot(), val date: Slot = Slot(), val account: Slot = Slot(), val ifsc: String = "", val deal: String? = null,
-    val qty: String = "", val unit: MandiUnit? = null, val rate: String = "", val rateUnit: MandiUnit? = null, val accountUnread: Boolean = false, val due: String = "") { val slots get() = listOf(supplier, no, amount, date, account) }
+    val qty: String = "", val unit: MandiUnit? = null, val rate: String = "", val rateUnit: MandiUnit? = null, val accountUnread: Boolean = false, val due: String = "", /** Printed on the bill, not in the khata yet. */ val newName: Slot = Slot(), val gstin: String? = null) {
+    val isNew get() = supplier.value.isEmpty() && newName.value.isNotBlank(); val slots get() = listOfNotNull(supplier, no, amount, date, account, newName.takeIf { isNew }) }
 
 @HiltViewModel class BillEditVm @Inject constructor(val repo: Repo, saved: SavedStateHandle) : BaseVm() {
     private val inboxId = saved.get<String>("inbox"); private val action = newId()
@@ -38,8 +39,8 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     var f by mutableStateOf(BillForm(date = Slot(today().format(typed)))); private set
     var deals by mutableStateOf<List<DealRow>>(emptyList()); private set
     init { viewModelScope.launch { inboxId?.let { repo.dao.inboxNow(it) }?.let { i ->
-        original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers(), i.photo != null)
-        f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty(), accountUnread = r.accountUnread, due = r.dueDate.value?.format(typed).orEmpty()); match()
+        original = i; val r = MandiReader.readBill(i.text, repo.knownSuppliers(), i.photo != null, i.photo?.let { p -> Papers.scanOf(p) ?: runCatching { Papers.scan(java.io.File(p)) }.getOrNull() }?.big.orEmpty(), repo.dao.businessNow()?.name.orEmpty())
+        f = BillForm(r.supplier.slot { it }, r.billNo.slot { it }, r.amountPaise.slot(::plain), r.date.slot { it.format(typed) }.let { if (it.value.isEmpty()) Slot() else it }, r.accountNo.slot { it }, r.ifsc.value.orEmpty(), accountUnread = r.accountUnread, due = r.dueDate.value?.format(typed).orEmpty(), newName = r.printedName.slot { it }, gstin = r.gstin); match()
     } } }
     /** Spoken words fill only what was said; every filled line still goes past the owner. */
     fun hear(t: String) = act { val r = MandiReader.readBill(t, repo.knownSuppliers()); fun Slot.take(n: Slot) = if (n.heard.isEmpty()) this else hear(n.copy(sure = Sure.CHECK))
@@ -51,15 +52,16 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         deals = if (f.supplier.value.isEmpty()) emptyList() else repo.dao.purchasesNow(f.supplier.value)
         f = f.copy(deal = (deals.firstOrNull { it.deal.amountPaise == Money.parse(f.amount.value) } ?: deals.firstOrNull())?.deal?.id)
     }
-    val ready get() = f.supplier.value.isNotEmpty() && f.no.value.isNotBlank() && (Money.parse(f.amount.value) ?: 0) > 0 && day(f.date.value) != null && f.slots.none { it.needsCheck } && lineOk && (f.due.isBlank() || day(f.due) != null) && (!f.accountUnread || f.account.value.isNotBlank())
+    val ready get() = (f.supplier.value.isNotEmpty() || f.isNew) && f.no.value.isNotBlank() && (Money.parse(f.amount.value) ?: 0) > 0 && day(f.date.value) != null && f.slots.none { it.needsCheck } && lineOk && (f.due.isBlank() || day(f.due) != null) && (!f.accountUnread || f.account.value.isNotBlank())
     /** What still stops the checks, in the order it appears on the slip. */
-    val missing get() = when { f.supplier.value.isEmpty() -> "Choose the supplier."; f.no.value.isBlank() -> "Add the bill number."; day(f.date.value) == null -> "Add the bill date."; (Money.parse(f.amount.value) ?: 0) <= 0 -> "Add the amount."; !lineOk -> "Finish the quantity and rate, or clear both."; else -> null }
+    val missing get() = when { f.supplier.value.isEmpty() && !f.isNew -> "Choose the supplier."; f.no.value.isBlank() -> "Add the bill number."; day(f.date.value) == null -> "Add the bill date."; (Money.parse(f.amount.value) ?: 0) <= 0 -> "Add the amount."; !lineOk -> "Finish the quantity and rate, or clear both."; else -> null }
     private val lineOk get() = (f.qty.isBlank() && f.rate.isBlank()) || (Quantity.parse(f.qty) != null && f.unit != null && Money.parse(f.rate) != null && f.rateUnit != null)
     fun save(done: (String) -> Unit) = act {
         val line = f.qty.isNotBlank()
-        done(repo.saveBill(Bill(newId(), f.supplier.value, f.no.value.trim(), Money.parse(f.amount.value)!!, day(f.date.value)!!.toEpochDay(), f.account.value.ifBlank { null }, f.ifsc.ifBlank { null }, f.deal,
-            if (line) Quantity.parse(f.qty) else null, if (line) f.unit else null, if (line) Money.parse(f.rate) else null, if (line) f.rateUnit else null, original?.photo, inboxId, BillStatus.OPEN, System.currentTimeMillis(), action, day(f.due)?.toEpochDay()),
-            listOfNotNull(f.supplier.record("Supplier"), f.no.record("Bill number"), f.amount.record("Amount"), f.date.record("Date"), f.account.record("Account"))))
+        val bill = Bill(newId(), f.supplier.value.ifEmpty { null }, f.no.value.trim(), Money.parse(f.amount.value)!!, day(f.date.value)!!.toEpochDay(), f.account.value.ifBlank { null }, f.ifsc.ifBlank { null }, f.deal,
+            if (line) Quantity.parse(f.qty) else null, if (line) f.unit else null, if (line) Money.parse(f.rate) else null, if (line) f.rateUnit else null, original?.photo, inboxId, BillStatus.OPEN, System.currentTimeMillis(), action, day(f.due)?.toEpochDay())
+        val read = listOfNotNull(if (f.isNew) f.newName.record("Supplier") else f.supplier.record("Supplier"), f.no.record("Bill number"), f.amount.record("Amount"), f.date.record("Date"), f.account.record("Account"))
+        done(if (f.isNew) repo.saveBillFromNew(bill, f.newName.value, f.gstin, read) else repo.saveBill(bill, read))
     }
 }
 
@@ -70,7 +72,8 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         if (vm.original == null) { if (say) Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(16.dp)) { CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) { SpeakPanel("“Trader B ka bill number 101, total 27,450 rupaye”") { t, last -> if (last) vm.hear(t) } } } else Second("Speak the bill", icon = R.drawable.ic_mic) { say = true } }
         vm.original?.let { Original(it.text, it.photo, f.slots.filter { x -> x.value == x.heard }.map { x -> x.source }.filter { x -> x.length > 2 }.toSet()) }
         Parchi {
-            SlipRow("Supplier", parties.firstOrNull { it.party.id == f.supplier.value }?.party?.name, listOf(f.supplier), { vm.set(f.copy(supplier = f.supplier.ok())) }) { edit = "who" }
+            SlipRow("Supplier", if (f.isNew) f.newName.value else parties.firstOrNull { it.party.id == f.supplier.value }?.party?.name, listOf(if (f.isNew) f.newName else f.supplier), { vm.set(f.copy(supplier = f.supplier.ok(), newName = f.newName.ok())) }) { edit = "who" }
+            if (f.isNew) Soft("New supplier. Gaddi adds them when you run the checks.")
             SlipRow("Bill number", f.no.value.ifBlank { null }, listOf(f.no), { vm.set(f.copy(no = f.no.ok())) }) { edit = "no" }
             SlipRow("Bill date", day(f.date.value)?.format(dayFormat), listOf(f.date), { vm.set(f.copy(date = f.date.ok())) }) { edit = "date" }
             SlipRow("Pay by", day(f.due)?.let { dayWord(it.toEpochDay()) }, emptyList(), {}, "Not on the bill") { edit = "due" }
@@ -83,7 +86,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         if (more) { Entry("Quantity on the bill", f.qty, { vm.set(f.copy(qty = it)) }, number = true); Chips(MandiUnit.entries, f.unit, { it.label }) { vm.set(f.copy(unit = it)) }; Entry("Rate on the bill (₹)", f.rate, { vm.set(f.copy(rate = it)) }, number = true); Soft("Rate per"); Chips(MandiUnit.entries, f.rateUnit, { it.label }) { vm.set(f.copy(rateUnit = it)) } }
         else TextButton({ more = true }) { Text("Also compare quantity and rate") }
         Heading("Which purchase is this for?")
-        if (f.supplier.value.isEmpty()) Soft("Choose the supplier first.") else if (vm.deals.isEmpty()) Soft("No purchase is saved for this supplier, so the bill will stay on HOLD.")
+        if (f.supplier.value.isEmpty() && !f.isNew) Soft("Choose the supplier first.") else if (vm.deals.isEmpty()) Soft("No purchase is saved for this supplier, so the bill will stay on HOLD.")
         else Ledger(vm.deals.take(8)) { d -> Line("${d.deal.slipNo}, ${d.itemName}", d.deal.createdAt.toDay().format(dayFormat), Money.format(d.deal.amountPaise), trailing = { RadioButton(f.deal == d.deal.id, null) }, onClick = { vm.set(f.copy(deal = d.deal.id)) }) }
     }
     when (edit) {

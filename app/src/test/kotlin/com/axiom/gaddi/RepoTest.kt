@@ -243,4 +243,10 @@ class RepoTest {
         val iqbal = com.axiom.gaddi.ui.given("iqbal"); fun heard(v: String) = com.axiom.gaddi.ui.Slot(v, v, v, Sure.HIGH)
         assertEquals("iqbal", iqbal.hear(com.axiom.gaddi.ui.Slot()).value); assertFalse(iqbal.hear(heard("iqbal")).needsCheck); val other = iqbal.hear(heard("patil")); assertEquals("patil", other.value); assertTrue("a different name is shown for a look", other.needsCheck); assertEquals("iqbal", other.hear(com.axiom.gaddi.ui.Slot()).value); assertEquals("shah", iqbal.edit("shah").hear(heard("patil")).value)
     }
+    @Test fun billFromSomeoneNewSavesThemButTrustsNothing() = runBlocking {
+        val s = supplier(); val d = deal(form(s, moong(), DealKind.PURCHASE)); val b = bill(s, d).copy(supplierId = null, dealId = null, accountNo = "123456789012"); val id = repo.saveBillFromNew(b, "Shree Krishan Traders", "24ABCDE1234F1Z5", emptyList()); assertEquals("a second tap adds nothing", id, repo.saveBillFromNew(b, "Shree Krishan Traders", null, emptyList()))
+        val p = db.dao().partiesNow().single { it.name == "Shree Krishan Traders" }; assertEquals(PartyType.SUPPLIER to "24ABCDE1234F1Z5", p.type to p.gstin); assertNull("the phone on a bill must not prove its own account", p.phone); assertNull(db.dao().accountNow(p.id))
+        assertEquals(p.id, db.dao().billNow(id)!!.supplierId); assertEquals(Decision.HOLD, verdict(id).decision); assertTrue(verdict(id).findings.any { it.rule == Rule.NO_SAVED_ACCOUNT }); fails { repo.approve(id) }
+        val n = db.dao().partiesNow().size; fails { repo.saveBillFromNew(b.copy(id = "z", actionId = "z", billNo = ""), "Nobody Traders", null, emptyList()) }; assertEquals("a bill that fails leaves no supplier behind", n, db.dao().partiesNow().size)
+    }
 }

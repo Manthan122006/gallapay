@@ -33,7 +33,7 @@ val dayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Loc
 
 /** One line of text and where it sits on the photo. */
 data class Box(val text: String, val l: Int, val t: Int, val r: Int, val b: Int)
-class Scan(val text: String, val w: Int, val h: Int, val lines: List<Box>) { /** The scanning sweep plays once per photo. */ var seen = false }
+class Scan(val text: String, val w: Int, val h: Int, val lines: List<Box>, /** The largest lines in the top half, biggest first. */ val big: List<String> = emptyList()) { /** The scanning sweep plays once per photo. */ var seen = false }
 
 object Papers {
     private const val MAX = 2400
@@ -88,7 +88,7 @@ object Papers {
                 val row = rows.lastOrNull()
                 if (row != null && kotlin.math.abs(row.map { it.y }.average() - l.y) < l.h * 0.5) row += l else rows += mutableListOf(l)
             }
-            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { it.l.text } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }).also { scans.put(f.path, it) }
+            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { it.l.text } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }, lines.take(lines.size / 2 + 1).sortedByDescending { it.h }.take(8).map { it.l.text }).also { scans.put(f.path, it) }
         } finally { latin.close(); hindi.close() }
     }
 }

@@ -52,7 +52,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     }
 
     suspend fun knownParties() = dao.partiesNow().map { known(it.id, it.name, it.aliases) }
-    suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { known(it.id, it.name, it.aliases) }
+    suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { p -> known(p.id, p.name, p.aliases).let { it.copy(aliases = it.aliases + listOfNotNull(p.gstin)) } }
     suspend fun knownItems() = dao.itemsNow().map { i -> known(i.id, i.name, i.aliases).let { it.copy(aliases = it.aliases + GoodsNames.also(i.name)) } }
 
     suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String, lang: Tongue? = null, gstin: String? = null): String = db.withTransaction {
@@ -84,12 +84,12 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
 
     // ---- Inbox ----
     suspend fun receive(text: String, source: String, photo: String? = null, as_: InboxKind? = null, audio: String? = null): String = db.withTransaction {
-        val kind = as_ ?: classify(text)
+        val kind = as_ ?: classify(text, photo != null)
         InboxItem(newId(), kind, text.trim(), source, photo, now(), audio = audio).also { dao.add(it); log("${kind.label} received ($source)", it.id) }.id
     }
-    suspend fun classify(text: String): InboxKind {
+    suspend fun classify(text: String, photo: Boolean = false): InboxKind {
         val items = knownItems()
-        val bill = MandiReader.readBill(text, emptyList())
+        val bill = MandiReader.readBill(text, emptyList(), photo)
         val saysNew = Regex("new|naya|nava|change|badal|badla|updated?|नया|नवीन|बदल|નવું|બદલ", RegexOption.IGNORE_CASE).containsMatchIn(text)
         val deal = MandiReader.readDeal(text, emptyList(), items)
         return when {
@@ -178,6 +178,11 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     }
 
     // ---- Bills ----
+    /** A bill from someone new saves them as a supplier too. The phone on the bill is never kept, because it must not be able to prove its own bank account. */
+    suspend fun saveBillFromNew(b: Bill, name: String, gstin: String?, fields: List<ReadField>): String = db.withTransaction {
+        dao.billByAction(b.actionId)?.let { return@withTransaction it.id }
+        saveBill(b.copy(supplierId = saveParty(null, name, PartyType.SUPPLIER, null, null, "", gstin = gstin?.takeIf(GstRule::valid))), fields)
+    }
     suspend fun saveBill(b: Bill, fields: List<ReadField> = emptyList()): String = db.withTransaction {
         dao.billByAction(b.actionId)?.let { return@withTransaction it.id }
         require(b.billNo.isNotBlank() && b.amountPaise > 0) { "Bill number and amount are needed" }

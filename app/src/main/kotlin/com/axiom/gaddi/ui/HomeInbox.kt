@@ -186,7 +186,7 @@ private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> {
     fun picked(c: Context, uri: Uri, kind: InboxKind, done: (String) -> Unit) = act { done(photo(c, Papers.import(c, uri), "Photo", kind)) }
     fun shot(c: Context, f: File, kind: InboxKind, done: (String) -> Unit) = act { Papers.tidy(f); done(photo(c, f, "Camera", kind)) }
     private suspend fun photo(c: Context, f: File, source: String, kind: InboxKind?): String {
-        val text = Papers.read(f); return repo.receive(text, source, f.path, kind ?: repo.classify(text).takeIf { it != InboxKind.OTHER && it != InboxKind.ORDER } ?: InboxKind.BILL)
+        val text = Papers.read(f); return repo.receive(text, source, f.path, kind ?: repo.classify(text, true).takeIf { it != InboxKind.OTHER && it != InboxKind.ORDER } ?: InboxKind.BILL)
     }
 }
 
