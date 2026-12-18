@@ -1,0 +1,113 @@
+[
+ {
+  "id": "a1",
+  "text": "Six in the morning. APMC Vashi is already awake.",
+  "speed": 0.96
+ },
+ {
+  "id": "a2",
+  "text": "Trucks arrive. Traders negotiate. The phone never stops ringing.",
+  "speed": 0.96
+ },
+ {
+  "id": "a3",
+  "text": "For Rameshbhai, a grain trader, the day is a string of decisions. And every one of them is money.",
+  "speed": 0.96
+ },
+ {
+  "id": "b1",
+  "text": "Customer orders are buried in messages. Bills come on paper. Credit lives in his memory.",
+  "speed": 0.96
+ },
+ {
+  "id": "b2",
+  "text": "And one wrong payment can cost him real money.",
+  "speed": 0.96
+ },
+ {
+  "id": "c1",
+  "text": "Meet Gaddi. The whole business of a mandi trader, in one place.",
+  "speed": 0.96
+ },
+ {
+  "id": "d1",
+  "text": "One look, and he knows what he will get, what he must pay, and what needs him today.",
+  "speed": 0.96
+ },
+ {
+  "id": "e1",
+  "text": "A new order. He says it, or types it, just the way he talks. Gaddi fills in the deal slip: buyer, goods, quantity, rate and total.",
+  "speed": 0.96
+ },
+ {
+  "id": "e2",
+  "text": "But Shah Kirana already owes twenty seven thousand six hundred. This deal would cross the credit limit. So Gaddi warns him, before the goods leave. The decision stays his.",
+  "speed": 0.96
+ },
+ {
+  "id": "f1",
+  "text": "Now, a supplier's bill. He takes a photo. With no internet, Gaddi reads the supplier, bill number, dates, account and amount.",
+  "speed": 0.96
+ },
+ {
+  "id": "f2",
+  "text": "Then fixed rules check it. Is it new? Is the account right? Does it match the purchase? Everything agrees. Pay.",
+  "speed": 0.96
+ },
+ {
+  "id": "f3",
+  "text": "He approves with his PIN, and Gaddi hands over to his UPI app. Gaddi never moves money by itself.",
+  "speed": 0.96
+ },
+ {
+  "id": "g1",
+  "text": "The same bill comes again. Blocked.",
+  "speed": 0.96
+ },
+ {
+  "id": "g2",
+  "text": "Then, this one. Same supplier. Same goods. Everything looks right.",
+  "speed": 0.96
+ },
+ {
+  "id": "g3",
+  "text": "But the bank account has changed. Gaddi says, hold.",
+  "speed": 0.92
+ },
+ {
+  "id": "g4",
+  "text": "Call the number you already trust, before you pay.",
+  "speed": 0.96
+ },
+ {
+  "id": "h1",
+  "text": "And the rest of the day? He can compare suppliers on price and quality. Know what to buy today. Send a reminder to buyers who owe.",
+  "speed": 0.96
+ },
+ {
+  "id": "h2",
+  "text": "Track dalali, profit, and the full khata of every buyer. Each step is kept in a record that nobody can edit.",
+  "speed": 0.96
+ },
+ {
+  "id": "h25",
+  "text": "The munim can write entries, but can never approve a payment.",
+  "speed": 0.96
+ },
+ {
+  "id": "h3",
+  "text": "And it all works in English, Hindi, and Gujarati.",
+  "speed": 0.96
+ },
+ {
+  "id": "i1",
+  "text": "Less confusion. Safer decisions. And a trader who stays in control.",
+  "speed": 0.96
+ },
+ {
+  "id": "j1",
+  "text": "Gaddi. Business ka Bharosa, Ek Nazar Mein.",
+  "hi": "गद्दी। बिज़नेस का भरोसा, एक नज़र में।",
+  "speed": 0.96
+ }
+]

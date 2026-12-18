@@ -1,0 +1,9 @@
+node_modules/
+raw/
+render/
+env.sh
+.hyperframes/
+__pycache__/
+assets/*.wav
+audio/
+assets/screen.mp4
