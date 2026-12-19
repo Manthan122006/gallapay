@@ -36,6 +36,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #131d3
 #disc { position: absolute; left: 960px; top: 540px; width: 200px; height: 200px; margin: -100px; border-radius: 50%; background: linear-gradient(#ffe9ae, #f4b54e); }
 #brand { background: #172440; } #sun { position: absolute; left: 1270px; top: 735px; width: 336px; height: 336px; margin: -168px; border-radius: 50%; background: linear-gradient(#ffe9ae, #f4b54e); } #brandscale { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 #word { position: absolute; left: 0; width: 1920px; top: 628px; text-align: center; color: #fff; font-size: 168px; font-weight: 800; letter-spacing: -.045em; line-height: 1; } #word span { color: var(--lgold); font-size: 120px; letter-spacing: 0; margin-left: 26px; } #tag { position: absolute; left: 0; width: 1920px; top: 830px; text-align: center; color: #e9ddbf; font-size: 46px; font-weight: 600; }
+.who { position: absolute; left: 0; width: 760px; padding: 28px 36px 30px; border-radius: 28px; background: var(--navy); color: #fff; } .who b { font-size: 64px; font-weight: 800; letter-spacing: -.03em; } .who u { text-decoration: none; color: var(--lgold); font-size: 36px; font-weight: 700; margin-left: 24px; } .who span { display: block; font-size: 34px; font-weight: 600; margin-top: 8px; color: #dfe5f1; }
 #credit { position: absolute; left: 0; width: 1920px; top: 1010px; text-align: center; color: #8f9bb8; font-size: 21px; font-weight: 600; }
 .w { position: absolute; left: 1290px; top: 0; width: 560px; height: 1080px; } .w h2 { position: absolute; top: 300px; font-size: 70px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; color: var(--navy); white-space: nowrap; } .w .tiny { top: 490px; width: 520px; font-size: 32px; color: var(--navy); } .w .ill { top: 860px; font-size: 22px; color: var(--soft); width: 420px; } .w .lg { position: absolute; top: 500px; } .w .lg b { display: block; font-size: 52px; font-weight: 800; line-height: 1.5; color: var(--navy); }
 .chat { position: absolute; left: 720px; top: 70px; width: 480px; height: 860px; border-radius: 54px; background: #efe7da; box-shadow: 0 50px 100px rgba(22,24,40,.34), 0 0 0 16px #0f131d; overflow: hidden; } .ch { display: flex; align-items: center; gap: 16px; background: #14614f; color: #fff; padding: 34px 26px 20px; font-size: 27px; font-weight: 700; } .ch small { display: block; font-size: 19px; font-weight: 600; opacity: .85; } .ch i { width: 58px; height: 58px; border-radius: 50%; background: var(--lgold); color: var(--navy); display: grid; place-items: center; font-style: normal; font-size: 30px; font-weight: 800; }
@@ -45,7 +46,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #131d3
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="156" data-width="1920" data-height="1080" data-fps="30">
+<div id="root" data-composition-id="main" data-start="0" data-duration="178.7" data-width="1920" data-height="1080" data-fps="30">
   <canvas id="art" class="full" width="1920" height="1080"></canvas>
   <div id="clock"><b>6:00 AM</b><span>APMC Market, Vashi</span></div>
   <svg id="threads" class="full" viewBox="0 0 1920 1080" fill="none" stroke="#d8553f" stroke-width="4" stroke-linecap="round"></svg>
@@ -64,7 +65,11 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #131d3
   <div id="stage" class="full"><div id="rules"></div><div id="margin"></div></div>
   <div id="dark" class="full"></div>
 
-  <div class="p" id="p0"><h2 style="top:330px;font-size:190px;letter-spacing:-.05em">Gaddi</h2><div class="big" style="top:560px;color:var(--gold);font-size:100px;font-weight:800">गद्दी</div><div class="tiny" style="top:730px;font-size:40px;color:var(--navy)">Business ka Bharosa, Ek Nazar Mein.</div><div class="tiny" id="pinl" style="top:812px;font-size:32px;color:var(--gold);font-weight:700">Opens only with the PIN</div></div>
+  <div class="p" id="p0"><h2 style="top:330px;font-size:190px;letter-spacing:-.05em">Gaddi</h2><div class="big" style="top:560px;color:var(--gold);font-size:100px;font-weight:800">गद्दी</div><div class="tiny" style="top:730px;font-size:40px;color:var(--navy)">Business ka Bharosa, Ek Nazar Mein.</div></div>
+  <div class="p" id="p15"><h2>Trader or broker?</h2><div class="who" id="wt" style="top:300px"><b>Trader</b><u>earns the margin</u><span>Stock, bills, credit and profit</span></div><div class="who" id="wb" style="top:560px"><b>Broker</b><u>earns the dalali</u><span>Sauda, matching and follow-up</span></div></div>
+  <div class="p r" id="p16"><h2>For a broker:<br>one sauda, two sides</h2><div class="rows" style="top:400px;width:740px"><div class="row">Seller<b>Trader B</b></div><div class="row">Buyer<b>Shah Kirana</b></div><div class="row">Goods, between them<b>₹27,600</b></div><div class="row">Dalali earned<b style="color:var(--green);font-size:58px">₹552</b></div></div></div>
+  <div class="p r" id="p17"><h2>Who wants it.<br>Who has it.</h2><div class="big" style="top:400px">Patil Traders wants<b style="font-size:76px">8 bori Moong</b></div><div class="big" style="top:610px;color:var(--gold)">Best seller today<b style="font-size:76px">Trader B, ₹91.50</b></div></div>
+  <div class="p r" id="p18"><h2>Has the buyer<br>paid the seller?</h2><div class="stamp" id="s18" style="left:0;top:400px;color:var(--amber);font-size:100px">LATE</div><div class="big" style="top:620px;font-size:46px;color:var(--navy);white-space:normal;width:740px;line-height:1.3">Gaddi writes the reminder. The broker sends it on WhatsApp.</div></div>
   <div class="p" id="p1"><h2>The whole day,<br>at one glance</h2><div class="big" style="top:400px">To collect<b style="color:var(--green)">₹<span id="n1">0</span></b></div><div class="big" style="top:606px">To pay<b>₹<span id="n2">0</span></b></div><div class="big" style="top:826px;font-size:44px;color:var(--amber)">What to do first</div></div>
   <div class="p" id="p2"><h2>Say it, or type it</h2><div class="quote" style="top:256px">“Shah Kirana ko 3 bori moong mogar dena, 92 rupaye kilo”</div><div class="rows" style="top:420px"><div class="row">Buyer<b>Shah Kirana</b></div><div class="row">Goods<b>Moong Mogar A</b></div><div class="row">Quantity<b>3 bori</b></div><div class="row">Rate<b>₹92 per kg</b></div><div class="row">Total<b>₹27,600</b></div></div><div class="tiny" style="top:884px;font-size:21px">Typed in this recording. Voice uses the phone's own speech service.</div></div>
   <div class="p r" id="p3"><h2>Will this cross<br>the credit limit?</h2><div class="rows" style="top:370px;width:720px"><div class="row">Already due<b>₹27,600</b></div><div class="row">This deal<b>₹27,600</b></div><div class="row">Together<b style="color:var(--red);font-size:54px">₹55,200</b></div></div><div class="bar" style="top:672px;width:720px"><i id="b1" style="width:314px;background:var(--navy)"></i><i id="b2" style="left:314px;width:314px;background:var(--gold)"></i></div><div id="lim" style="position:absolute;left:566px;top:650px;width:6px;height:98px;background:var(--red);border-radius:3px"></div><div class="tiny" id="limt" style="top:754px;left:420px;width:300px;text-align:center;color:var(--red);font-size:27px;font-weight:700">Limit ₹50,000</div><div class="stamp" id="s3" style="left:0;top:800px;color:var(--amber);font-size:88px">WARN</div><div class="tiny" id="own3" style="left:430px;top:822px;font-size:36px;color:var(--navy);width:300px;font-weight:700">Before the goods leave</div></div>
@@ -94,15 +99,19 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #131d3
   <div class="chat" id="cP"><div class="ch"><i>R</i><div>Rameshbhai Trading<small>Patil Traders' phone</small></div></div>
     <div class="bub" id="m4"><div class="vn"><svg viewBox="0 0 40 40" width="62"><circle cx="20" cy="20" r="20" fill="#1E7A4C"/><path d="M15 11l14 9-14 9z" fill="#fff"/></svg><div class="wave" id="wave2"></div></div><small class="vt">0:06</small></div></div>
 
-  <div id="phone"><div id="bezel"></div><div id="glass"><video id="screen" class="clip" src="assets/screen.mp4" data-start="19.9" data-duration="120.5" data-track-index="1" muted playsinline></video><div id="hide"></div><canvas id="taps" width="760" height="1317"></canvas></div></div>
+  <div id="phone"><div id="bezel"></div><div id="glass"><video id="screen" class="clip" src="assets/screen.mp4" data-start="19.9" data-duration="143.2" data-track-index="1" muted playsinline></video><div id="hide"></div><canvas id="taps" width="760" height="1317"></canvas></div></div>
 
   <div id="disc"></div>
   <div id="brand" class="full"></div><div id="sun"></div><canvas id="brandscale" width="1920" height="1080"></canvas><div id="credit">Music: “Vadodora” by Kevin MacLeod (incompetech.com), CC BY 4.0, edited</div><div id="word">Gaddi<span>गद्दी</span></div><div id="tag">Business ka Bharosa, Ek Nazar Mein.</div>
   <div id="cap"><span></span></div>
-  <audio id="sound" class="clip" src="assets/mix.wav" data-start="0" data-duration="156" data-track-index="2" data-volume="1"></audio>
+  <audio id="sound" class="clip" src="assets/mix.wav" data-start="0" data-duration="178.7" data-track-index="2" data-volume="1"></audio>
 </div>
 <script>
-const F = window.FILM, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], tl = gsap.timeline({ paused: true }), END = 156, CALM = 140.5;
+const F = window.FILM, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], tl = gsap.timeline({ paused: true }), A = 5.2, B = 17.5, END = 156 + A + B, CALM = 140.5 + A + B, Z = A + B;
+/* Two scenes were added after the first cut. Everything planned before them moves by this much. */
+const late = t => t + (t >= 26 ? A : 0) + (t >= 123.1 ? B : 0), raw = { to: tl.to.bind(tl), fromTo: tl.fromTo.bind(tl), set: tl.set.bind(tl) }; let isNew = false;
+for (const k in raw) tl[k] = (...a) => { const i = a.length - 1; if (!isNew) a[i] = late(a[i]); raw[k](...a); return tl; };
+const fresh = f => { isNew = true; f(); isNew = false; };
 const ctx = $("#art").getContext("2d"), tc = $("#taps").getContext("2d"), bs = $("#brandscale").getContext("2d"), capEl = $("#cap span"), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ez = k => { k = cl(k); return k * k * (3 - 2 * k); };
 for (const w of ["#wave", "#wave2"]) $(w).innerHTML = F.env.map(v => `<i style="height:${Math.max(8, v * 100)}%"></i>`).join("");
 const W1 = $$("#wave i"), W2 = $$("#wave2 i"), SAY = $$("#sayt span"), ST = [0, .94, 1.52, 2.8, 3.26, 3.6, 3.74, 4.14, 4.54, 5.02, 5.36, 5.86];
@@ -110,13 +119,13 @@ const W1 = $$("#wave i"), W2 = $$("#wave2 i"), SAY = $$("#sayt span"), ST = [0, 
 function draw(t) {
   ctx.globalAlpha = 1;
   if (t < 20.4) { if (t < 5) Art.dawn(ctx, t * 1.35); if (t >= 4.6 && t < 9.6) t < 5 ? fade(() => Art.aisle(ctx, t - 4.6), (t - 4.6) / .4) : Art.aisle(ctx, t - 4.6); if (t >= 9.2) t < 9.6 ? fade(() => Art.trader(ctx, t, 0), (t - 9.2) / .4) : Art.trader(ctx, t, 0); }
-  else if (t > CALM - 1 && t < 153) Art.trader(ctx, t, 1); else if (t >= 153) Art.dawn(ctx, (t - END) * 1.35);
+  else if (t > CALM - 1 && t < 153 + Z) Art.trader(ctx, t, 1); else if (t >= 153 + Z) Art.dawn(ctx, (t - END) * 1.35);
   tc.clearRect(0, 0, 760, 1317); const k = 760 / 1080;
-  for (const [a, x, y, x2, d] of F.taps) { if (a < 26) continue; const q = t - a; if (q < -.3 || q > (d || 0) + .5) continue; const m = d ? ez(q / d) : 0, px = (x + ((x2 || x) - x) * m) * k, py = y * k, o = q < 0 ? (q + .3) / .3 : q > (d || 0) ? 1 - (q - (d || 0)) / .5 : 1, r = q < 0 ? 40 - 14 * (q + .3) / .3 : 26 + (q > (d || 0) ? (q - (d || 0)) * 70 : 0); tc.globalAlpha = cl(o) * .85; tc.fillStyle = "rgba(242,200,115,.5)"; tc.strokeStyle = "#B8892B"; tc.lineWidth = 4; tc.beginPath(); tc.arc(px, py, r, 0, 7); tc.fill(); tc.stroke(); }
-  bs.clearRect(0, 0, 1920, 1080); if (t > 147 && t < 156) { const u = t - 148.3, o = ez(u / .5) * (1 - ez((t - 153.5) / .5)); if (o > 0) { bs.globalAlpha = o; Art.scale(bs, 960, 318, .92, .16 * Math.exp(-u * .75) * Math.cos(u * 2.6), { norod: 1 }); } bs.globalAlpha = 1; }
+  for (const [a, x, y, x2, d] of F.taps) { if (a < 24) continue; const q = t - a; if (q < -.3 || q > (d || 0) + .5) continue; const m = d ? ez(q / d) : 0, px = (x + ((x2 || x) - x) * m) * k, py = y * k, o = q < 0 ? (q + .3) / .3 : q > (d || 0) ? 1 - (q - (d || 0)) / .5 : 1, r = q < 0 ? 40 - 14 * (q + .3) / .3 : 26 + (q > (d || 0) ? (q - (d || 0)) * 70 : 0); tc.globalAlpha = cl(o) * .85; tc.fillStyle = "rgba(242,200,115,.5)"; tc.strokeStyle = "#B8892B"; tc.lineWidth = 4; tc.beginPath(); tc.arc(px, py, r, 0, 7); tc.fill(); tc.stroke(); }
+  bs.clearRect(0, 0, 1920, 1080); if (t > 147 + Z && t < END) { const u = t - 148.3 - Z, o = ez(u / .5) * (1 - ez((t - 153.5 - Z) / .5)); if (o > 0) { bs.globalAlpha = o; Art.scale(bs, 960, 318, .92, .16 * Math.exp(-u * .75) * Math.cos(u * 2.6), { norod: 1 }); } bs.globalAlpha = 1; }
   const n = t - F.vo.note, done = n / F.dur.note; W1.forEach((e, i) => { const on = i / 44 <= done; e.style.background = on ? "#F2C873" : "#4b5b80"; e.style.transform = on && n < F.dur.note && Math.abs(i / 44 - done) < .05 ? "scaleY(1.25)" : "none"; }); SAY.forEach((e, i) => e.style.color = n >= ST[i] - .05 ? "#fff" : "#7c8aac");
-  const p2 = (t - 111.9) / 3.6; W2.forEach((e, i) => e.style.background = i / 44 <= p2 ? "#1E7A4C" : "#b9b4a6");
-  const c = t > 149 ? null : F.caps.find(c => t >= c[0] - .05 && t < c[1]); capEl.textContent = c ? c[2] : ""; capEl.style.visibility = c ? "visible" : "hidden";
+  const p2 = (t - 111.9 - A) / 3.6; W2.forEach((e, i) => e.style.background = i / 44 <= p2 ? "#1E7A4C" : "#b9b4a6");
+  const c = t > 149 + Z ? null : F.caps.find(c => t >= c[0] - .05 && t < c[1]); capEl.textContent = c ? c[2] : ""; capEl.style.visibility = c ? "visible" : "hidden";
 }
 const off = document.createElement("canvas"); off.width = 1920; off.height = 1080;
 function fade(fn, a) { const keep = off.getContext("2d"); keep.globalAlpha = 1; keep.drawImage(ctx.canvas, 0, 0); fn(); ctx.globalAlpha = 1 - ez(a); ctx.drawImage(off, 0, 0); ctx.globalAlpha = 1; }
@@ -127,9 +136,9 @@ const show = (s, a, b) => { gsap.set(s, { opacity: 0 }); tl.to(s, { opacity: 1, 
 const rise = (s, a, o = {}) => tl.fromTo(s, { opacity: 0, y: 34, ...o.from }, { opacity: 1, y: 0, x: 0, duration: .5, ease: "power3.out", stagger: o.st || 0 }, a);
 const slam = (s, a, rot = -6) => tl.fromTo(s, { opacity: 0, scale: 2.1, rotation: rot + 8 }, { opacity: 1, scale: 1, rotation: rot, duration: .24, ease: "power4.in" }, a - .24).fromTo(s, { x: 0 }, { x: 7, duration: .05, yoyo: true, repeat: 3 }, a);
 const pop = (s, a) => tl.fromTo(s, { opacity: 0, scale: .5, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: .4, ease: "back.out(1.7)" }, a);
-const cams = [], cam = (a, d, cx, cy, s, fx = .5, fy = .5, ease = "power3.inOut") => cams.push([a, d, { x: cx - fx * 760 * s, y: cy - fy * 1317 * s, scale: s, ease }]);
+const cams = [], cam = (a0, d, cx, cy, s, fx = .5, fy = .5, ease = "power3.inOut") => cams.push([isNew ? a0 : late(a0), d, { x: cx - fx * 760 * s, y: cy - fy * 1317 * s, scale: s, ease }]);
 const ticks = (p, at) => $$(p + " .step").forEach((e, i) => { rise(e, at[i] - .25); tl.fromTo(e.querySelectorAll("i,svg"), { scale: 0 }, { scale: 1, duration: .3, ease: "back.out(2)", transformOrigin: "50% 50%" }, at[i]); });
-const R = 1440, L = 480, C = 500, B = .645;
+const R = 1440, L = 480, C = 500, K = .645;
 /* ---- market and the problem ---- */
 tl.fromTo("#art", { scale: 1.1 }, { scale: 1, duration: 4.8, ease: "sine.out" }, 0).fromTo("#art", { scale: 1 }, { scale: 1.07, duration: 4.5, ease: "none", immediateRender: false }, 4.8).fromTo("#art", { scale: 1.1 }, { scale: 1.02, duration: 1.4, ease: "sine.out", immediateRender: false }, 9.4).to("#art", { scale: 1.16, duration: 7.8, ease: "sine.in" }, 11.2);
 gsap.set("#clock", { opacity: 0 }); tl.to("#clock", { opacity: 1, duration: .5 }, .7).to("#clock", { opacity: 0, duration: .4 }, 4.1);
@@ -140,33 +149,39 @@ tl.to(svg, { opacity: 0, duration: .2 }, 17.8);
 /* ---- reveal ---- */
 gsap.set("#disc", { scale: 0 }); gsap.set(["#stage", "#dark", "#brand", "#sun", "#word", "#tag", "#credit", ".chat", ".bub"], { opacity: 0 });
 tl.fromTo("#disc", { scale: 0 }, { scale: .9, duration: .45, ease: "power2.out" }, 18.5).to("#disc", { scale: 13, duration: .55, ease: "power3.in" }, 19.05).set("#stage", { opacity: 1 }, 19.6).to("#disc", { opacity: 0, duration: .4, ease: "power1.out" }, 19.65).set("#disc", { scale: 0, opacity: 1 }, 20.2).fromTo("#rules", { y: 0 }, { y: 55, duration: 120, ease: "none" }, 19.6);
-gsap.set("#phone", { x: R - 380 * .58, y: 1150, scale: .58, opacity: 0 }); tl.set("#phone", { opacity: 1 }, 19.9); cam(19.95, 1.1, R, C, B, .5, .5, "power4.out"); cam(21.1, 2.4, R, C - 8, B * 1.03, .5, .5, "none"); cam(23.6, .9, R, 500, .86, .5, .60); cam(26.1, .8, R, C, B); gsap.set("#hide", { opacity: 0 }); tl.set("#hide", { opacity: 1 }, 19.9).set("#hide", { opacity: 0 }, 26.28);
-gsap.set("#p0", { opacity: 1 }); $$("#p0 > *").forEach((e, i) => rise(e, [20.7, 21.1, 21.5, 24.1][i])); tl.to("#p0", { opacity: 0, x: -60, duration: .35, ease: "power2.in" }, 26.0);
+gsap.set("#phone", { x: R - 380 * .58, y: 1150, scale: .58, opacity: 0 }); tl.set("#phone", { opacity: 1 }, 19.9); cam(19.95, 1.1, R, C, K, .5, .5, "power4.out"); cam(21.1, 2.4, R, C - 8, K * 1.03, .5, .5, "none"); cam(26.1, .8, R, C, K); gsap.set("#hide", { opacity: 0 }); tl.set("#hide", { opacity: 1 }, 19.9).set("#hide", { opacity: 0 }, 24.08);
+gsap.set("#p0", { opacity: 1 }); $$("#p0 > *").forEach((e, i) => rise(e, [20.7, 21.1, 21.5][i])); tl.to("#p0", { opacity: 0, x: -60, duration: .3, ease: "power2.in" }, 23.8);
+fresh(() => { show("#p15", 24.1, 31.2); rise("#p15 h2", 24.15); rise("#wt", 24.75); rise("#wb", 25.85); tl.to("#wt", { opacity: .45, duration: .3 }, 26.4).to("#wb", { opacity: .45, duration: .3 }, 28.3).to("#wt", { opacity: 1, duration: .3 }, 28.3); cam(24.0, .8, R, 480, .86, .5, .42); cam(28.9, .9, R, C, K); });
 /* ---- the app ---- */
 show("#p1", 26.5, 33.0); rise("#p1 h2", 26.6); rise("#p1 .big:nth-of-type(1)", 28.0); rise("#p1 .big:nth-of-type(2)", 29.3); rise("#p1 .big:nth-of-type(3)", 30.7);
 [["#n1", 89600, 28.05], ["#n2", 45750, 29.35]].forEach(([s, v, a]) => { const o = { v: 0 }, e = $(s); tl.to({ get k() { return 0; }, set k(x) { e.textContent = Math.round(v * (1 - Math.pow(1 - cl(x), 3))).toLocaleString("en-IN"); } }, { k: 1, duration: .8, ease: "none" }, a); });
-cam(27.2, 1.0, R, 520, .98, .5, .22); cam(29.8, .9, R, C, B);
-show("#p2", 33.2, 39.2); rise("#p2 h2", 33.4); rise("#p2 .quote", 34.7); rise("#p2 .tiny", 35.4); $$("#p2 .row").forEach((e, i) => rise(e, 36.75 + i * .33, { from: { y: 0, x: 60 } })); cam(35.2, 1.0, R, 500, .92, .5, .52); cam(39.0, .9, L, C, B);
+cam(27.2, 1.0, R, 520, .98, .5, .22); cam(29.8, .9, R, C, K);
+show("#p2", 33.2, 39.2); rise("#p2 h2", 33.4); rise("#p2 .quote", 34.7); rise("#p2 .tiny", 35.4); $$("#p2 .row").forEach((e, i) => rise(e, 36.75 + i * .33, { from: { y: 0, x: 60 } })); cam(35.2, 1.0, R, 500, .92, .5, .52); cam(39.0, .9, L, C, K);
 show("#p3", 39.9, 47.7); rise("#p3 h2", 40.0); $$("#p3 .row").forEach((e, i) => rise(e, [41.0, 41.5, 42.2][i])); gsap.set(["#lim", "#limt", "#p3 .bar"], { opacity: 0 }); tl.to("#p3 .bar", { opacity: 1, duration: .3 }, 41.0).fromTo("#b1", { scaleX: 0 }, { scaleX: 1, duration: .5, ease: "power2.out" }, 41.1).fromTo("#b2", { scaleX: 0 }, { scaleX: 1, duration: .7, ease: "power2.out" }, 41.7).to(["#lim", "#limt"], { opacity: 1, duration: .3 }, 42.2).to("#b2", { backgroundColor: "#B3261E", duration: .3 }, 42.7); slam("#s3", 45.2); rise("#own3", 45.5); cam(40.2, 1.0, L, 480, .88, .5, .62); cam(43.8, 1.0, L, 480, .88, .5, .68); cam(46.8, .9, 400, C, .655);
 const chat = (s, a, b) => tl.fromTo(s, { opacity: 0, y: 90, scale: .94 }, { opacity: 1, y: 0, scale: 1, duration: .55, ease: "power3.out" }, a).to(s, { opacity: 0, y: -30, duration: .28, ease: "power2.in" }, b - .28);
 show("#w1", 48.6, 53.6); rise("#w1 h2", 49.6); rise("#w1 .tiny", 50.4, { st: .2 }); chat("#cS", 50.0, 53.5); pop("#m1", 50.9);
-cam(53.3, .9, R, C, B); show("#p4", 54.0, 61.2); rise("#p4 h2", 55.3); $$("#p4 .row").forEach((e, i) => rise(e, 57.4 + i * .4, { from: { y: 0, x: 60 } })); cam(56.9, .9, R, 480, .86, .5, .36); cam(59.5, .9, R, 490, .86, .5, .55);
-show("#p5", 61.3, 66.9); rise("#p5 h2", 61.4); ticks("#p5", [61.6, 62.0, 62.7, 63.9]); tl.fromTo("#vline", { scaleY: 0 }, { scaleY: 1, duration: 2.2, ease: "none" }, 61.8); cam(61.4, .9, R, C, B); cam(63.6, .9, R, 480, .92, .5, .26); slam("#s5", 65.0);
+cam(53.3, .9, R, C, K); show("#p4", 54.0, 61.2); rise("#p4 h2", 55.3); $$("#p4 .row").forEach((e, i) => rise(e, 57.4 + i * .4, { from: { y: 0, x: 60 } })); cam(56.9, .9, R, 480, .86, .5, .36); cam(59.5, .9, R, 490, .86, .5, .55);
+show("#p5", 61.3, 66.9); rise("#p5 h2", 61.4); ticks("#p5", [61.6, 62.0, 62.7, 63.9]); tl.fromTo("#vline", { scaleY: 0 }, { scaleY: 1, duration: 2.2, ease: "none" }, 61.8); cam(61.4, .9, R, C, K); cam(63.6, .9, R, 480, .92, .5, .26); slam("#s5", 65.0);
 show("#p6", 67.0, 73.4); rise("#p6 h2", 67.1); rise("#p6 .step:nth-of-type(1)", 68.0); rise("#p6 .step:nth-of-type(2)", 70.2); rise("#p6 .quote", 70.5); rise("#p6 .tiny", 70.6); cam(66.4, .9, R, 500, .8, .5, .52); cam(69.9, .8, R, 420, .95, .5, .20);
-tl.to("#dark", { opacity: 1, duration: .5 }, 73.3); cam(73.3, .9, L, C, B); show("#p7", 74.3, 78.6); rise("#p7 h2", 74.8); slam("#s7", 76.4); cam(75.6, .7, L, 480, .9, .5, .24); cam(76.35, 1.9, L, 480, .925, .5, .24, "none"); cam(78.4, .9, L, C, B);
+tl.to("#dark", { opacity: 1, duration: .5 }, 73.3); cam(73.3, .9, L, C, K); show("#p7", 74.3, 78.6); rise("#p7 h2", 74.8); slam("#s7", 76.4); cam(75.6, .7, L, 480, .9, .5, .24); cam(76.35, 1.9, L, 480, .925, .5, .24, "none"); cam(78.4, .9, L, C, K);
 show("#p8", 79.3, 84.8); ticks("#p8", [80.95, 81.95, 82.4]); rise("#p8 h2", 82.4);
 show("#p9", 85.0, 90.8); rise("#p9 h2", 85.2); rise("#ac1", 85.7); rise("#ac2", 86.2); tl.to("#e1", { backgroundColor: "rgba(60,170,110,.45)", duration: .25 }, 86.5).to("#e2", { backgroundColor: "rgba(214,60,48,.85)", duration: .25 }, 86.7); slam("#s9", 88.2, -5); cam(84.7, .9, L, 470, .94, .5, .30); cam(85.7, 4.8, L, 470, .985, .5, .30, "none");
-show("#p10", 90.9, 97.0); rise("#p10 h2", 91.4); rise("#p10 .big", 93.6); cam(90.6, .9, L, C, B); cam(91.6, 5.0, L, C, B * 1.05, .5, .5, "none");
+show("#p10", 90.9, 97.0); rise("#p10 h2", 91.4); rise("#p10 .big", 93.6); cam(90.6, .9, L, C, K); cam(91.6, 5.0, L, C, K * 1.05, .5, .5, "none");
 tl.to("#dark", { opacity: 0, duration: .6 }, 96.8);
 /* ---- the reminder that speaks ---- */
-show("#p14", 97.6, 110.2); rise("#p14 h2", 98.6); rise("#say", 101.3); rise("#sayn", 102.6); cam(97.0, .9, L, C, B); cam(99.6, 1.0, L, 480, .86, .5, .70); cam(109.8, .9, 400, C, .655);
+show("#p14", 97.6, 110.2); rise("#p14 h2", 98.6); rise("#say", 101.3); rise("#sayn", 102.6); cam(97.0, .9, L, C, K); cam(99.6, 1.0, L, 480, .86, .5, .70); cam(109.8, .9, 400, C, .655);
 show("#w2", 110.4, 116.7); rise("#w2 h2", 110.9); $$("#w2 .lg b").forEach((e, i) => rise(e, [112.5, 113.05, 113.9, 114.95][i])); rise("#w2 .ill", 112.0); chat("#cP", 110.9, 116.6); pop("#m4", 111.6);
-show("#w3", 116.9, 123.6); rise("#w3 h2", 117.0); $$("#w3 .lg b").forEach((e, i) => rise(e, [117.4, 118.15, 118.85, 119.8][i])); rise("#w3 .ill", 117.6); tl.set(["#m1", "#m2", "#m3"], { opacity: 0 }, 116.8); chat("#cS", 116.9, 123.4); pop("#m1", 117.9); pop("#m2", 118.7); pop("#m3", 119.8);
+show("#w3", 116.9, 123.05); rise("#w3 h2", 117.0); $$("#w3 .lg b").forEach((e, i) => rise(e, [117.4, 118.15, 118.85, 119.8][i])); rise("#w3 .ill", 117.6); tl.set(["#m1", "#m2", "#m3"], { opacity: 0 }, 116.8); chat("#cS", 116.9, 123.05); pop("#m1", 117.9); pop("#m2", 118.7); pop("#m3", 119.8);
+/* ---- the broker's day ---- */
+fresh(() => { cam(128.3, .9, L, C, K); cam(131.4, .9, L, 480, .86, .5, .50); cam(132.5, .8, L, 480, .86, .5, .62); cam(134.9, .8, L, C, K); cam(136.4, .9, L, 480, .86, .5, .36); cam(140.6, .8, L, C, K); cam(143.5, .8, L, 480, .84, .5, .70);
+  show("#p16", 128.7, 135.2); rise("#p16 h2", 129.4); $$("#p16 .row").forEach((e, i) => rise(e, [131.1, 131.6, 132.1, 132.75][i]));
+  show("#p17", 135.4, 140.8); rise("#p17 h2", 135.9); rise("#p17 .big:nth-of-type(1)", 136.3); rise("#p17 .big:nth-of-type(2)", 138.2);
+  show("#p18", 141.0, 146.1); rise("#p18 h2", 141.3); slam("#s18", 142.5); rise("#p18 .big", 143.5); });
 /* ---- the rest ---- */
 cam(123.2, .9, R, C, .72); show("#p11", 124.0, 134.0); rise("#p11 h2", 124.1);
 const rail = $$("#rail div:not(#railbar)"), at = [124.4, 125.4, 126.45, 127.2, 128.3, 130.2, 131.6, 134.6]; gsap.set(rail, { opacity: .3 }); gsap.set("#railbar", { y: 382 }); rail.forEach((e, i) => { tl.to(e, { opacity: 1, scale: 1.1, duration: .22, ease: "power2.out" }, at[i]).to("#railbar", { y: 382 + i * 78, duration: .3, ease: "power3.out" }, at[i]); if (i < 6) tl.to(e, { opacity: .55, scale: 1, duration: .25 }, at[i + 1]); });
-cam(133.8, .9, L, C, B); cam(134.8, 5.4, L, C, B * 1.04, .5, .5, "none"); show("#p12", 134.5, 140.1); rise("#p12 h2", 134.6); $$("#p12 .row").forEach((e, i) => rise(e, [135.0, 136.8, 137.5][i]));
-cams.sort((a, b) => a[0] - b[0]).forEach((c, i) => { const n = cams[i + 1]; tl.to("#phone", { ...c[2], duration: n ? Math.min(c[1], n[0] - c[0]) : c[1] }, c[0]); });
+cam(133.8, .9, L, C, K); cam(134.8, 5.4, L, C, K * 1.04, .5, .5, "none"); show("#p12", 134.5, 140.1); rise("#p12 h2", 134.6); $$("#p12 .row").forEach((e, i) => rise(e, [135.0, 136.8, 137.5][i]));
+cams.sort((a, b) => a[0] - b[0]).forEach((c, i) => { const n = cams[i + 1]; raw.to("#phone", { ...c[2], duration: n ? Math.min(c[1], n[0] - c[0]) : c[1] }, c[0]); });
 /* ---- calm, brand, and back to dawn ---- */
 tl.fromTo("#disc", { scale: 0, opacity: 1 }, { scale: 13, duration: .55, ease: "power3.in", immediateRender: false }, 139.8).set(["#stage", "#phone"], { opacity: 0 }, 140.38).to("#disc", { opacity: 0, duration: .6 }, 140.4).set("#disc", { scale: 0 }, 141.1);
 tl.fromTo("#art", { scale: 1.2 }, { scale: 1.02, duration: 7.6, ease: "sine.out", immediateRender: false }, 140.38).set("#art", { scale: 1.1 }, 153.2);

@@ -1,25 +1,137 @@
 [
-{"id":"a1","hi":"सुबह के छह बजे। वाशी मार्केट जाग चुका है।","en":"Six in the morning. Vashi market is already awake."},
-{"id":"a2","hi":"ट्रक आ रहे हैं, सौदे हो रहे हैं, और फ़ोन रुकता ही नहीं।","en":"Trucks arrive, deals are made, and the phone never stops."},
-{"id":"b1","hi":"ऑर्डर मैसेज में। बिल काग़ज़ पर। और उधार, सिर्फ़ याद में।","en":"Orders in messages. Bills on paper. And credit, only in his memory."},
-{"id":"b2","hi":"बस एक ग़लत पेमेंट, और पैसे गए।","en":"One wrong payment, and the money is gone."},
-{"id":"c1","hi":"मिलिए गद्दी से। मंडी का पूरा कारोबार, एक ही जगह।","en":"Meet Gaddi. The whole mandi business, in one place."},
-{"id":"d1","hi":"एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है।","en":"See at a glance what to collect, what to pay, and what to do first."},
-{"id":"e1","hi":"नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है।","en":"A new order? Just say it, or type it. Gaddi fills in the whole deal slip."},
-{"id":"e2","hi":"शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है।","en":"Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave."},
-{"id":"w1","hi":"स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए।","en":"The slip is ready. Now send it straight to WhatsApp."},
-{"id":"f1","hi":"सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है।","en":"A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet."},
-{"id":"f2","hi":"बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं।","en":"The bill is new. The account is right. The deal matches. So it is safe to pay."},
-{"id":"f3","hi":"मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती।","en":"Only the owner approves. Gaddi never sends money by itself."},
-{"id":"g1","hi":"वही बिल फिर से आया? ब्लॉक।","en":"The same bill again? Blocked."},
-{"id":"g2","hi":"अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है।","en":"Now look at this one. Same supplier, same goods. It all looks right."},
-{"id":"g3","hi":"लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए।","en":"But the bank account has changed. Gaddi says, stop."},
-{"id":"g4","hi":"पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था।","en":"First call the number you saved yourself."},
-{"id":"r1","hi":"किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है।","en":"Someone owes you money? Now Gaddi speaks the reminder for you."},
-{"id":"r2","hi":"यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में।","en":"Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English."},
-{"id":"r3","hi":"डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए।","en":"Deal slips, invoices, today's rates. Share it all on WhatsApp."},
-{"id":"h1","hi":"सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता।","en":"Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata."},
-{"id":"h2","hi":"मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता।","en":"The munim can make entries, but cannot approve a payment."},
-{"id":"i1","hi":"कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में।","en":"Less confusion. Safer decisions. And full control, in your hands."},
-{"id":"j1","hi":"गद्दी। बिज़नेस का भरोसा, एक नज़र में।","en":"Gaddi. Business ka Bharosa, Ek Nazar Mein."}
+ {
+  "id": "a1",
+  "hi": "सुबह के छह बजे। वाशी मार्केट जाग चुका है।",
+  "en": "Six in the morning. Vashi market is already awake."
+ },
+ {
+  "id": "a2",
+  "hi": "ट्रक आ रहे हैं, सौदे हो रहे हैं, और फ़ोन रुकता ही नहीं।",
+  "en": "Trucks arrive, deals are made, and the phone never stops."
+ },
+ {
+  "id": "b1",
+  "hi": "ऑर्डर मैसेज में। बिल काग़ज़ पर। और उधार, सिर्फ़ याद में।",
+  "en": "Orders in messages. Bills on paper. And credit, only in his memory."
+ },
+ {
+  "id": "b2",
+  "hi": "बस एक ग़लत पेमेंट, और पैसे गए।",
+  "en": "One wrong payment, and the money is gone."
+ },
+ {
+  "id": "c1",
+  "hi": "मिलिए गद्दी से। मंडी का पूरा कारोबार, एक ही जगह।",
+  "en": "Meet Gaddi. The whole mandi business, in one place."
+ },
+ {
+  "id": "ro",
+  "hi": "आप ट्रेडर हैं, या ब्रोकर? गद्दी आपके काम के हिसाब से ढल जाती है।",
+  "en": "Are you a trader, or a broker? Gaddi fits itself to your work."
+ },
+ {
+  "id": "d1",
+  "hi": "एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है।",
+  "en": "See at a glance what to collect, what to pay, and what to do first."
+ },
+ {
+  "id": "e1",
+  "hi": "नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है।",
+  "en": "A new order? Just say it, or type it. Gaddi fills in the whole deal slip."
+ },
+ {
+  "id": "e2",
+  "hi": "शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है।",
+  "en": "Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave."
+ },
+ {
+  "id": "w1",
+  "hi": "स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए।",
+  "en": "The slip is ready. Now send it straight to WhatsApp."
+ },
+ {
+  "id": "f1",
+  "hi": "सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है।",
+  "en": "A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet."
+ },
+ {
+  "id": "f2",
+  "hi": "बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं।",
+  "en": "The bill is new. The account is right. The deal matches. So it is safe to pay."
+ },
+ {
+  "id": "f3",
+  "hi": "मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती।",
+  "en": "Only the owner approves. Gaddi never sends money by itself."
+ },
+ {
+  "id": "g1",
+  "hi": "वही बिल फिर से आया? ब्लॉक।",
+  "en": "The same bill again? Blocked."
+ },
+ {
+  "id": "g2",
+  "hi": "अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है।",
+  "en": "Now look at this one. Same supplier, same goods. It all looks right."
+ },
+ {
+  "id": "g3",
+  "hi": "लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए।",
+  "en": "But the bank account has changed. Gaddi says, stop."
+ },
+ {
+  "id": "g4",
+  "hi": "पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था।",
+  "en": "First call the number you saved yourself."
+ },
+ {
+  "id": "r1",
+  "hi": "किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है।",
+  "en": "Someone owes you money? Now Gaddi speaks the reminder for you."
+ },
+ {
+  "id": "r2",
+  "hi": "यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में।",
+  "en": "Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English."
+ },
+ {
+  "id": "r3",
+  "hi": "डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए।",
+  "en": "Deal slips, invoices, today's rates. Share it all on WhatsApp."
+ },
+ {
+  "id": "k1",
+  "hi": "और अगर आप ब्रोकर हैं? एक सौदे में दोनों तरफ़, और दलाली का हिसाब अपने आप।",
+  "en": "And if you are a broker? Both sides in one sauda, and the dalali worked out by itself."
+ },
+ {
+  "id": "k2",
+  "hi": "किसको माल चाहिए, और किसके पास है, गद्दी मिलान दिखाती है।",
+  "en": "Who wants goods, and who has them: Gaddi shows the match."
+ },
+ {
+  "id": "k3",
+  "hi": "और खरीदार ने पैसे नहीं दिए, तो याद भी दिलाती है।",
+  "en": "And if the buyer has not paid, it helps you remind them."
+ },
+ {
+  "id": "h1",
+  "hi": "सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता।",
+  "en": "Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata."
+ },
+ {
+  "id": "h2",
+  "hi": "मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता।",
+  "en": "The munim can make entries, but cannot approve a payment."
+ },
+ {
+  "id": "i1",
+  "hi": "कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में।",
+  "en": "Less confusion. Safer decisions. And full control, in your hands."
+ },
+ {
+  "id": "j1",
+  "hi": "गद्दी। बिज़नेस का भरोसा, एक नज़र में।",
+  "en": "Gaddi. Business ka Bharosa, Ek Nazar Mein."
+ }
 ]

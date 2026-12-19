@@ -2,7 +2,7 @@
 import numpy as np,soundfile as sf,json,os,subprocess,sys
 from scipy.signal import butter,sosfilt,fftconvolve,resample_poly
 import cut
-H=os.path.dirname(os.path.abspath(__file__)); SR=48000; N=cut.LEN*SR; R=np.random.default_rng(7)
+H=os.path.dirname(os.path.abspath(__file__)); SR=48000; N=int(cut.LEN*SR); R=np.random.default_rng(7)
 def filt(x,f,kind,o=2): return sosfilt(butter(o,f,kind,fs=SR,output="sos"),x)
 def env(*p):
     t,v=zip(*p); return np.interp(np.arange(N)/SR,t,v)
@@ -38,9 +38,9 @@ def ambience():
             v=resample_poly(vs[i%len(vs)].astype(float),2*int(100*R.uniform(.92,1.1)),100); v=filt(v,[260,R.uniform(1300,2600)],"band"); s=int(R.uniform(0,L)); p=R.uniform(0,1); g=R.uniform(.2,1)**2
             idx=(s+np.arange(len(v)))%L; np.add.at(c[:,0],idx,v*g*(1-p)); np.add.at(c[:,1],idx,v*g*p)
         c/=np.abs(c).max(); sf.write(f,c*.9,SR)
-    c,_=sf.read(f); c=np.tile(c,(5,1))[:N]; lv=env((0,.2),(4,.2),(9.3,.2),(10.5,.12),(18,.2),(19.3,0),(140.2,0),(142,.07),(147,.08),(152,.1),(156,.2)); b+=c*lv[:,None]
-    air=filt(R.normal(size=N),[120,900],"band")*.02; b+=(air*env((0,1),(18.5,1),(19.5,0),(140,0),(142,1),(156,1)))[:,None]
-    t=np.arange(N)/SR; e=filt(np.sign(np.sin(2*np.pi*np.cumsum(27+9*np.exp(-((t-3)/2.6)**2))/SR))+.6*R.normal(size=N),170,"low")*env((0,0),(1,.5),(4.5,1),(7,.55),(9,.1),(9.5,0),(156,0))*.16; b+=np.stack([e*env((0,1.2),(6,.8),(156,.8)),e*env((0,.4),(6,.8),(156,.8))],1)
+    c,_=sf.read(f); c=np.tile(c,(5,1))[:N]; lv=env((cut.late(0),.2),(cut.late(4),.2),(cut.late(9.3),.2),(cut.late(10.5),.12),(cut.late(18),.2),(cut.late(19.3),0),(cut.late(140.2),0),(cut.late(142),.07),(cut.late(147),.08),(cut.late(152),.1),(cut.late(156),.2)); b+=c*lv[:,None]
+    air=filt(R.normal(size=N),[120,900],"band")*.02; b+=(air*env((cut.late(0),1),(cut.late(18.5),1),(cut.late(19.5),0),(cut.late(140),0),(cut.late(142),1),(cut.late(156),1)))[:,None]
+    t=np.arange(N)/SR; e=filt(np.sign(np.sin(2*np.pi*np.cumsum(27+9*np.exp(-((t-3)/2.6)**2))/SR))+.6*R.normal(size=N),170,"low")*env((cut.late(0),0),(cut.late(1),.5),(cut.late(4.5),1),(cut.late(7),.55),(cut.late(9),.1),(cut.late(9.5),0),(cut.late(156),0))*.16; b+=np.stack([e*env((cut.late(0),1.2),(cut.late(6),.8),(cut.late(156),.8)),e*env((cut.late(0),.4),(cut.late(6),.8),(cut.late(156),.8))],1)
     for s in(3.3,3.6): tt=T(.28); add(b,(np.sign(np.sin(2*np.pi*349*tt))+np.sign(np.sin(2*np.pi*440*tt)))*np.minimum(1,tt/.02)*np.minimum(1,(.28-tt)/.05)*.02,s,1,-.5)
     for i in range(16): s=R.uniform(.5,5); tt=T(.07); add(b,np.sin(2*np.pi*(R.uniform(2900,3700)+1800*np.sin(tt*90))*tt)*np.sin(np.pi*tt/.07)*.02,s,1,R.uniform(-.8,.8))
     return b
@@ -50,7 +50,7 @@ def music():
     out=[]
     for n in("Vadodora","Vadodora Chill Mix"):
         r=subprocess.run([cut.FF,"-loglevel","error","-i",f"{H}/audio/music/{n}.mp3","-af",f"atempo={UP}","-ar",str(SR),"-ac","2","-f","f32le","-"],capture_output=True).stdout; x=np.frombuffer(r,np.float32).reshape(-1,2).astype(float)
-        bar=240/BPM/UP; t0=2.531/UP; a=int(t0*SR); b=int((t0+50*bar)*SR); c=int((t0+62*bar)*SR); f=int(.03*SR); h=x[a:b+f].copy(); g=x[c:].copy(); w=np.linspace(0,1,f)[:,None]
+        bar=240/BPM/UP; t0=2.531/UP; a=int(t0*SR); b=int((t0+50*bar)*SR); c=int((t0+58*bar)*SR); f=int(.03*SR); h=x[a:b+f].copy(); g=x[c:].copy(); w=np.linspace(0,1,f)[:,None]
         h[-f:]=h[-f:]*(1-w)+g[:f]*w; x=np.concatenate([h,g[f:]])[:N]; out.append(x/np.sqrt((x[:60*SR]**2).mean())*.13)
     return out
 def main():
@@ -62,14 +62,14 @@ def main():
     k=int(.22*SR); talk=np.convolve(np.pad(talk,(k,k),"edge"),np.ones(k)/k,"same")[k:-k]
     mel,bed=music(); m=mel*(1-talk)[:,None]*.95+bed*(talk)[:,None]; low=np.stack([filt(m[:,c],320,"low",4) for c in(0,1)],1)
     # The music steps back for the fraud moment and for the voice message, then comes back full.
-    calm=env((0,0),(85.6,0),(86.3,1),(90.6,1),(91.2,0),(101.9,0),(102.7,1),(109.2,1),(110.0,0),(cut.LEN,0)); lv=env((0,.5),(1.0,.8),(9.3,.9),(17.5,1),(19.3,1.1),(140,1),(150,1.05),(152.3,.95),(155.2,.0),(156,0))
+    calm=env((cut.late(0),0),(cut.late(85.6),0),(cut.late(86.3),1),(cut.late(90.6),1),(cut.late(91.2),0),(cut.late(101.9),0),(cut.late(102.7),1),(cut.late(109.2),1),(cut.late(110.0),0),(cut.LEN,0)); lv=env((cut.late(0),.5),(cut.late(1.0),.8),(cut.late(9.3),.9),(cut.late(17.5),1),(cut.late(19.3),1.1),(cut.late(140),1),(cut.late(150),1.05),(cut.late(152.3),.95),(cut.late(155.2),.0),(cut.late(156),0))
     m=(m*(1-calm)[:,None]+low*1.1*calm[:,None]*.6)*lv[:,None]; m*=(1-.66*talk)[:,None]
     a=ambience(); f=np.zeros((N,2)); d=json.loads(open(H+"/assets/data.js").read()[12:-1])
     for t,q in cut.SFX: add(f,fx(q),t,.62)
     for x in d["taps"]:
-        if x[0]>26: add(f,fx("soft" if len(x)>3 else "tap"),x[0],.55)
+        if x[0]>24: add(f,fx("soft" if len(x)>3 else "tap"),x[0],.55)
     for i,t in enumerate(CHAOS): add(f,fx("ping" if i%3 else "buzz"),t,.45+.03*i,R.uniform(-.7,.7))
-    for t in(26.0,32.6,39.0,53.4,73.4,97.0,116.4,123.6,140.2,148.2): add(f,fx("whoosh"),t-.35,.42)
+    for t in(24.4,26.0,32.6,39.0,53.4,73.4,97.0,116.4,123.6,140.2,148.2): add(f,fx("whoosh"),cut.late(t)-.35,.42)
     f=verb(f,.14); v2=np.stack([v,v],1)+.035*np.stack([fftconvolve(v,ir[:,c])[:N] for c in(0,1)],1)
     def out(x,name): sf.write("/tmp/gaddi_mix.wav",np.tanh(x),SR); subprocess.run([cut.FF,"-y","-loglevel","error","-i","/tmp/gaddi_mix.wav","-af","loudnorm=I=-14:TP=-1.2:LRA=9","-ar","48000",H+"/assets/"+name],check=True)
     out(v2*1.25+m+a*(1-.4*talk)[:,None]+f*(1-.2*talk)[:,None],"mix.wav")

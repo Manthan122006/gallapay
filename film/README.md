@@ -1,6 +1,6 @@
 # Gaddi film
 
-The product film, 2:36, narrated in Hinglish with English captions. The finished videos are in `../outputs`.
+The product film, 2:59, narrated in Hinglish with English captions. The finished videos are in `../outputs`.
 
 | File | What it is |
 |---|---|
@@ -28,21 +28,25 @@ Music: "Vadodora" and "Vadodora Chill Mix" by Kevin MacLeod (incompetech.com), l
 | 0:10.3 | ऑर्डर मैसेज में। बिल काग़ज़ पर। और उधार, सिर्फ़ याद में। | Orders in messages. Bills on paper. And credit, only in his memory. |
 | 0:15.2 | बस एक ग़लत पेमेंट, और पैसे गए। | One wrong payment, and the money is gone. |
 | 0:20.5 | मिलिए गद्दी से। मंडी का पूरा कारोबार, एक ही जगह। | Meet Gaddi. The whole mandi business, in one place. |
-| 0:26.8 | एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है। | See at a glance what to collect, what to pay, and what to do first. |
-| 0:33.4 | नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है। | A new order? Just say it, or type it. Gaddi fills in the whole deal slip. |
-| 0:40.0 | शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है। | Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave. |
-| 0:48.0 | स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए। | The slip is ready. Now send it straight to WhatsApp. |
-| 0:54.4 | सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है। | A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet. |
-| 1:01.6 | बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं। | The bill is new. The account is right. The deal matches. So it is safe to pay. |
-| 1:08.0 | मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती। | Only the owner approves. Gaddi never sends money by itself. |
-| 1:15.0 | वही बिल फिर से आया? ब्लॉक। | The same bill again? Blocked. |
-| 1:19.3 | अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है। | Now look at this one. Same supplier, same goods. It all looks right. |
-| 1:25.0 | लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए। | But the bank account has changed. Gaddi says, stop. |
-| 1:31.4 | पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था। | First call the number you saved yourself. |
-| 1:37.9 | किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है। | Someone owes you money? Now Gaddi speaks the reminder for you. |
-| 1:50.2 | यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में। | Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English. |
-| 1:57.3 | डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए। | Deal slips, invoices, today's rates. Share it all on WhatsApp. |
-| 2:04.4 | सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता। | Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata. |
-| 2:14.6 | मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता। | The munim can make entries, but cannot approve a payment. |
-| 2:21.9 | कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में। | Less confusion. Safer decisions. And full control, in your hands. |
-| 2:29.3 | गद्दी। बिज़नेस का भरोसा, एक नज़र में। | Gaddi. Business ka Bharosa, Ek Nazar Mein. |
+| 0:24.6 | आप ट्रेडर हैं, या ब्रोकर? गद्दी आपके काम के हिसाब से ढल जाती है। | Are you a trader, or a broker? Gaddi fits itself to your work. |
+| 0:32.0 | एक नज़र में देखिए, कितना लेना है, कितना देना है, और पहले क्या करना है। | See at a glance what to collect, what to pay, and what to do first. |
+| 0:38.6 | नया ऑर्डर? बस बोलिए, या लिख दीजिए। गद्दी पूरी डील स्लिप भर देती है। | A new order? Just say it, or type it. Gaddi fills in the whole deal slip. |
+| 0:45.2 | शाह किराना का उधार लिमिट से ऊपर जा रहा है। गद्दी माल देने से पहले ही बता देती है। | Shah Kirana is going over the credit limit. Gaddi warns him before the goods leave. |
+| 0:53.2 | स्लिप तैयार है। अब इसे सीधे वॉट्सऐप पर भेज दीजिए। | The slip is ready. Now send it straight to WhatsApp. |
+| 0:59.6 | सप्लायर का बिल आया? फ़ोटो लीजिए। गद्दी बिना इंटरनेट के पूरा बिल पढ़ लेती है। | A supplier's bill? Take a photo. Gaddi reads the whole bill, with no internet. |
+| 1:06.8 | बिल नया है। खाता सही है। सौदा भी मिलता है। मतलब, पेमेंट कर सकते हैं। | The bill is new. The account is right. The deal matches. So it is safe to pay. |
+| 1:13.2 | मंज़ूरी सिर्फ़ मालिक देता है। गद्दी अपने आप कभी पैसे नहीं भेजती। | Only the owner approves. Gaddi never sends money by itself. |
+| 1:20.2 | वही बिल फिर से आया? ब्लॉक। | The same bill again? Blocked. |
+| 1:24.5 | अब यह बिल देखिए। वही सप्लायर, वही माल। सब सही लग रहा है। | Now look at this one. Same supplier, same goods. It all looks right. |
+| 1:30.2 | लेकिन बैंक खाता बदल गया है। गद्दी कहती है, रुकिए। | But the bank account has changed. Gaddi says, stop. |
+| 1:36.6 | पहले उस नंबर पर फ़ोन कीजिए, जो आपने खुद सेव किया था। | First call the number you saved yourself. |
+| 1:43.1 | किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है। | Someone owes you money? Now Gaddi speaks the reminder for you. |
+| 1:55.4 | यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में। | Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English. |
+| 2:02.5 | डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए। | Deal slips, invoices, today's rates. Share it all on WhatsApp. |
+| 2:09.3 | और अगर आप ब्रोकर हैं? एक सौदे में दोनों तरफ़, और दलाली का हिसाब अपने आप। | And if you are a broker? Both sides in one sauda, and the dalali worked out by itself. |
+| 2:16.0 | किसको माल चाहिए, और किसके पास है, गद्दी मिलान दिखाती है। | Who wants goods, and who has them: Gaddi shows the match. |
+| 2:21.4 | और खरीदार ने पैसे नहीं दिए, तो याद भी दिलाती है। | And if the buyer has not paid, it helps you remind them. |
+| 2:27.1 | सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता। | Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata. |
+| 2:37.3 | मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता। | The munim can make entries, but cannot approve a payment. |
+| 2:44.6 | कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में। | Less confusion. Safer decisions. And full control, in your hands. |
+| 2:52.0 | गद्दी। बिज़नेस का भरोसा, एक नज़र में। | Gaddi. Business ka Bharosa, Ek Nazar Mein. |
