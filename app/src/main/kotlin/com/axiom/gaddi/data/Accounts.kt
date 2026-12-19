@@ -21,7 +21,11 @@ data class Account(
     val salt: String, val hash: String, /** Fingerprint may stand in for the PIN. */ val quick: Boolean = false, val lock: Boolean = true,
     val fails: Int = 0, val waitUntil: Long = 0, /** After a forgotten PIN is reset on a shared phone, payments wait until this time. */ val holdUntil: Long = 0,
     /** True only after a real SMS check. */ val verified: Boolean = false, val createdAt: Long = 0,
-) { val shown get() = "+91 ${phone.take(5)} ${phone.drop(5)}" }
+    /** Shared with a munim's own phone, so each can lock files that only the other opens. */ val link: String = "", /** Goes into numbers made on that phone. */ val tag: String = "", /** True on the munim's own phone. */ val away: Boolean = false,
+) { val shown get() = "+91 ${phone.take(5)} ${phone.drop(5)}"
+    fun json(): JSONObject = JSONObject().put("id", id).put("phone", phone).put("name", name).put("business", business).put("trade", trade).put("staff", staff).put("db", db).put("salt", salt).put("hash", hash).put("quick", quick).put("lock", lock).put("fails", fails).put("wait", waitUntil).put("hold", holdUntil).put("verified", verified).put("at", createdAt).put("link", link).put("tag", tag).put("away", away)
+    companion object { fun of(o: JSONObject) = Account(o.getString("id"), o.getString("phone"), o.getString("name"), o.getString("business"), o.getString("trade"), o.getBoolean("staff"), o.getString("db"), o.getString("salt"), o.getString("hash"), o.getBoolean("quick"), o.getBoolean("lock"), o.getInt("fails"), o.getLong("wait"), o.getLong("hold"), o.getBoolean("verified"), o.getLong("at"), o.optString("link"), o.optString("tag"), o.optBoolean("away")) }
+}
 
 sealed interface SignIn { data object Ok : SignIn; data class Wrong(val left: Int) : SignIn; data class Wait(val seconds: Long) : SignIn }
 
@@ -37,10 +41,9 @@ class Accounts(private val prefs: SharedPreferences, private val box: Sealer, pr
     var all by mutableStateOf(load()); private set
     val active get() = prefs.getString("active", null)?.let { id -> all.firstOrNull { it.id == id } }
 
-    private fun load(): List<Account> = prefs.getString("list", null)?.let { s -> JSONArray(String(box.open(s))).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map { o ->
-        Account(o.getString("id"), o.getString("phone"), o.getString("name"), o.getString("business"), o.getString("trade"), o.getBoolean("staff"), o.getString("db"), o.getString("salt"), o.getString("hash"), o.getBoolean("quick"), o.getBoolean("lock"), o.getInt("fails"), o.getLong("wait"), o.getLong("hold"), o.getBoolean("verified"), o.getLong("at")) } }.orEmpty()
+    private fun load(): List<Account> = prefs.getString("list", null)?.let { s -> JSONArray(String(box.open(s))).let { a -> (0 until a.length()).map { Account.of(a.getJSONObject(it)) } } }.orEmpty()
     private fun store(l: List<Account>) {
-        val a = JSONArray(); l.forEach { a.put(JSONObject().put("id", it.id).put("phone", it.phone).put("name", it.name).put("business", it.business).put("trade", it.trade).put("staff", it.staff).put("db", it.db).put("salt", it.salt).put("hash", it.hash).put("quick", it.quick).put("lock", it.lock).put("fails", it.fails).put("wait", it.waitUntil).put("hold", it.holdUntil).put("verified", it.verified).put("at", it.createdAt)) }
+        val a = JSONArray(); l.forEach { a.put(it.json()) }
         prefs.edit(commit = true) { putString("list", box.seal(a.toString().toByteArray())) }; all = l
     }
     fun update(a: Account) = store(all.map { if (it.id == a.id) a else it })
@@ -72,6 +75,10 @@ class Accounts(private val prefs: SharedPreferences, private val box: Sealer, pr
         update(a.copy(salt = salt, hash = hash, fails = 0, waitUntil = 0, holdUntil = if (forgotten && team(a).isNotEmpty()) clock() + 86_400_000 else a.holdUntil))
     }
     fun team(a: Account) = all.filter { it.staff && it.db == a.db }
+    /** People coming back from a backup, or a munim arriving on their own phone. Someone already here is replaced by their older self. */
+    fun adopt(people: List<Account>) { require(people.none { p -> all.any { it.phone == p.phone && it.id != p.id } }) { "Another account on this phone uses the same mobile number." }; val ids = people.map { it.id }.toSet(); store(all.filter { it.id !in ids } + people) }
+    /** Gives a munim the secret their own phone will use. A new one each time, with a new tag, so numbers never repeat. */
+    fun linkUp(staff: Account): Account { require(staff.staff); val n = maxOf(prefs.getInt("tags", 0), all.maxOfOrNull { it.tag.drop(1).toIntOrNull() ?: 0 } ?: 0) + 1; prefs.edit(commit = true) { putInt("tags", n) }; return staff.copy(link = fresh() + fresh(), tag = "M$n").also(::update) }
     fun remove(staff: Account) { require(staff.staff); store(all.filter { it.id != staff.id }) }
 
     companion object {
@@ -102,4 +109,4 @@ interface Otp {
 }
 
 /** Who is at the phone. The database writer asks this before anything only an owner may do. */
-class Who(val name: String = "", val staff: Boolean = false, val holdUntil: Long = 0)
+class Who(val name: String = "", val staff: Boolean = false, val holdUntil: Long = 0, /** Set only on a munim's own phone. It goes into every number made there. */ val tag: String = "")

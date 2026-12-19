@@ -41,6 +41,7 @@ import com.axiom.gaddi.rules.*
         } }
     card("Trader", "व्यापारी", R.drawable.ic_storefront, "I buy and sell goods", "You earn the margin", listOf("Stock, and what to buy today", "Credit limits and profit", "Supplier bills checked before you pay"))
     card("Broker", "दलाल", R.drawable.ic_handshake, "I bring buyers and sellers together", "You earn the dalali", listOf("One sauda, with both buyer and seller", "Match who wants with who has", "Dalali and payments followed up"))
+    val on = chosen == "Both"; Row(Modifier.fillMaxWidth().semantics { selected = on; role = Role.RadioButton }.tap("Both", RoundedCornerShape(18.dp)) { pick("Both") }.background(if (on) Ink.Navy else Ink.Card, RoundedCornerShape(18.dp)).border(2.dp, if (on) Ink.Thread else Ink.Line, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text("I do both", Modifier.weight(1f), color = if (on) Color.White else Ink.Text, style = MaterialTheme.typography.titleMedium); if (on) Ico(R.drawable.ic_check_circle, null, Ink.Thread, 24) }
 }
 
 /** Someone who traded before becoming a broker is still owed for goods, and that must not be called dalali. */
@@ -49,7 +50,7 @@ fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.S
 /** The broker's day: no stock and no bills, only who to bring together and whose money to chase. */
 @Composable fun BrokerAaj(open: (String) -> Unit) {
     val vm: HomeVm = hiltViewModel(); val b by vm.business.collectAsStateWithLifecycle(null); val parties by vm.parties.collectAsStateWithLifecycle(null); val inbox by vm.inbox.collectAsStateWithLifecycle(emptyList()); val ledger by vm.ledger.collectAsStateWithLifecycle(emptyList()); val dues by vm.dues.collectAsStateWithLifecycle(emptyList())
-    val deals by vm.deals.collectAsStateWithLifecycle(emptyList()); val wait by vm.unsettled.collectAsStateWithLifecycle(emptyList()); val matches by vm.matches.collectAsStateWithLifecycle(emptyList()); val moving by vm.moving.collectAsStateWithLifecycle(0)
+    val deals by vm.deals.collectAsStateWithLifecycle(emptyList()); val wait by vm.unsettled.collectAsStateWithLifecycle(emptyList()); val matches by vm.matches.collectAsStateWithLifecycle(emptyList()); val moving by vm.moving.collectAsStateWithLifecycle(0); val log by vm.log.collectAsStateWithLifecycle(emptyList())
     val people = parties ?: return Loading(); val a = LocalActivity.current; val name = Mode.account(a)?.name ?: b?.owner.orEmpty(); val hello = remember(Lang.now, name) { hello(a, name) }; val day = remember(deals, ledger) { beads(deals, ledger) }; val t = remember(deals, ledger) { Ops.today(deals, ledger) }
     val get = people.sumOf { it.balancePaise.coerceAtLeast(0) }; val month = today().withDayOfMonth(1); val earned = deals.filter { it.deal.kind == DealKind.SAUDA && !it.deal.createdAt.toDay().isBefore(month) }.sumOf { it.deal.allDalali }; val now = today().toEpochDay()
     Page(hello ?: "Aaj", color = Ink.Navy, hero = {
@@ -71,7 +72,7 @@ fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.S
         val late = wait.filter { (it.deal.dueDay ?: Long.MAX_VALUE) < now }; val fresh = inbox.filter { it.status == InboxStatus.NEW }; val ask = dues.filter { it.next != null }
         Heading("Needs you")
         val rows = late.take(5).map { d -> Todo("${d.partyName} has not paid ${d.sellerName}", "${d.deal.slipNo}, ${Money.format(d.deal.amountPaise)}, ${dayWord(d.deal.dueDay!!)}", R.drawable.ic_event, Ink.Warn, "deal/${d.deal.id}", Look("LATE", Ink.Warn, R.drawable.ic_warning)) } +
-            fresh.take(5).map { i -> Todo(i.title, i.line, i.icon, Ink.Navy, "item/${i.id}") } +
+            fresh.take(5).map { i -> Todo(i.title, i.line, i.icon, Ink.Navy, "item/${i.id}") } + nudges(a, log, deals.isNotEmpty()) +
             listOfNotNull(if (ask.isEmpty()) null else Todo(if (ask.size == 1) "Remind ${ask[0].party.name}" else "Remind ${ask.size} people", "${Money.format(ask.sumOf { it.totalPaise })} to collect", R.drawable.ic_notifications, Ink.Navy, "dues"))
         if (rows.isEmpty()) Panel { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Column { Text("Nothing waiting", style = MaterialTheme.typography.titleMedium); Soft("New orders, rates and late payments will show here.") } } } else Ledger(rows) { t -> Line(t.title, t.sub, icon = t.icon, tint = t.tint, trailing = { if (t.look != null) StatusChip(t.look) else Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open(t.to) }) }
         Heading("Aaj ki dori", end = "Reports") { open("reports") }
@@ -135,11 +136,11 @@ fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.S
 }
 
 @Composable fun BrokerReports(open: (String) -> Unit, back: () -> Unit) {
-    val vm: OpsVm = hiltViewModel(); val all by vm.deals.collectAsStateWithLifecycle(null); val dues by vm.dues.collectAsStateWithLifecycle(emptyList()); val wait by vm.unsettled.collectAsStateWithLifecycle(emptyList()); var by by remember { mutableStateOf("Buyer") }; val deals = (all ?: return Loading()).filter { it.deal.kind == DealKind.SAUDA }
-    val rows = remember(deals, by) { deals.groupBy { when (by) { "Buyer" -> it.partyName; "Seller" -> it.sellerName.orEmpty(); else -> it.itemName } }.map { (k, v) -> Triple(k, v.sumOf { it.deal.allDalali }, v.size) }.sortedByDescending { it.second } }
+    val vm: OpsVm = hiltViewModel(); val all by vm.deals.collectAsStateWithLifecycle(null); val dues by vm.dues.collectAsStateWithLifecycle(emptyList()); val wait by vm.unsettled.collectAsStateWithLifecycle(emptyList()); var by by remember { mutableStateOf("Buyer") }; val deals = (all ?: return Loading()).filter { it.deal.kind == DealKind.SAUDA }; val count = deals.slips().size
+    val rows = remember(deals, by) { deals.groupBy { when (by) { "Buyer" -> it.partyName; "Seller" -> it.sellerName.orEmpty(); else -> it.itemName } }.map { (k, v) -> Triple(k, v.sumOf { it.deal.allDalali }, v.distinctBy { it.deal.slip }.size) }.sortedByDescending { it.second } }
     if (LocalActivity.current.staff) return OwnerOnly("Reports", back)
     Page("Reports", back) {
-        Panel { Soft("Dalali from ${deals.size} saude"); Amount(deals.sumOf { it.deal.allDalali }, Ink.Pay); Soft("${Money.format(deals.sumOf { it.deal.amountPaise })} of goods moved through you") }
+        Panel { Soft("Dalali from $count saude"); Amount(deals.sumOf { it.deal.allDalali }, Ink.Pay); Soft("${Money.format(deals.sumOf { it.deal.amountPaise })} of goods moved through you") }
         Heading("Where your dalali comes from"); Chips(listOf("Buyer", "Seller", "Goods"), by, { it }) { by = it }
         if (rows.isEmpty()) Soft("This fills in after your first sauda.") else Panel { val m = rows.maxOf { it.second }.coerceAtLeast(1); rows.take(8).forEach { (k, v, n) -> BarRow(k, v, m, "${Money.format(v)}, $n ${if (n == 1) "sauda" else "saude"}", Ink.Pay) } }
         Heading("Still open"); Panel { val c = dues.sumOf { it.totalPaise }; val w = wait.sumOf { it.deal.amountPaise }; Fact(toCollect(all.orEmpty()), Money.format(c), true); Fact("Buyers still to pay sellers", Money.format(w), true); Soft("The second figure is not your money. It shows how much you are following up.") }

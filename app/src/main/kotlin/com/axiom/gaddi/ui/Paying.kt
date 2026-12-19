@@ -47,9 +47,10 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         check(listOf(r.supplier.value, r.billNo.value, r.amountPaise.value).any { it != null }) { "I could not find a bill in those words. Say the supplier, bill number and total." }
         f = f.copy(supplier = f.supplier.take(r.supplier.slot { it }), no = f.no.take(r.billNo.slot { it }), amount = f.amount.take(r.amountPaise.slot(::plain)), date = f.date.take(r.date.slot { it.format(typed) }), account = f.account.take(r.accountNo.slot { it })); match() }
     fun set(n: BillForm) { val again = n.supplier.value != f.supplier.value || n.amount.value != f.amount.value; f = n; if (again) viewModelScope.launch { match() } }
+    /** Back from recording the purchase this bill is for. */ fun again() { viewModelScope.launch { match() } }
     /** Suggests the purchase whose total equals the bill, else the newest one. The owner can change it. */
     private suspend fun match() {
-        deals = if (f.supplier.value.isEmpty()) emptyList() else repo.dao.purchasesNow(f.supplier.value)
+        deals = if (f.supplier.value.isEmpty()) emptyList() else repo.dao.purchasesNow(f.supplier.value).slips()
         f = f.copy(deal = (deals.firstOrNull { it.deal.amountPaise == Money.parse(f.amount.value) } ?: deals.firstOrNull())?.deal?.id)
     }
     val ready get() = (f.supplier.value.isNotEmpty() || f.isNew) && f.no.value.isNotBlank() && (Money.parse(f.amount.value) ?: 0) > 0 && day(f.date.value) != null && f.slots.none { it.needsCheck } && lineOk && (f.due.isBlank() || day(f.due) != null) && (!f.accountUnread || f.account.value.isNotBlank())
@@ -65,9 +66,9 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
     }
 }
 
-@Composable fun BillEdit(saved: (String) -> Unit, back: () -> Unit) {
+@Composable fun BillEdit(saved: (String) -> Unit, open: (String) -> Unit, back: () -> Unit) {
     val vm: BillEditVm = hiltViewModel(); val f = vm.f; val parties by vm.parties.collectAsStateWithLifecycle(); var add by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }; var edit by remember { mutableStateOf<String?>(null) }
-    var say by remember { mutableStateOf(false) }
+    var say by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { vm.again() }
     Page("Check the bill", back, bottom = { Problem(vm.problem); if (f.slots.any { it.needsCheck }) Text("Check the marked lines first.", color = Ink.Warn, style = MaterialTheme.typography.bodySmall); vm.missing?.let { Soft(it) }; Main("Run the checks", enabled = vm.ready && !vm.busy) { vm.save(saved) } }) {
         if (vm.original == null) { if (say) Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(16.dp)) { CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) { SpeakPanel("“Trader B ka bill number 101, total 27,450 rupaye”") { t, last -> if (last) vm.hear(t) } } } else Second("Speak the bill", icon = R.drawable.ic_mic) { say = true } }
         vm.original?.let { Original(it.text, it.photo, f.slots.filter { x -> x.value == x.heard }.map { x -> x.source }.filter { x -> x.length > 2 }.toSet()) }
@@ -86,6 +87,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
         if (more) { Entry("Quantity on the bill", f.qty, { vm.set(f.copy(qty = it)) }, number = true); Chips(MandiUnit.entries, f.unit, { it.label }) { vm.set(f.copy(unit = it)) }; Entry("Rate on the bill (₹)", f.rate, { vm.set(f.copy(rate = it)) }, number = true); Soft("Rate per"); Chips(MandiUnit.entries, f.rateUnit, { it.label }) { vm.set(f.copy(rateUnit = it)) } }
         else TextButton({ more = true }) { Text("Also compare quantity and rate") }
         Heading("Which purchase is this for?")
+        vm.original?.let { i -> if (vm.deals.none { it.deal.amountPaise == Money.parse(f.amount.value) }) { Second("Record the purchase from this bill", icon = R.drawable.ic_shopping_cart) { open("order?kind=PURCHASE&inbox=${i.id}") }; Soft("Only if you agreed to buy these goods at these rates. Gaddi then checks the bill against what you record.") } }
         if (f.supplier.value.isEmpty() && !f.isNew) Soft("Choose the supplier first.") else if (vm.deals.isEmpty()) Soft("No purchase is saved for this supplier, so the bill will stay on HOLD.")
         else Ledger(vm.deals.take(8)) { d -> Line("${d.deal.slipNo}, ${d.itemName}", d.deal.createdAt.toDay().format(dayFormat), Money.format(d.deal.amountPaise), trailing = { RadioButton(f.deal == d.deal.id, null) }, onClick = { vm.set(f.copy(deal = d.deal.id)) }) }
     }
@@ -147,7 +149,7 @@ data class BillForm(val supplier: Slot = Slot(), val no: Slot = Slot(), val amou
                 when (first!!.rule) {
                     Rule.ACCOUNT_CHANGED -> v.claim?.let { k -> Main("Verify with supplier", color = Ink.Hold, icon = R.drawable.ic_call) { open("verify/${k.id}") } } ?: Text("${v.supplier?.name} did not confirm this account. Ask for a corrected bill.")
                     Rule.NO_SAVED_ACCOUNT -> Main("Save their account", color = Ink.Hold) { open("party/${b.supplierId}") }
-                    Rule.NO_DEAL_SLIP, Rule.DEAL_MISMATCH, Rule.AMOUNT_DIFFERS -> Main("Choose the right purchase", color = Ink.Hold, enabled = !vm.busy) { vm.act { link = vm.repo.dao.purchasesNow(b.supplierId!!) } }
+                    Rule.NO_DEAL_SLIP, Rule.DEAL_MISMATCH, Rule.AMOUNT_DIFFERS -> Main("Choose the right purchase", color = Ink.Hold, enabled = !vm.busy) { vm.act { link = vm.repo.dao.purchasesNow(b.supplierId!!).slips() } }
                     else -> Unit
                 }
                 if (first.rule == Rule.AMOUNT_DIFFERS) Second("The difference is right", color = Ink.Hold) { excuse = first }

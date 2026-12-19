@@ -35,6 +35,8 @@ class MainActivity : FragmentActivity() {
     var shared by mutableStateOf<Shared?>(null)
     /** A screen asked for by a reminder notification. */
     var goTo by mutableStateOf<String?>(null)
+    /** A locked Gaddi file opened from WhatsApp or Files. */
+    var parcel by mutableStateOf<Uri?>(null)
     var top by mutableStateOf(Ink.Paper)
 
     override fun onCreate(state: Bundle?) {
@@ -55,11 +57,12 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     private fun take(i: Intent) {
         val audio = i.type?.startsWith("audio/") == true
+        if (i.action == Intent.ACTION_VIEW) { parcel = i.data; return }; if (i.action == Intent.ACTION_SEND && i.type == "application/octet-stream") { parcel = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java); return }
         when (i.action) {
             Intent.ACTION_SEND -> shared = Shared(i.getStringExtra(Intent.EXTRA_TEXT)?.take(8000), listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)), audio)
             Intent.ACTION_SEND_MULTIPLE -> shared = Shared(null, IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().take(10), audio)
         }
-        i.getStringExtra("open")?.takeIf { it in setOf("dues", "bills") }?.let { goTo = it }
+        i.getStringExtra("open")?.takeIf { it in setOf("dues", "bills", "backup") }?.let { goTo = it }
     }
     override fun onStop() { super.onStop(); leftAt = SystemClock.elapsedRealtime(); if (open) Daily.refreshNow(this) }
     override fun onStart() { super.onStart(); if (away() && Mode.account(this)?.lock == true) session(locked = true) }
@@ -70,6 +73,7 @@ class MainActivity : FragmentActivity() {
     fun leave() { Accounts.on(this).signOut(); HisaabWidget.blank(this); restart() }
     fun demo(on: Boolean, broker: Boolean = false) { val was = open; Mode.setDemoBroker(this, broker); Mode.setPractice(this, on); if (was) restart() else entered() }
     /** Every khata is a separate file opened once for the life of the app, so changing it starts the app cleanly. */
+    /** After the khata file itself was replaced. */ fun reload() = restart()
     private fun restart() {
         File(cacheDir, "slips").deleteRecursively()
         startActivity(Intent.makeRestartActivityTask(componentName).setPackage(packageName)); exitProcess(0)

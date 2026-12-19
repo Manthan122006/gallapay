@@ -94,36 +94,68 @@ object Papers {
 }
 
 object Slip {
-    fun qrText(d: DealRow, business: String) = "GADDI ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.sellerName?.let { "Seller $it\n" }.orEmpty()}${d.itemName} ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}\n${Money.format(d.deal.ratePaise)}/${d.deal.rateUnit.label}\nTotal ${Money.format(d.deal.amountPaise)}\n${d.deal.createdAt.toDay()}"
+    /** A code holds only so much, so a long slip names its first goods and counts the rest. */
+    fun qrText(all: List<DealRow>, business: String): String { val d = all[0]; return "GADDI ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.sellerName?.let { "Seller $it\n" }.orEmpty()}" + all.take(6).joinToString("") { "${it.itemName} ${Quantity.format(it.deal.qtyMilli)} ${it.deal.unit.label}\n${Money.format(it.deal.ratePaise)}/${it.deal.rateUnit.label}\n" } + (if (all.size > 6) "and ${all.size - 6} more\n" else "") + "Total ${Money.format(total(all))}\n${d.deal.createdAt.toDay()}" }
+    fun total(all: List<DealRow>) = all.sumOf { it.deal.amountPaise } + (all[0].deal.chargesPaise ?: 0)
     fun qr(text: String, size: Int): Bitmap {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
         return Bitmap.createBitmap(IntArray(size * size) { if (m[it % size, it / size]) 0xFF1B2A4A.toInt() else -1 }, size, size, Bitmap.Config.ARGB_8888)
     }
 
-    /** One A5 page the buyer can open anywhere. */
-    fun pdf(c: Context, d: DealRow, business: String, practice: Boolean): File {
-        val doc = PdfDocument(); val page = doc.startPage(PdfDocument.PageInfo.Builder(420, 595, 1).create()); val g = page.canvas
-        val face = ResourcesCompat.getFont(c, R.font.manrope)
+    private class Pen(c: Context) { val face = ResourcesCompat.getFont(c, R.font.manrope)
         fun p(size: Float, color: Long = 0xFF1A1D23, bold: Boolean = false, right: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color.toInt(); typeface = face; fontVariationSettings = "'wght' ${if (bold) 750 else 500}"; textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT }
-        fun fit(s: String, paint: Paint, w: Float): String { var t = s; while (t.length > 1 && paint.measureText(t) > w) t = t.dropLast(2) + "…"; return t }
-        g.drawRect(0f, 0f, 420f, 84f, Paint().apply { color = 0xFF1B2A4A.toInt() })
-        val white = p(20f, 0xFFFFFFFF, true)
-        g.drawText(fit(business, white, 270f), 28f, 42f, white); g.drawText(if (d.deal.kind == DealKind.SAUDA) "Sauda slip, made through a broker" else "Deal slip", 28f, 62f, p(11f, 0xFFE9DDBF))
-        g.drawText(d.deal.slipNo, 392f, 42f, p(16f, 0xFFFFFFFF, true, true)); g.drawText(d.deal.createdAt.toDay().format(dayFormat), 392f, 62f, p(11f, 0xFFE9DDBF, right = true))
-        var y = 124f
-        fun row(k: String, v: String) { g.drawText(k, 28f, y, p(11f, 0xFF5A6170)); val paint = p(14f, bold = true, right = true); g.drawText(fit(v, paint, 250f), 392f, y, paint); y += 13f; g.drawLine(28f, y, 392f, y, Paint().apply { color = 0xFFE6DFD0.toInt() }); y += 22f }
-        row(if (d.deal.kind == DealKind.PURCHASE) "Supplier" else "Buyer", d.partyName); d.sellerName?.let { row("Seller", it) }; row("Goods", d.itemName)
-        row("Quantity", "${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}"); row("Rate", "${Money.format(d.deal.ratePaise)} per ${d.deal.rateUnit.label}")
+        fun fit(s: String, paint: Paint, w: Float): String { var t = s; while (t.length > 1 && paint.measureText(t) > w) t = t.dropLast(2) + "…"; return t } }
+    private fun line(c: Long) = Paint().apply { color = c.toInt() }
+
+    /** One A5 page the buyer can open anywhere. It grows taller when the slip has many goods. */
+    fun pdf(c: Context, all: List<DealRow>, business: String, practice: Boolean): File { val d = all[0]; val tall = ((all.size - 4).coerceAtLeast(0)) * 34f + if (all.size > 1) 30f else 0f
+        val doc = PdfDocument(); val page = doc.startPage(PdfDocument.PageInfo.Builder(420, 595 + tall.toInt(), 1).create()); val g = page.canvas; val pen = Pen(c)
+        g.drawRect(0f, 0f, 420f, 84f, line(0xFF1B2A4A))
+        val white = pen.p(20f, 0xFFFFFFFF, true)
+        g.drawText(pen.fit(business, white, 270f), 28f, 42f, white); g.drawText(if (d.deal.kind == DealKind.SAUDA) "Sauda slip, made through a broker" else "Deal slip", 28f, 62f, pen.p(11f, 0xFFE9DDBF))
+        g.drawText(d.deal.slipNo, 392f, 42f, pen.p(16f, 0xFFFFFFFF, true, true)); g.drawText(d.deal.createdAt.toDay().format(dayFormat), 392f, 62f, pen.p(11f, 0xFFE9DDBF, right = true))
+        var y = 124f; fun rule(gap: Float) { g.drawLine(28f, y, 392f, y, line(0xFFE6DFD0)); y += gap }
+        fun row(k: String, v: String) { g.drawText(k, 28f, y, pen.p(11f, 0xFF5A6170)); val paint = pen.p(14f, bold = true, right = true); g.drawText(pen.fit(v, paint, 250f), 392f, y, paint); y += 13f; rule(22f) }
+        row(if (d.deal.kind == DealKind.PURCHASE) "Supplier" else "Buyer", d.partyName); d.sellerName?.let { row("Seller", it) }
+        val small = pen.p(9.5f, 0xFF5A6170)
+        if (all.size == 1) { row("Goods", d.itemName); row("Quantity", "${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}"); row("Rate", "${Money.format(d.deal.ratePaise)} per ${d.deal.rateUnit.label}") }
+        else all.forEach { r -> val end = pen.p(12f, bold = true, right = true); val bold = pen.p(12f, bold = true); g.drawText(pen.fit(r.itemName, bold, 240f), 28f, y - 3f, bold); g.drawText(Money.format(r.deal.amountPaise), 392f, y - 3f, end); y += 10f; g.drawText(pen.fit(how(r.deal), small, 364f), 28f, y, small); y += 7f; rule(17f) }
+        d.deal.chargesPaise?.let { row(d.deal.chargesNote ?: "Charges", Money.format(it)) }
         d.deal.deliverDay?.let { row("Delivery by", java.time.LocalDate.ofEpochDay(it).format(dayFormat)) }; d.deal.dueDay?.let { row("Payment by", java.time.LocalDate.ofEpochDay(it).format(dayFormat)) }
-        val how = Trade.lineTotal(d.deal.qtyMilli, d.deal.unit, d.deal.ratePaise, d.deal.rateUnit, d.deal.bagGrams).explanation
-        y += 6f; g.drawText("Total", 28f, y + 12f, p(13f, bold = true)); g.drawText(Money.format(d.deal.amountPaise), 392f, y + 14f, p(26f, 0xFF1B2A4A, true, true)); y += 36f
-        val small = p(9.5f, 0xFF5A6170); g.drawText(fit(how, small, 364f), 28f, y, small)
-        g.drawBitmap(qr(qrText(d, business), 480), null, RectF(28f, 432f, 148f, 552f), Paint(Paint.FILTER_BITMAP_FLAG))
-        g.drawText("Scan to read this slip.", 164f, 464f, p(10f, 0xFF5A6170)); g.drawText("Reply OK to confirm, or tell us today.", 164f, 480f, p(10f, 0xFF5A6170))
-        if (practice) g.drawText("ILLUSTRATIVE TEST DATA", 164f, 512f, p(11f, 0xFFB3261E, true))
-        doc.finishPage(page)
-        val f = File(File(c.cacheDir, "slips").apply { mkdirs() }, "${d.deal.slipNo}.pdf"); f.outputStream().use(doc::writeTo); doc.close(); return f
+        y += 6f; g.drawText("Total", 28f, y + 12f, pen.p(13f, bold = true)); g.drawText(Money.format(total(all)), 392f, y + 14f, pen.p(26f, 0xFF1B2A4A, true, true)); y += 36f
+        if (all.size == 1) g.drawText(pen.fit(how(d.deal), small, 364f), 28f, y, small)
+        val low = maxOf(y + 16f, 432f + tall); val foot = minOf(low, 595f + tall - 136f)
+        g.drawBitmap(qr(qrText(all, business), 480), null, RectF(28f, foot, 148f, foot + 120f), Paint(Paint.FILTER_BITMAP_FLAG))
+        g.drawText("Scan to read this slip.", 164f, foot + 32f, pen.p(10f, 0xFF5A6170)); g.drawText("Reply OK to confirm, or tell us today.", 164f, foot + 48f, pen.p(10f, 0xFF5A6170))
+        if (practice) g.drawText("ILLUSTRATIVE TEST DATA", 164f, foot + 80f, pen.p(11f, 0xFFB3261E, true))
+        doc.finishPage(page); return save(c, doc, d.deal.slipNo)
     }
+    private fun how(d: Deal) = Trade.lineTotal(d.qtyMilli, d.unit, d.ratePaise, d.rateUnit, d.bagGrams).explanation
+    private fun save(c: Context, doc: PdfDocument, name: String) = File(File(c.cacheDir, "slips").apply { mkdirs() }, "${name.replace('/', '-')}.pdf").also { f -> f.outputStream().use(doc::writeTo); doc.close() }
+
+    /** What a tax invoice, a bill of supply and a dalali bill share: who, what, tax by line, the sum in words, and where to pay. */
+    class BillLine(val name: String, val sub: String, val qty: String, val rate: String, val taxable: Long, val gstBp: Int, val tax: Long)
+    fun bill(c: Context, no: String, title: String, at: Long, biz: Business, to: Party, goods: List<BillLine>, cgst: Long, sgst: Long, igst: Long, note: String, practice: Boolean): File {
+        val doc = PdfDocument(); val pen = Pen(c); val grey = 0xFF5A6170; var n = 0; var page: PdfDocument.Page? = null; var y = 0f
+        val xs = floatArrayOf(36f, 60f, 300f, 372f, 440f, 486f, 559f)
+        fun g() = page!!.canvas
+        fun heads() { val h = pen.p(9f, grey, true); val r = pen.p(9f, grey, true, true); g().drawText("No.", xs[0], y, h); g().drawText("Goods or service", xs[1], y, h); listOf("Quantity" to 2, "Rate" to 3, "Taxable" to 4, "GST" to 5, "Amount" to 6).forEach { (t, i) -> g().drawText(t, xs[i], y, r) }; y += 6f; g().drawLine(36f, y, 559f, y, line(0xFF1B2A4A)); y += 16f }
+        fun next() { page?.let(doc::finishPage); page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, ++n).create()); g().drawText("Page $n" + if (practice) "   ILLUSTRATIVE TEST DATA" else "", 36f, 818f, pen.p(9f, grey)); y = 48f }
+        fun wrap(s: String, paint: Paint, x: Float, w: Float): Float { var v = y; var row = ""; for (t in s.split(" ", "\n")) { if (row.isNotEmpty() && paint.measureText("$row $t") > w) { g().drawText(row, x, v, paint); v += paint.textSize + 3f; row = t } else row = if (row.isEmpty()) t else "$row $t" }; if (row.isNotEmpty()) { g().drawText(pen.fit(row, paint, w), x, v, paint); v += paint.textSize + 3f }; return v }
+        next(); g().drawRect(0f, 0f, 595f, 84f, line(0xFF1B2A4A)); val white = pen.p(21f, 0xFFFFFFFF, true); g().drawText(pen.fit(biz.name, white, 340f), 36f, 42f, white); g().drawText(title, 36f, 62f, pen.p(12f, 0xFFE9DDBF)); g().drawText(no, 559f, 42f, pen.p(16f, 0xFFFFFFFF, true, true)); g().drawText(at.toDay().format(dayFormat), 559f, 62f, pen.p(11f, 0xFFE9DDBF, right = true))
+        y = 110f; val small = pen.p(10f); val label = pen.p(9f, grey); val top = y; g().drawText("From", 36f, y, label); g().drawText("To", 310f, y, label); y += 15f; val start = y
+        val left = run { var v = wrap(biz.name, pen.p(12f, bold = true), 36f, 250f); for (t in listOfNotNull(biz.address, biz.gstin?.let { "GSTIN $it" })) { y = v; v = wrap(t, small, 36f, 250f) }; v }; y = start
+        val right = run { var v = wrap(to.name, pen.p(12f, bold = true), 310f, 249f); for (t in listOfNotNull(to.address, to.phone, to.gstin?.let { "GSTIN $it" })) { y = v; v = wrap(t, small, 310f, 249f) }; v }; y = maxOf(left, right, top) + 16f; heads()
+        goods.forEachIndexed { i, l -> if (y > 740f) { next(); heads() }; val r = pen.p(10f, right = true); g().drawText("${i + 1}", xs[0], y, small); val name = pen.p(11f, bold = true); g().drawText(pen.fit(l.name, name, 170f), xs[1], y, name); for ((t, k) in listOf(l.qty to 2, l.rate to 3, plain(l.taxable) to 4, com.axiom.gaddi.rules.MarginRule.percent(l.gstBp.toLong()) to 5, plain(l.taxable + l.tax) to 6)) g().drawText(t, xs[k], y, r); if (l.sub.isNotEmpty()) { y += 12f; g().drawText(pen.fit(l.sub, label, 200f), xs[1], y, label) }; y += 8f; g().drawLine(36f, y, 559f, y, line(0xFFE6DFD0)); y += 16f }
+        if (y > 610f) next(); y += 4f; val taxable = goods.sumOf { it.taxable }; val sum = taxable + cgst + sgst + igst
+        fun end(k: String, v: Long, strong: Boolean = false) { g().drawText(k, 400f, y, pen.p(if (strong) 13f else 10f, if (strong) 0xFF1A1D23 else grey, strong)); g().drawText(Money.format(v), 559f, y, pen.p(if (strong) 18f else 11f, 0xFF1B2A4A, true, true)); y += if (strong) 24f else 17f }
+        end("Taxable value", taxable); if (cgst + sgst > 0) { end("CGST", cgst); end("SGST", sgst) }; if (igst > 0) end("IGST", igst); y += 5f; end("Total", sum, true)
+        y = wrap(com.axiom.gaddi.rules.AmountWords.of(sum), pen.p(11f, bold = true), 36f, 520f) + 14f
+        val pay = listOfNotNull(biz.bank?.let { "Pay to: $it" }, biz.upiId?.let { "UPI: $it" }); pay.forEach { y = wrap(it, small, 36f, 340f) }; y = wrap(note, label, 36f, 340f)
+        g().drawText("For ${pen.fit(biz.name, small, 150f)}", 559f, y + 6f, pen.p(10f, right = true)); g().drawText("Authorised signatory", 559f, y + 52f, pen.p(9f, grey, right = true))
+        doc.finishPage(page); return save(c, doc, no)
+    }
+    private fun plain(p: Long) = Money.format(p).removePrefix("₹")
     /** A plain A4 writer for the invoice and the record: each row is label, middle and amount. */
     fun paper(c: Context, name: String, title: String, sub: String, rows: List<Triple<String, String, String>>, foot: String, practice: Boolean): File {
         val doc = PdfDocument(); val face = ResourcesCompat.getFont(c, R.font.manrope); val grey = 0xFF5A6170.toInt()
@@ -140,6 +172,13 @@ object Slip {
     }
     fun words(c: Context, text: String): Boolean = try { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send message")); true } catch (_: ActivityNotFoundException) { false }
     fun sound(c: Context, f: File) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Send voice message"))
+    /** Any file, to whichever app the owner picks: Drive, WhatsApp, email. */
+    fun send(c: Context, f: File, type: String, title: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), title))
+    /** The phone's own print screen: any printer it can reach, or a PDF. */
+    fun print(c: Context, f: File) = c.getSystemService(android.print.PrintManager::class.java).print(f.name, object : android.print.PrintDocumentAdapter() {
+        override fun onLayout(was: android.print.PrintAttributes?, now: android.print.PrintAttributes?, stop: android.os.CancellationSignal?, done: LayoutResultCallback, x: android.os.Bundle?) = if (stop?.isCanceled == true) done.onLayoutCancelled() else done.onLayoutFinished(android.print.PrintDocumentInfo.Builder(f.name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), was != now)
+        override fun onWrite(pages: Array<out android.print.PageRange>?, to: ParcelFileDescriptor, stop: android.os.CancellationSignal?, done: WriteResultCallback) = try { f.inputStream().use { i -> ParcelFileDescriptor.AutoCloseOutputStream(to).use { i.copyTo(it) } }; done.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) } catch (e: java.io.IOException) { done.onWriteFailed(e.message) }
+    }, null)
     fun share(c: Context, f: File, text: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
         .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Send deal slip"))
 }

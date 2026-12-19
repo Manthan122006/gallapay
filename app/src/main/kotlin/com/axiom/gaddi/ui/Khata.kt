@@ -28,7 +28,7 @@ import javax.inject.Inject
 /** Says who owes whom in words, not only in colour. */
 fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You owe ${Money.format(-p)}"; else -> "All settled" }
 
-@HiltViewModel class KhataVm @Inject constructor(val repo: Repo, val ops: Ops) : BaseVm() { val parties = repo.dao.parties() }
+@HiltViewModel class KhataVm @Inject constructor(val repo: Repo, val ops: Ops, val books: Books) : BaseVm() { val parties = repo.dao.parties() }
 
 @Composable fun Khata(open: (String) -> Unit) {
     val vm: KhataVm = hiltViewModel(); val all by vm.parties.collectAsStateWithLifecycle(null); var q by remember { mutableStateOf("") }; var type by remember { mutableStateOf<PartyType?>(null) }; var add by remember { mutableStateOf(false) }
@@ -54,24 +54,25 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     val vm: KhataVm = hiltViewModel(); val a = LocalActivity.current
     var name by remember { mutableStateOf(old?.name ?: name0) }; var type by remember { mutableStateOf(old?.type ?: type0) }; var phone by remember { mutableStateOf(old?.phone.orEmpty()) }; var also by remember { mutableStateOf(old?.aliases.orEmpty()) }
     var limit by remember { mutableStateOf(old?.creditLimitPaise?.let { Money.format(it).removePrefix("₹") }.orEmpty()) }
-    var lang by remember { mutableStateOf(old?.lang ?: Tongue.HI) }; var gst by remember { mutableStateOf(old?.gstin.orEmpty()) }
+    var lang by remember { mutableStateOf(old?.lang ?: Tongue.HI) }; var gst by remember { mutableStateOf(old?.gstin.orEmpty()) }; var place by remember { mutableStateOf(old?.address.orEmpty()) }; var opening by remember { mutableStateOf("") }; var theyOwe by remember { mutableStateOf(type0 != PartyType.SUPPLIER) }
     Sheet(if (old == null) "Add to khata" else "Edit ${old.name}", close) {
         Entry("Name", name, { name = it }); if (old == null) Chips(PartyType.entries, type, { it.label }) { type = it }
         Entry("Phone", phone, { phone = it }, number = true, hint = if (type == PartyType.SUPPLIER) "Used to verify bank account changes. Enter a number you trust." else null)
         if (type == PartyType.BUYER) Entry("Credit limit (₹)", limit, { limit = it }, number = true, hint = "Leave empty for no limit", error = limit.isNotBlank() && Money.parse(limit) == null)
         Entry("Other names or spellings", also, { also = it }, hint = "Separate with commas. Add the Hindi or Gujarati spelling so voice finds them.")
         Soft("Language for replies and reminders"); Chips(Tongue.entries, lang, { it.label }) { lang = it }
-        Entry("GSTIN", gst, { gst = it }, hint = "Optional. Used on invoices.", error = gst.isNotBlank() && !GstRule.valid(gst))
+        Entry("GSTIN", gst, { gst = it }, hint = "Optional. Used on invoices.", error = gst.isNotBlank() && !GstRule.valid(gst)); Entry("Address", place, { place = it.take(160) }, hint = "Optional. Used on invoices.")
+        if (old == null) { Entry("Balance from your old khata (₹)", opening, { opening = it }, number = true, hint = "Leave empty if there is none", error = opening.isNotBlank() && Money.parse(opening) == null); if ((Money.parse(opening) ?: 0) > 0) Chips(listOf(true, false), theyOwe, { if (it) "They owe you" else "You owe them" }) { theyOwe = it } }
         Problem(vm.problem)
-        val save: (Boolean) -> Unit = { ask -> vm.act { if (ask) Gate.owner(a, tr("Change saved number"), old!!.name); saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also, lang, gst)) } }
+        val save: (Boolean) -> Unit = { ask -> vm.act { if (ask) Gate.owner(a, tr("Change saved number"), old!!.name); saved(vm.repo.saveParty(old?.id, name, type, phone, if (type == PartyType.BUYER && limit.isNotBlank()) Money.parse(limit) else null, also, lang, gst, place, (Money.parse(opening) ?: 0).let { if (theyOwe) it else -it })) } }
         // The saved number is what proves an account change, so changing it needs the owner.
-        Main("Save", enabled = name.isNotBlank() && !vm.busy && (limit.isBlank() || Money.parse(limit) != null)) { save(old?.phone != null && old.phone != phone.trim()) }
+        Main("Save", enabled = name.isNotBlank() && !vm.busy && (limit.isBlank() || Money.parse(limit) != null) && (opening.isBlank() || Money.parse(opening) != null)) { save(old?.phone != null && old.phone != phone.trim()) }
     }
 }
 
 @Composable fun PartyScreen(id: String, open: (String) -> Unit, back: () -> Unit) {
     val vm: KhataVm = hiltViewModel(); val c = LocalContext.current; val a = LocalActivity.current; val dao = vm.repo.dao
-    val pb by remember(id) { dao.party(id) }.collectAsStateWithLifecycle(null); val ledger by remember(id) { dao.ledger(id) }.collectAsStateWithLifecycle(emptyList()); val deals by remember(id) { dao.dealsOf(id) }.collectAsStateWithLifecycle(emptyList())
+    val pb by remember(id) { dao.party(id) }.collectAsStateWithLifecycle(null); val ledger by remember(id) { dao.ledger(id) }.collectAsStateWithLifecycle(emptyList()); val rows by remember(id) { dao.dealsOf(id) }.collectAsStateWithLifecycle(emptyList()); val deals = remember(rows) { rows.slips() }
     val accounts by remember(id) { dao.accounts(id) }.collectAsStateWithLifecycle(emptyList()); val claims by remember(id) { dao.claims(id) }.collectAsStateWithLifecycle(emptyList()); val quality by remember(id) { dao.quality(id) }.collectAsStateWithLifecycle(emptyList()); val quotes by remember(id) { dao.quotesOf(id) }.collectAsStateWithLifecycle(emptyList())
     val score by produceState<Score?>(null, ledger) { value = vm.ops.score(id) }; var edit by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }; var account by remember { mutableStateOf(false) }
     val x = pb ?: return Loading(); val p = x.party; val supplier = p.type == PartyType.SUPPLIER; val broker = LocalBroker.current
@@ -87,8 +88,16 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
             Second("Money in or out", Modifier.weight(1f), icon = R.drawable.ic_account_balance_wallet) { money = true }
         }
         Problem(vm.problem)
+        val biz by vm.repo.dao.business().collectAsStateWithLifecycle(null); val unbilled by produceState<List<Pair<DealRow, Long>>>(emptyList(), rows, ledger) { value = vm.ops.unbilled(id) }
+        suspend fun statement(): java.io.File = Slip.paper(c, "Statement ${p.name}".replace('/', '-'), p.name, "Khata with ${biz?.name.orEmpty()}, ${today().format(com.axiom.gaddi.device.dayFormat)}", vm.books.statement(id).map { (l, sum) -> Triple(l.at.toDay().format(com.axiom.gaddi.device.dayFormat), l.note + ", balance ${Money.format(kotlin.math.abs(sum))}${if (sum < 0) " Cr" else if (sum > 0) " Dr" else ""}", (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise))) } + Triple("Now", if (x.balancePaise > 0) "${p.name} owes ${biz?.name.orEmpty()}" else if (x.balancePaise < 0) "${biz?.name.orEmpty()} owes ${p.name}" else "All settled", Money.format(kotlin.math.abs(x.balancePaise))), "Please tell us within 7 days if any line is wrong.", Mode.isPractice(c))
+        if (ledger.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Send statement", Modifier.weight(1f), !vm.busy, icon = R.drawable.ic_description) { vm.act { Slip.share(c, statement(), "Khata statement from ${biz?.name.orEmpty()}") } }; Second("Print", enabled = !vm.busy, icon = R.drawable.ic_print) { vm.act { Slip.print(a, statement()) } } }
+        val bills by remember(id) { vm.repo.dao.dalaliBills() }.collectAsStateWithLifecycle(emptyList())
+        suspend fun paper(bill: DalaliBill, saude: List<Pair<DealRow, Long>>) { val b = vm.repo.dao.businessNow()!!; val share = Ops.share(bill.cgstPaise + bill.sgstPaise + bill.igstPaise, saude.map { it.second })
+            Slip.share(c, Slip.bill(c, bill.no, "Dalali bill", bill.at, b, p, saude.mapIndexed { n, (d, v) -> Slip.BillLine("Dalali, ${d.deal.slipNo}", "${d.sellerName} to ${d.partyName}, ${d.itemName}, ${d.deal.createdAt.toDay().format(com.axiom.gaddi.device.dayFormat)}", "${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}".takeIf { '+' !in d.itemName } ?: "", "", v, bill.gstBp, share[n]) }, bill.cgstPaise, bill.sgstPaise, bill.igstPaise, "Brokerage for saude made through us.", Mode.isPractice(c)), "Dalali bill ${bill.no} from ${b.name}") }
+        if (!a.staff && unbilled.isNotEmpty()) Second("Make dalali bill, ${Money.format(unbilled.sumOf { it.second })}", icon = R.drawable.ic_percent, enabled = !vm.busy) { vm.act { val (bill, saude) = vm.ops.dalaliBill(id); paper(bill, saude) } }
+        bills.filter { it.partyId == id }.takeIf { it.isNotEmpty() && !a.staff }?.let { l -> Heading("Dalali bills"); Ledger(l) { v -> Line(v.no, v.at.toDay().format(dayFormat), Money.format(v.taxablePaise + v.cgstPaise + v.sgstPaise + v.igstPaise), trailing = { Ico(R.drawable.ic_share, "Send it again", Ink.Navy) }, onClick = { vm.act { paper(v, vm.ops.billed(v)) } }) } }
         if (x.balancePaise > 0) Second("Send a payment reminder", icon = R.drawable.ic_notifications) { open("dues") }
-        if (broker) Main("New sauda with ${p.name}") { open("order?kind=SAUDA&${if (supplier) "seller" else "party"}=$id") } else Main(if (supplier) "Buy from ${p.name}" else "Sell to ${p.name}") { open("order?kind=${if (supplier) "PURCHASE" else "SALE"}&party=$id") }
+        if (broker) Main("New sauda with ${p.name}") { open("order?kind=SAUDA&${if (supplier) "seller" else "party"}=$id") } else { Main(if (supplier) "Buy from ${p.name}" else "Sell to ${p.name}") { open("order?kind=${if (supplier) "PURCHASE" else "SALE"}&party=$id") }; if (LocalBoth.current) Second("New sauda with ${p.name}", icon = R.drawable.ic_handshake) { open("order?kind=SAUDA&${if (supplier) "seller" else "party"}=$id") } }
         score?.takeIf { !broker && !supplier && deals.isNotEmpty() || !supplier && it.daysToPay != null }?.let { s -> Heading("Scorecard"); Panel {
             Fact("Takes to pay", s.daysToPay?.let { "$it days on average" } ?: "No payments yet"); Fact("Buying", when (s.trend) { Trend.UP -> "Going up"; Trend.DOWN -> "Going down"; Trend.STEADY -> "Steady"; Trend.NEW -> "Too early to say" }); val m = maxOf(s.last30Paise, s.before30Paise, 1)
             BarRow("Last 30 days", s.last30Paise, m, Money.format(s.last30Paise)); BarRow("30 days before", s.before30Paise, m, Money.format(s.before30Paise), Ink.Soft); Text(s.priceHint, style = MaterialTheme.typography.titleSmall)

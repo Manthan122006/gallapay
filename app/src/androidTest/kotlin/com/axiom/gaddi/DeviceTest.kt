@@ -78,12 +78,20 @@ class DeviceTest {
     }
     @Test fun slipPdfOpensAndItsQrScans() {
         val d = DealRow(Deal("1", "DS-0001", DealKind.SALE, "p", "i", 3000, MandiUnit.BORI, 92_00, MandiUnit.KG, 100_000, 27_600_00, null, null, System.currentTimeMillis(), "a"), "Shah Kirana", "Moong Mogar A")
-        val f = Slip.pdf(c, d, "Rameshbhai Trading", true)
+        val f = Slip.pdf(c, listOf(d), "Rameshbhai Trading", true)
         val b = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { r -> r.openPage(0).use { p -> Bitmap.createBitmap(1260, 1785, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } }
         File(c.getExternalFilesDir(null), "slip.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
         val text = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(b.width, b.height, px))), mapOf(DecodeHintType.TRY_HARDER to true)).text
         assertTrue(text, text.contains("DS-0001") && text.contains("₹27,600"))
+    }
+    private fun draw(f: File, name: String): Pair<Int, Bitmap> = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { r -> r.pageCount to r.openPage(0).use { p -> Bitmap.createBitmap(p.width * 3, p.height * 3, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); File(c.getExternalFilesDir(null), "$name.png").outputStream().use { o -> it.compress(Bitmap.CompressFormat.PNG, 100, o) } } } } }
+    @Test fun longSlipsAndInvoicesStayReadable() {
+        val now = System.currentTimeMillis(); fun row(n: Int) = DealRow(Deal("$n", if (n == 1) "DS-0009" else "DS-0009/$n", DealKind.SALE, "p", "i$n", 3000, MandiUnit.BORI, 92_00, MandiUnit.KG, 100_000, 27_600_00, null, null, now, "a$n", slipId = if (n == 1) null else "1", chargesPaise = if (n == 1) 450_00 else null, chargesNote = if (n == 1) "Hamali" else null, dueDay = 20_500), "Shah Kirana", "Moong Mogar number $n")
+        for (n in listOf(2, 9, 30)) { val (_, b) = draw(Slip.pdf(c, (1..n).map(::row), "Rameshbhai Trading", true), "slip$n"); val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+            val text = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(b.width, b.height, px))), mapOf(DecodeHintType.TRY_HARDER to true)).text; assertTrue(text, "DS-0009" in text && com.axiom.gaddi.rules.Money.format(27_600_00L * n + 450_00) in text) }
+        val biz = Business(name = "Rameshbhai Trading", owner = "R", role = "Trader", gstin = "27ABCDE1234F1Z5", address = "Shop F-12, APMC Market 2, Sector 19, Vashi, Navi Mumbai 400703", bank = "HDFC Bank Vashi, A/c 50100000001111, IFSC HDFC0000123", upiId = "ramesh@okhdfc"); val to = Party("p", "Shah Kirana and General Stores", PartyType.BUYER, "9812345678", null, createdAt = 0, gstin = "27AAAAA1234A1Z5", address = "12 Station Road, Thane West 400601")
+        for ((n, pages) in listOf(2 to 1, 45 to 2)) { val lines = (1..n).map { Slip.BillLine("Moong Mogar number $it", "HSN 0713", "3 bori", "₹92/kg", 27_600_00, 500, 1_380_00) }; val (got, _) = draw(Slip.bill(c, "INV-0007", "Tax invoice", now, biz, to, lines, 690_00L * n, 690_00L * n, 0, "Against deal slip DS-0009. Hamali ₹450 included.", true), "invoice$n"); assertTrue("$n lines on $got pages", got >= pages) }
     }
     @Test fun databaseFileIsUnreadableWithoutTheKey() = runBlocking {
         System.loadLibrary("sqlcipher"); c.deleteDatabase("enc.db")
@@ -138,7 +146,7 @@ class DeviceTest {
     /** Through Android's real speech binding: the first service refuses the language, the second answers, and the words make a deal. */
     @Test fun speechChangesServiceByItselfAndFillsADeal() = runBlocking {
         val i = InstrumentationRegistry.getInstrumentation(); for (p in listOf(c.packageName, i.context.packageName)) i.uiAutomation.grantRuntimePermission(p, android.Manifest.permission.RECORD_AUDIO)
-        val found = Voice.find(c).filter { it.key.startsWith("com.axiom.gaddi.test") }; assertEquals("both test services are visible", 2, found.size); val order = found.sortedBy { "Working" in it.key }
+        val found = Voice.find(c).filter { it.key.startsWith(i.context.packageName) }; assertEquals("both test services are visible", 2, found.size); val order = found.sortedBy { "Working" in it.key }
         for (t in listOf(Tongue.HI, Tongue.GU, Tongue.EN)) {
             Voice.forget(); val done = kotlinx.coroutines.CompletableDeferred<String>(); lateinit var v: Voice
             i.runOnMainSync { v = Voice(c, order); v.start(t) { done.complete(it) } }

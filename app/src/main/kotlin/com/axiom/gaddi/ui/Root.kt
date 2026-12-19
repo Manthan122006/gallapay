@@ -59,13 +59,15 @@ abstract class BaseVm : ViewModel() {
 @HiltViewModel class SetupVm @Inject constructor(val repo: Repo, private val practice: Practice) : BaseVm() {
     /** null while loading, false when this khata has just been made. */
     val ready = repo.dao.business().map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val broker = repo.dao.business().map { it?.role == "Broker" }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val role = repo.dao.business().map { it?.role }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun first(a: Account?, demoBroker: Boolean) = act { if (a == null) practice.fill(demoBroker) else repo.setUp(a.business.ifBlank { a.name }, a.name, a.trade.ifBlank { "Trader" }) }
 }
 
 val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity") }
 /** True when the owner works as a broker, who joins buyers and sellers instead of holding goods. */
 val LocalBroker = compositionLocalOf { false }
+/** True when the owner trades and also brokers. They get the trader's screens with the broker's tools added. */
+val LocalBoth = compositionLocalOf { false }
 @Composable fun outKind() = if (LocalBroker.current) DealKind.SAUDA.name else DealKind.SALE.name
 
 @Composable fun Root(a: MainActivity) = CompositionLocalProvider(LocalActivity provides a) {
@@ -82,7 +84,7 @@ val LocalBroker = compositionLocalOf { false }
     GateDialog(a)
 }
 @Composable private fun Inside(a: MainActivity) { val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle()
-    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a), Mode.demoBroker(a)) }; Loading(); Problem(vm.problem) }; else -> { val broker by vm.broker.collectAsStateWithLifecycle(); CompositionLocalProvider(LocalBroker provides broker) { Shell(a) } } } }
+    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a), Mode.demoBroker(a)) }; Loading(); Problem(vm.problem) }; else -> { val role by vm.role.collectAsStateWithLifecycle(); CompositionLocalProvider(LocalBroker provides (role == "Broker"), LocalBoth provides (role == "Both")) { Shell(a) } } } }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
 private val tabs = listOf(Tab("aaj", "Aaj", R.drawable.ic_home), Tab("inbox", "Inbox", R.drawable.ic_inbox), Tab("khata", "Khata", R.drawable.ic_menu_book), Tab("more", "More", R.drawable.ic_more_horiz))
@@ -96,6 +98,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
     val cap: CaptureVm = hiltViewModel(); val c = LocalContext.current
     LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate(it) } } }
     LaunchedEffect(a.goTo) { a.goTo?.let { r -> a.goTo = null; nav.navigate(r) { launchSingleTop = true } } }
+    LaunchedEffect(a.parcel) { if (a.parcel != null) nav.navigate("parcel") { launchSingleTop = true } }
     LaunchedEffect(cap.problem) { cap.problem?.let { Toast.makeText(c, tr(it), Toast.LENGTH_LONG).show(); cap.problem = null } }
     val open: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }; val back: () -> Unit = { nav.popBackStack() }
     /** After something is saved, Back should not return to the half-filled form. */
@@ -118,7 +121,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("party/{id}") { PartyScreen(it.arguments!!.getString("id")!!, open, back) }
                 composable("claim?party={party}&inbox={inbox}", listOf(opt("party"), opt("inbox"))) { ClaimForm(it.arguments?.getString("party"), it.arguments?.getString("inbox"), { id -> replace("verify/$id") }, back) }
                 composable("verify/{id}") { Verify(it.arguments!!.getString("id")!!, back) }
-                composable("billedit?inbox={inbox}", listOf(opt("inbox"))) { BillEdit({ replace("bill/$it") }, back) }
+                composable("billedit?inbox={inbox}", listOf(opt("inbox"))) { BillEdit({ replace("bill/$it") }, open, back) }
                 composable("bill/{id}") { BillScreen(it.arguments!!.getString("id")!!, open, back) }
                 composable("bills") { Bills(open, back) }
                 composable("buy") { Buy(open, back) }
@@ -129,6 +132,12 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("rates") { Rates(back) }
                 composable("dues") { Dues(open, back) }
                 composable("dalali") { if (LocalBroker.current) BrokerDalali(open, back) else DalaliScreen(open, back) }
+                composable("earned") { BrokerDalali(open, back) }
+                composable("breports") { BrokerReports(open, back) }
+                composable("backup") { BackupScreen(back) }
+                composable("computer") { ComputerScreen(back) }
+                composable("munim") { MunimWork(open, back) }
+                composable("parcel") { ParcelScreen(back) }
                 composable("match") { MatchScreen(open, back) }
                 composable("unsettled") { Unsettled(open, back) }
                 composable("reports") { if (LocalBroker.current) BrokerReports(open, back) else Reports(open, back) }

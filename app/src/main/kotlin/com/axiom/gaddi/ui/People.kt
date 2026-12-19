@@ -29,7 +29,8 @@ import com.axiom.gaddi.device.Gate
             "pin" -> Line("Change PIN", "Used to open Gaddi" + if (me.staff) "" else " and to approve payments", icon = R.drawable.ic_lock, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { pin = true })
             "lock" -> Line("Lock when I leave", "Asks again after a minute away", icon = R.drawable.ic_history, trailing = { Switch(me.lock, { on -> vm.act { if (!on && !me.staff) Gate.owner(a, tr("Turn off the lock"), me.shown); book.update(me.copy(lock = on)) } }) })
             else -> { val team = book.team(me).isNotEmpty(); val can = Gate.hasFinger(a) && !team; Line("Fingerprint", if (team) "Off, because a munim also uses this phone and their finger may be saved on it" else if (!Gate.hasFinger(a)) "Add a fingerprint in the phone's settings first" else "Use it in place of the PIN", icon = R.drawable.ic_fingerprint, trailing = { Switch(me.quick && can, { on -> vm.act { if (on) Gate.owner(a, tr("Use fingerprint"), me.shown); book.update(me.copy(quick = on)) } }, enabled = can) }) } } }
-        if (!me.staff) { Heading("Your business"); Ledger(listOf(1)) { Line("People", book.team(me).let { if (it.isEmpty()) "Let a munim make entries on this phone" else it.joinToString(", ") { x -> x.name } }, icon = R.drawable.ic_group, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("team") }) } }
+        if (me.away) OwnPhone()
+        if (!me.staff) { Heading("Your business"); Ledger(listOf(1, 2)) { if (it == 2) Line("Backup", backupLine(a), icon = R.drawable.ic_backup, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("backup") }) else Line("People", book.team(me).let { if (it.isEmpty()) "Let a munim make entries, here or on their own phone" else it.joinToString(", ") { x -> x.name } }, icon = R.drawable.ic_group, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("team") }) } }
         Heading("This phone"); Ledger(listOf("switch", "demo", "out")) { when (it) {
             "switch" -> Line("Switch account", "Sign in as someone else", icon = R.drawable.ic_person, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { a.leave() })
             "demo" -> Line("See demo data", "Your khata stays closed while you look", icon = R.drawable.ic_storefront, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { a.demo(true, broker) })
@@ -45,20 +46,21 @@ import com.axiom.gaddi.device.Gate
 
 /** The owner adds a munim, who signs in with their own number and PIN and can never approve a payment. */
 @Composable fun Team(back: () -> Unit) {
-    val vm: MoreVm = hiltViewModel(); val a = LocalActivity.current; val book = remember { Accounts.on(a) }; val me = Mode.account(a); var add by remember { mutableStateOf(false) }; var gone by remember { mutableStateOf<Account?>(null) }
+    val vm: MoreVm = hiltViewModel(); val a = LocalActivity.current; val book = remember { Accounts.on(a) }; val me = Mode.account(a); var add by remember { mutableStateOf(false) }; var gone by remember { mutableStateOf<Account?>(null) }; var one by remember { mutableStateOf<Account?>(null) }
     Page("People", back, actions = { if (me != null && !me.staff) IconButton({ add = true }) { Ico(R.drawable.ic_add, "Add a munim") } }) {
         if (me == null || me.staff) return@Page Empty(R.drawable.ic_group, "Owner only", "Only a signed-in owner can add people.")
         val team = book.all.filter { it.staff && it.db == me.db }
         if (team.isEmpty()) Empty(R.drawable.ic_group, "Just you", "A munim can write deals, bills and money received. Every approval, bank account and limit stays with you.", "Add a munim") { add = true }
-        else { Ledger(team) { t -> Line(t.name, t.shown, icon = R.drawable.ic_person, trailing = { TextButton({ gone = t }) { Text("Remove", color = Ink.Block) } }) }; Second("Add a munim", icon = R.drawable.ic_add) { add = true } }
+        else { Ledger(team) { t -> Line(t.name, t.shown + if (t.link.isEmpty()) "" else ", own phone linked", icon = R.drawable.ic_person, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { one = t }) }; Second("Add a munim", icon = R.drawable.ic_add) { add = true } }
         Panel { Text("A munim can", style = MaterialTheme.typography.titleSmall); listOf("Write deals, purchases, orders and stock", "Scan bills and run the checks", "Record money received").forEach { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check, null, Ink.Pay, 18); Soft(it) } }
             Text("Only you can", style = MaterialTheme.typography.titleSmall); listOf("Approve or reject a bill", "Go past a warning or a limit", "Save or change a bank account", "Change settings and people").forEach { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_lock, null, Ink.Navy, 18); Soft(it) } } }
-        Soft("They sign in on this phone. Sharing with a second phone needs an online service that is not set up."); Problem(vm.problem)
+        Soft("They sign in on this phone, or on their own. Tap their name to set up their phone or add what they sent."); Problem(vm.problem)
     }
     if (add && me != null) Sheet("Add a munim", { add = false }) { var n by remember { mutableStateOf("") }; var p by remember { mutableStateOf("") }; var x by remember { mutableStateOf("") }
         Entry("Name", n, { n = it }); Entry("Mobile number", p, { p = it }, number = true); Entry("First PIN", x, { x = it.filter(Char::isDigit).take(6) }, number = true, hint = "Six digits. Tell them, and ask them to change it."); Problem(vm.problem)
         Main("Add", enabled = n.isNotBlank() && Accounts.number(p) != null && x.length == Accounts.PIN && !vm.busy) { vm.act { Accounts.weak(x)?.let { error(it) }; Gate.owner(a, tr("Add a munim"), n); book.create(p, n, "", "", x, staffOf = me); vm.repo.log("Munim added: ${n.trim()}"); add = false } } }
-    gone?.let { t -> Sheet("Remove ${t.name}?", { gone = null }) { Text("They can no longer sign in. Everything they wrote stays in the khata."); Problem(vm.problem); Main("Remove", color = Ink.Block, enabled = !vm.busy) { vm.act { Gate.owner(a, tr("Remove a munim"), t.name); book.remove(t); vm.repo.log("Munim removed: ${t.name}"); gone = null } } } }
+    one?.let { t -> MunimPhone(t, { one = null }) { one = null; gone = t } }
+    gone?.let { t -> Sheet("Remove ${t.name}?", { gone = null }) { Text("They can no longer sign in. Everything they wrote stays in the khata."); if (t.link.isNotEmpty()) Panel(edge = Ink.Warn) { Text("Their own phone still has the last copy you sent. Ask them to delete Gaddi from it.") }; Problem(vm.problem); Main("Remove", color = Ink.Block, enabled = !vm.busy) { vm.act { Gate.owner(a, tr("Remove a munim"), t.name); book.remove(t); vm.repo.log("Munim removed: ${t.name}"); gone = null } } } }
 }
 
 @Composable fun TasteScreen(back: () -> Unit) { val a = LocalActivity.current; Page("Greeting and language", back) { Taste(a, Mode.account(a)?.name ?: "Rameshbhai"); HorizontalDivider(color = Ink.Line)

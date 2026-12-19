@@ -90,7 +90,19 @@ object CashRule {
     }
 }
 
-object Dalali { fun of(amountPaise: Long, bp: Int?): Long? = bp?.takeIf { it > 0 }?.let { (amountPaise * it + 5_000) / 10_000 } }
+/** How a broker charges. [PERCENT] values are hundredths of a percent; the others are paise for each bag or quintal. */
+enum class DalaliPer(val label: String) { PERCENT("Percent"), BAG("Per bag"), QUINTAL("Per quintal") }
+object Dalali {
+    fun of(amountPaise: Long, bp: Int?): Long? = bp?.takeIf { it > 0 }?.let { (amountPaise * it + 5_000) / 10_000 }
+    /** Null when it cannot be worked out, such as a rate per bag on goods sold loose with no bag weight. */
+    fun of(per: DalaliPer, value: Long?, amountPaise: Long, qtyMilli: Long, unit: MandiUnit, bagGrams: Long?): Long? {
+        if (value == null || value <= 0) return null
+        if (per == DalaliPer.PERCENT) return of(amountPaise, value.toInt())
+        val grams = Trade.lineTotal(qtyMilli, unit, 0, unit, bagGrams).weightGrams?.toBigDecimal()
+        val count = if (per == DalaliPer.QUINTAL) grams?.movePointLeft(5) else if (unit.isBag) qtyMilli.toBigDecimal().movePointLeft(3) else if (grams != null && bagGrams != null && bagGrams > 0) grams.divide(bagGrams.toBigDecimal(), 9, java.math.RoundingMode.HALF_UP) else null
+        return count?.multiply(value.toBigDecimal())?.setScale(0, java.math.RoundingMode.HALF_UP)?.toLong()
+    }
+}
 
 data class Tax(val taxablePaise: Long, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long) { val taxPaise get() = cgstPaise + sgstPaise + igstPaise; val totalPaise get() = taxablePaise + taxPaise }
 object GstRule {

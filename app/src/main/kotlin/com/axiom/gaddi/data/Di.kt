@@ -34,7 +34,7 @@ object Mode {
     fun demoBroker(c: Context) = prefs(c).getBoolean("demo_broker", false)
     fun setDemoBroker(c: Context, on: Boolean) = prefs(c).edit(commit = true) { putBoolean("demo_broker", on) }
     fun dbName(c: Context) = if (isPractice(c)) (if (demoBroker(c)) "practice_broker.db" else "practice.db") else checkNotNull(account(c)) { "Sign in first" }.db
-    fun folder(c: Context, kind: String): File = File(c.filesDir, dbName(c).let { if (it == "practice.db") "practice_$kind" else if (it == "practice_broker.db") "practice_broker_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
+    fun folder(c: Context, kind: String, db: String = dbName(c)): File = File(c.filesDir, db.let { if (it == "practice.db") "practice_$kind" else if (it == "practice_broker.db") "practice_broker_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
     /** A khata from before accounts that nobody has claimed yet. */
     fun hasUnclaimed(c: Context) = c.getDatabasePath(Accounts.OLD).exists() && Accounts.on(c).all.none { it.db == Accounts.OLD }
 
@@ -56,10 +56,13 @@ object Vault : Sealer {
     override fun seal(b: ByteArray): String { val x = Cipher.getInstance("AES/GCM/NoPadding"); x.init(Cipher.ENCRYPT_MODE, key()); val data = x.doFinal(b); return Base64.encodeToString(x.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(data, Base64.NO_WRAP) }
     override fun open(s: String): ByteArray { val (iv, data) = s.split(":").map { Base64.decode(it, Base64.NO_WRAP) }; return Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)); doFinal(data) } }
 
+    /** For a khata that arrived from another phone with its password inside the locked file. */
+    internal fun keep(c: Context, db: String, hex: ByteArray) = c.getSharedPreferences("gaddi_key", Context.MODE_PRIVATE).edit(commit = true) { putString("k_$db", seal(hex)) }
+
     /** Each khata has its own random password, so one account's file cannot be read with another's. */
     internal fun password(c: Context, db: String): ByteArray {
         val prefs = c.getSharedPreferences("gaddi_key", Context.MODE_PRIVATE); val name = if (db == Accounts.OLD || db.startsWith("practice")) "k" else "k_$db"
-        prefs.getString(name, null)?.let { return open(it) }
+        (prefs.getString("k_$db", null) ?: prefs.getString(name, null))?.let { return open(it) }
         // Hex text, because SQLCipher treats a zero byte as the end of a password.
         return ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }.toByteArray().also { f -> prefs.edit(commit = true) { putString(name, seal(f)) } }
     }
@@ -90,5 +93,5 @@ object Di {
             .openHelperFactory(SupportOpenHelperFactory(fastKey(c.getDatabasePath(name), Vault.password(c, name)))).addCallback(GaddiDb.appendOnly).build()
     }
     @Provides fun dao(db: GaddiDb) = db.dao()
-    @Provides @Singleton fun who(@ApplicationContext c: Context): Who = Mode.account(c)?.let { Who(it.name, it.staff, it.holdUntil) } ?: Who()
+    @Provides @Singleton fun who(@ApplicationContext c: Context): Who = Mode.account(c)?.let { Who(it.name, it.staff, it.holdUntil, if (it.away) it.tag else "") } ?: Who()
 }

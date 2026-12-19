@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.axiom.gaddi.rules.DalaliPer
 import com.axiom.gaddi.rules.MandiUnit
 import com.axiom.gaddi.rules.Quality
 import com.axiom.gaddi.rules.ReminderStep
@@ -24,14 +25,19 @@ enum class PayEvent { APPROVED, HANDED_OFF, PAID, NOT_PAID }
 @Entity data class Business(@PrimaryKey val id: Int = 1, val name: String, val owner: String, val role: String, val maxOverdueDays: Int = 30,
     val upiId: String? = null, val gstin: String? = null, val minMarginBp: Int? = null, val dalaliBp: Int? = null,
     val weeklyBudgetPaise: Long? = null, val weeklyFixedPaise: Long? = null, val cashPaise: Long? = null, val cashAt: Long? = null,
-    @ColumnInfo(defaultValue = "4") val frequentDeals: Int = 4, @ColumnInfo(defaultValue = "200") val tierGapPaise: Long = 200)
+    @ColumnInfo(defaultValue = "4") val frequentDeals: Int = 4, @ColumnInfo(defaultValue = "200") val tierGapPaise: Long = 200,
+    val address: String? = null, /** Where buyers pay, printed on invoices. */ val bank: String? = null,
+    @ColumnInfo(defaultValue = "PERCENT") val dalaliPer: DalaliPer = DalaliPer.PERCENT, /** For each bag or quintal. A percentage stays in dalaliBp. */ val dalaliPaise: Long? = null, @ColumnInfo(defaultValue = "0") val dalaliGstBp: Int = 0) {
+    val isBroker get() = role == "Broker"; val isBoth get() = role == "Both"
+    val dalaliValue get() = if (dalaliPer == DalaliPer.PERCENT) dalaliBp?.toLong() else dalaliPaise
+}
 
 @Entity(indices = [Index("name")])
 data class Party(
     @PrimaryKey val id: String, val name: String, val type: PartyType, val phone: String?,
     /** When the phone number was saved. A number added after an account-change request cannot verify it. */
     val phoneSavedAt: Long?, val aliases: String = "", val creditLimitPaise: Long? = null, val createdAt: Long,
-    @ColumnInfo(defaultValue = "HI") val lang: Tongue = Tongue.HI, val gstin: String? = null,
+    @ColumnInfo(defaultValue = "HI") val lang: Tongue = Tongue.HI, val gstin: String? = null, val address: String? = null,
 )
 
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId")])
@@ -54,7 +60,7 @@ data class InboxItem(
 
 @Entity(
     foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"]), ForeignKey(Item::class, ["id"], ["itemId"])],
-    indices = [Index("partyId", "createdAt"), Index("itemId"), Index("slipNo", unique = true), Index("actionId", unique = true)],
+    indices = [Index("partyId", "createdAt"), Index("itemId"), Index("slipNo", unique = true), Index("actionId", unique = true), Index("slipId")],
 )
 data class Deal(
     @PrimaryKey val id: String, val slipNo: String, val kind: DealKind, val partyId: String, val itemId: String,
@@ -66,7 +72,9 @@ data class Deal(
     val photo: String? = null, val brokerId: String? = null, val dalaliPaise: Long? = null,
     /** Set once when the owner cancels a wrong deal. The deal and its khata lines stay; an opposite line clears them. */ val cancelledAt: Long? = null,
     /** Only for a sauda, where partyId is the buyer and dalaliPaise is the buyer's dalali. */ val sellerId: String? = null, val sellerDalaliPaise: Long? = null,
-) { val allDalali get() = (dalaliPaise ?: 0) + (sellerDalaliPaise ?: 0) }
+    /** A slip with several goods is one row for each. The first is the slip itself; the others point to it here. */ val slipId: String? = null,
+    /** Freight, hamali or packing for the whole slip, kept on its first row. */ val chargesPaise: Long? = null, val chargesNote: String? = null,
+) { val allDalali get() = (dalaliPaise ?: 0) + (sellerDalaliPaise ?: 0); val slip get() = slipId ?: id }
 
 enum class DealStep(val label: String) { PACKED("Packed"), ON_WAY("On the way"), DELIVERED("Delivered"), REPLY("Buyer reply attached by owner"), COMPLAINT("Complaint"), DALALI("Dalali settled"), SETTLED("Seller got paid") }
 /** What happened to a deal after it was made. Rows are only ever added. */
@@ -97,6 +105,14 @@ data class OwnRate(@PrimaryKey val id: String, val itemId: String, val ratePaise
 
 @Entity(foreignKeys = [ForeignKey(Deal::class, ["id"], ["dealId"])], indices = [Index("dealId", unique = true), Index("no", unique = true)])
 data class Invoice(@PrimaryKey val id: String, val no: String, val dealId: String, val taxablePaise: Long, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long, val gstBp: Int, val at: Long)
+
+/** One line of an invoice as it was printed, so a later change to the goods list cannot change it. */
+@Entity(foreignKeys = [ForeignKey(Invoice::class, ["id"], ["invoiceId"])], indices = [Index("invoiceId")])
+data class InvoiceLine(@PrimaryKey val id: String, val invoiceId: String, val name: String, val hsn: String?, val qty: String, val rate: String, val taxablePaise: Long, val gstBp: Int, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long)
+
+/** A broker's bill for dalali. */
+@Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId"), Index("no", unique = true)])
+data class DalaliBill(@PrimaryKey val id: String, val no: String, val partyId: String, val taxablePaise: Long, val cgstPaise: Long, val sgstPaise: Long, val igstPaise: Long, val gstBp: Int, /** The saude on it, by id. One sauda is never billed twice to the same party. */ val covers: String, val at: Long) { val deals get() = covers.split(",") }
 
 /** Positive: they owe us more. Negative: they owe us less, or we owe them. Rows are never changed. */
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId", "at"), Index("actionId", unique = true)])

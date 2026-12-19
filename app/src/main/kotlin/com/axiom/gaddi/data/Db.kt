@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 data class PartyBalance(@Embedded val party: Party, val balancePaise: Long)
 data class DealRow(@Embedded val deal: Deal, val partyName: String, val itemName: String, val sellerName: String? = null)
+/** One row for each slip, whatever number of goods it has. The figures are the whole slip's. */
+fun List<DealRow>.slips(): List<DealRow> { val more = groupBy { it.deal.slip }; return filter { it.deal.slipId == null }.map { r -> val all = more.getValue(r.deal.id).sortedBy { it.deal.slipId != null }; val fees = r.deal.chargesPaise ?: 0
+    if (all.size == 1 && fees == 0L) r else r.copy(itemName = r.itemName + if (all.size > 1) " +${all.size - 1} more" else "", deal = r.deal.copy(amountPaise = all.sumOf { it.deal.amountPaise } + fees,
+        dalaliPaise = all.mapNotNull { it.deal.dalaliPaise }.let { if (it.isEmpty()) null else it.sum() }, sellerDalaliPaise = all.mapNotNull { it.deal.sellerDalaliPaise }.let { if (it.isEmpty()) null else it.sum() })) } }
 data class BillRow(@Embedded val bill: Bill, val supplierName: String?)
 
 private const val DEAL = "SELECT d.*, p.name AS partyName, i.name AS itemName, s.name AS sellerName FROM Deal d JOIN Party p ON p.id = d.partyId JOIN Item i ON i.id = d.itemId LEFT JOIN Party s ON s.id = d.sellerId"
@@ -52,10 +56,13 @@ interface GaddiDao {
     @Query("$DEAL WHERE d.partyId = :party AND d.itemId = :item AND d.kind = :kind AND d.cancelledAt IS NULL ORDER BY d.createdAt DESC LIMIT 1") suspend fun lastDeal(party: String, item: String, kind: DealKind): DealRow?
     @Query("SELECT * FROM Deal WHERE id = :id") suspend fun dealNow(id: String): Deal?
     @Query("SELECT * FROM Deal WHERE actionId = :a") suspend fun dealByAction(a: String): Deal?
-    @Query("SELECT COUNT(*) FROM Deal WHERE kind = :kind") suspend fun dealCount(kind: DealKind): Int
-    @Query("SELECT COUNT(*) FROM Deal WHERE ((kind = 'PURCHASE' AND partyId = :supplier) OR sellerId = :supplier) AND createdAt >= :since AND cancelledAt IS NULL") suspend fun purchasesSince(supplier: String, since: Long): Int
+    /** Every goods line of a slip, the slip's own row first. */
+    @Query("$DEAL WHERE d.id = :slip OR d.slipId = :slip ORDER BY d.slipId IS NOT NULL, d.rowid") fun lines(slip: String): Flow<List<DealRow>>
+    @Query("SELECT * FROM Deal WHERE id = :slip OR slipId = :slip ORDER BY slipId IS NOT NULL, rowid") suspend fun linesNow(slip: String): List<Deal>
+    @Query("SELECT COUNT(*) FROM Deal WHERE slipId IS NULL AND slipNo GLOB :like") suspend fun dealCount(like: String): Int
+    @Query("SELECT COUNT(DISTINCT COALESCE(slipId, id)) FROM Deal WHERE ((kind = 'PURCHASE' AND partyId = :supplier) OR sellerId = :supplier) AND createdAt >= :since AND cancelledAt IS NULL") suspend fun purchasesSince(supplier: String, since: Long): Int
     @Insert suspend fun add(d: Deal)
-    @Query("UPDATE Deal SET cancelledAt = :at WHERE id = :id AND cancelledAt IS NULL") suspend fun cancelDeal(id: String, at: Long): Int
+    @Query("UPDATE Deal SET cancelledAt = :at WHERE (id = :id OR slipId = :id) AND cancelledAt IS NULL") suspend fun cancelDeal(id: String, at: Long): Int
     @Query("SELECT * FROM Bill WHERE dealId = :deal AND status != 'REJECTED' LIMIT 1") suspend fun billOn(deal: String): Bill?
 
     @Query("SELECT * FROM LedgerEntry WHERE partyId = :id ORDER BY at DESC, rowid DESC") fun ledger(id: String): Flow<List<LedgerEntry>>
@@ -99,8 +106,8 @@ interface GaddiDao {
     @Query("SELECT * FROM DealEvent WHERE dealId = :id") suspend fun eventsNow(id: String): List<DealEvent>
     @Insert suspend fun add(e: DealEvent)
     @Query("SELECT * FROM GoodsReturn") fun returns(): Flow<List<GoodsReturn>>
-    @Query("SELECT * FROM GoodsReturn WHERE dealId = :id ORDER BY at") fun returnsOf(id: String): Flow<List<GoodsReturn>>
-    @Query("SELECT * FROM GoodsReturn WHERE dealId = :id") suspend fun returnsNow(id: String): List<GoodsReturn>
+    @Query("SELECT r.* FROM GoodsReturn r JOIN Deal d ON d.id = r.dealId WHERE d.id = :id OR d.slipId = :id ORDER BY r.at") fun returnsOf(id: String): Flow<List<GoodsReturn>>
+    @Query("SELECT r.* FROM GoodsReturn r JOIN Deal d ON d.id = r.dealId WHERE d.id = :id OR d.slipId = :id") suspend fun returnsNow(id: String): List<GoodsReturn>
     @Query("SELECT COUNT(*) FROM GoodsReturn WHERE actionId = :a") suspend fun returnHas(a: String): Int
     @Insert suspend fun add(r: GoodsReturn)
     @Query("SELECT * FROM StockCount ORDER BY at DESC") fun counts(): Flow<List<StockCount>>
@@ -120,8 +127,16 @@ interface GaddiDao {
     @Insert suspend fun add(r: OwnRate)
     @Query("SELECT * FROM Invoice WHERE dealId = :d") fun invoice(d: String): Flow<Invoice?>
     @Query("SELECT * FROM Invoice WHERE dealId = :d") suspend fun invoiceNow(d: String): Invoice?
-    @Query("SELECT COUNT(*) FROM Invoice") suspend fun invoiceCount(): Int
+    @Query("SELECT COUNT(*) FROM Invoice WHERE no GLOB :like") suspend fun invoiceCount(like: String): Int
     @Insert suspend fun add(i: Invoice)
+    @Insert suspend fun add(l: InvoiceLine)
+    @Query("SELECT * FROM InvoiceLine WHERE invoiceId = :id ORDER BY rowid") suspend fun invoiceLines(id: String): List<InvoiceLine>
+    @Query("SELECT * FROM InvoiceLine ORDER BY rowid") suspend fun allInvoiceLines(): List<InvoiceLine>
+    @Query("SELECT * FROM Invoice ORDER BY at") suspend fun invoicesNow(): List<Invoice>
+    @Insert suspend fun add(b: DalaliBill)
+    @Query("SELECT * FROM DalaliBill ORDER BY at DESC") fun dalaliBills(): Flow<List<DalaliBill>>
+    @Query("SELECT * FROM DalaliBill WHERE partyId = :p ORDER BY at DESC") suspend fun dalaliBillsOf(p: String): List<DalaliBill>
+    @Query("SELECT COUNT(*) FROM DalaliBill") suspend fun dalaliBillCount(): Int
     @Query("SELECT * FROM LedgerEntry ORDER BY at, rowid") fun allLedger(): Flow<List<LedgerEntry>>
     @Query("SELECT * FROM Quote WHERE day = :day") fun quotesToday(day: Long): Flow<List<Quote>>
     /** Money that has left for supplier bills since a moment. */
@@ -135,19 +150,20 @@ interface GaddiDao {
 }
 
 @Database(
-    version = 5, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
+    version = GaddiDb.VERSION, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
         QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
-        DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class],
+        DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class, InvoiceLine::class, DalaliBill::class],
 )
 abstract class GaddiDb : RoomDatabase() {
     abstract fun dao(): GaddiDao
 
     companion object {
+        const val VERSION = 6
         /** The database itself refuses edits to money history, so no screen or bug can rewrite it. */
         val appendOnly = object : Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
-                for (t in listOf("LedgerEntry", "PaymentEvent", "AuditEntry", "BillException", "DealEvent", "GoodsReturn", "StockCount", "Invoice", "ReminderLog")) for (op in listOf("UPDATE", "DELETE")) {
+                for (t in listOf("LedgerEntry", "PaymentEvent", "AuditEntry", "BillException", "DealEvent", "GoodsReturn", "StockCount", "Invoice", "InvoiceLine", "DalaliBill", "ReminderLog")) for (op in listOf("UPDATE", "DELETE")) {
                     db.execSQL("CREATE TRIGGER IF NOT EXISTS ${t}_no_$op BEFORE $op ON $t BEGIN SELECT RAISE(ABORT, '$t is append-only'); END")
                 }
             }

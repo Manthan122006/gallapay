@@ -39,6 +39,7 @@ class Daily(private val c: Context, p: WorkerParameters) : CoroutineWorker(c, p)
         val dues = parts.ops().dues().first().filter { it.next != null }; val soon = today().toEpochDay() + 2; val bills = parts.dao().unpaidNow().filter { (it.dueDay ?: Long.MAX_VALUE) <= soon }
         if (dues.isNotEmpty()) tell(1, "dues", "Payments to collect", "${dues.size} ${if (dues.size == 1) "buyer is" else "buyers are"} ready for a reminder, ${Money.format(dues.sumOf { it.totalPaise })} in all")
         if (bills.isNotEmpty()) tell(2, "bills", "Bills to pay", "${bills.size} ${if (bills.size == 1) "bill is" else "bills are"} due within 2 days, ${Money.format(bills.sumOf { it.amountPaise })} in all")
+        if (com.axiom.gaddi.ui.backupDue(c) && java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.MONDAY && parts.dao().deals().first().isNotEmpty()) tell(3, "backup", "Back up your khata", com.axiom.gaddi.ui.backupLine(c))
         return Result.success()
     }
     private fun tell(id: Int, open: String, title: String, text: String) {

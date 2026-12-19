@@ -35,7 +35,7 @@ import com.axiom.gaddi.rules.Show
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
-enum class Door { WHO, PIN, NUMBER, CODE, ROLE, DETAILS, NEW_PIN, AGAIN, TASTE }
+enum class Door { WHO, PIN, NUMBER, BRING, CODE, ROLE, DETAILS, NEW_PIN, AGAIN, TASTE }
 
 /** Survives turning the phone. Holds nothing once the person is in. */
 class EntranceVm : BaseVm() {
@@ -51,7 +51,7 @@ class EntranceVm : BaseVm() {
 /** Brand at the top, one question at a time below it. The same door signs in, signs up and unlocks. */
 @Composable fun Entrance(a: MainActivity, locked: Account?) {
     val vm: EntranceVm = viewModel(key = locked?.id ?: "door"); val book = remember { Accounts.on(a) }; val claim = remember { Mode.hasUnclaimed(a) }
-    val at = vm.at ?: if (locked != null) Door.PIN else if (book.all.isEmpty()) Door.NUMBER else Door.WHO; val who = vm.who ?: locked
+    val at = vm.at ?: if (locked != null) Door.PIN else if (a.parcel != null) Door.BRING else if (book.all.isEmpty()) Door.NUMBER else Door.WHO; val who = vm.who ?: locked
     LaunchedEffect(Unit) { vm.opened = false; vm.pin = ""; if (locked != null) vm.at = null }
     Top(Ink.Navy); LaunchedEffect(vm.wait) { if (vm.wait > 0) { kotlinx.coroutines.delay(1000); vm.wait-- } }
     fun enter(x: Account) = vm.act { enterAfter(vm, a, book, x.id) }
@@ -59,7 +59,7 @@ class EntranceVm : BaseVm() {
     fun finger() = vm.act { if (Gate.finger(a, tr("Open Gaddi"), who!!.shown) == true) enterAfter(vm, a, book, who.id) }
     LaunchedEffect(at, who?.id) { if (canFinger && locked != null) finger() }
     fun tryPin(p: String) = vm.act { when (val r = book.check(who!!.id, p)) { SignIn.Ok -> enterAfter(vm, a, book, who.id); else -> vm.refuse(r) } }
-    val backTo = when (at) { Door.PIN -> if (locked == null) Door.WHO else null; Door.NUMBER -> if (book.all.isEmpty()) null else Door.WHO; Door.CODE -> Door.NUMBER; Door.ROLE -> Door.NUMBER; Door.DETAILS -> if (claim) Door.NUMBER else Door.ROLE; Door.NEW_PIN -> if (vm.forgot) Door.PIN else Door.DETAILS; Door.AGAIN -> Door.NEW_PIN; else -> null }
+    val backTo = when (at) { Door.PIN -> if (locked == null) Door.WHO else null; Door.NUMBER -> if (book.all.isEmpty()) null else Door.WHO; Door.BRING -> if (book.all.isEmpty()) Door.NUMBER else Door.WHO; Door.CODE -> Door.NUMBER; Door.ROLE -> Door.NUMBER; Door.DETAILS -> if (claim) Door.NUMBER else Door.ROLE; Door.NEW_PIN -> if (vm.forgot) Door.PIN else Door.DETAILS; Door.AGAIN -> Door.NEW_PIN; else -> null }
     BackHandler(backTo != null) { vm.go(backTo!!) }
     Column(Modifier.fillMaxSize().background(Ink.Navy).drawBehind { weave() }) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -75,7 +75,7 @@ class EntranceVm : BaseVm() {
                     @Composable fun head(t: String, s: String? = null) { Text(t, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium); if (s != null) Text(s, color = Ink.Soft, style = MaterialTheme.typography.bodyMedium) }
                     when (d) {
                         Door.WHO -> { head("Who is opening Gaddi?"); Ledger(book.all) { x -> Row(Modifier.fillMaxWidth().tap(onClick = { vm.who = x; vm.forgot = false; vm.go(Door.PIN) }).padding(vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Face(x.name); Column(Modifier.weight(1f)) { androidx.compose.material3.Text(x.name, style = MaterialTheme.typography.titleMedium); Soft(if (x.staff) "Munim, ${x.business}" else x.business.ifEmpty { x.shown }) }; Ico(R.drawable.ic_chevron_right, null, Ink.Soft) } }
-                            Second("Use another account", icon = R.drawable.ic_add) { vm.who = null; vm.go(Door.NUMBER) } }
+                            Second("Use another account", icon = R.drawable.ic_add) { vm.who = null; vm.go(Door.NUMBER) }; HaveFile(vm) }
                         Door.PIN -> if (who != null) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { Face(who.name); Column { androidx.compose.material3.Text(who.name, style = MaterialTheme.typography.titleLarge); Soft(who.shown) } }
                             Pin(vm.pin, vm.shake, "Enter your Gaddi PIN", vm.wait, vm.problem, vm.busy, if (canFinger) ({ finger() }) else null) { p -> vm.pin = p; vm.problem = null; if (p.length == Accounts.PIN) tryPin(p) }
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { if (!who.staff) TextButton({ vm.act { if (!Gate.hasPhoneLock(a)) error("This phone has no screen lock, so there is no safe way to reset the PIN here."); if (Gate.phoneLock(a, tr("Reset your Gaddi PIN"), who.shown)) { vm.who = who; vm.forgot = true; vm.go(Door.NEW_PIN) } else error("The phone's lock was not confirmed.") } }) { Text("Forgot PIN") } else Soft("Forgot it? Ask the owner to add you again.", Modifier.weight(1f)); if (locked != null) TextButton({ a.leave() }) { Text("Switch account") } } }
@@ -83,7 +83,8 @@ class EntranceVm : BaseVm() {
                             Entry("Mobile number", vm.phone, { vm.phone = it.take(14); vm.problem = null }, number = true, hint = if (Otp.service.ready) "We will send a code by SMS" else "No SMS is sent. This version cannot check that the number is yours.", error = vm.phone.filter(Char::isDigit).length >= 10 && Accounts.number(vm.phone) == null)
                             Problem(vm.problem); Main("Continue", enabled = Accounts.number(vm.phone) != null && !vm.busy) { vm.act { val n = Accounts.number(vm.phone)!!; val old = book.all.firstOrNull { it.phone == n }
                                 if (old != null) { vm.who = old; vm.forgot = false; vm.go(Door.PIN) } else if (Otp.service.ready) { Otp.service.send(n); vm.go(Door.CODE) } else if (claim && Gate.hasPhoneLock(a) && !Gate.phoneLock(a, tr("Protect your khata"), tr("Confirm it is you"))) error("The phone's lock was not confirmed.") else vm.go(if (claim) Door.DETAILS else Door.ROLE) } }
-                            Demo(a) }
+                            Demo(a); HaveFile(vm) }
+                        Door.BRING -> { head("Open a Gaddi file", "A backup of your khata, or the file your owner sent you."); Bring(vm, a, book) }
                         Door.CODE -> { head("Enter the code", "Sent to +91 ${vm.phone}"); Entry("Code from the SMS", vm.code, { vm.code = it.filter(Char::isDigit).take(6) }, number = true); Problem(vm.problem)
                             Main("Check the code", enabled = vm.code.length == 6 && !vm.busy) { vm.act { if (Otp.service.confirm(Accounts.number(vm.phone)!!, vm.code)) { vm.verified = true; vm.go(if (claim) Door.DETAILS else Door.ROLE) } else error("That code is not right. Check the SMS and try again.") } }; TextButton({ vm.act { Otp.service.send(Accounts.number(vm.phone)!!) } }) { Text("Send it again") } }
                         Door.ROLE -> { head("What do you do in the mandi?", "Gaddi fits itself to your work. You can change this later in Settings."); RoleCards(vm.trade) { vm.trade = it }; Main("Continue", enabled = vm.trade.isNotEmpty()) { vm.go(Door.DETAILS) } }
@@ -99,6 +100,8 @@ class EntranceVm : BaseVm() {
     }
 }
 private suspend fun enterAfter(vm: EntranceVm, a: MainActivity, book: Accounts, id: String) { vm.opened = true; kotlinx.coroutines.delay(420); book.signIn(id); Mode.setPractice(a, false); a.entered() }
+
+@Composable private fun HaveFile(vm: EntranceVm) = TextButton({ vm.go(Door.BRING) }, Modifier.fillMaxWidth()) { Text("I have a Gaddi file") }
 
 @Composable private fun Demo(a: MainActivity) { Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { HorizontalDivider(Modifier.weight(1f), color = Ink.Line); Soft("or", Modifier.padding(horizontal = 12.dp)); HorizontalDivider(Modifier.weight(1f), color = Ink.Line) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Trader demo", Modifier.weight(1f), icon = R.drawable.ic_storefront) { a.demo(true) }; Second("Broker demo", Modifier.weight(1f), icon = R.drawable.ic_handshake) { a.demo(true, true) } }; Soft("Made-up names and figures, kept apart from any real khata.", Modifier.fillMaxWidth()) }

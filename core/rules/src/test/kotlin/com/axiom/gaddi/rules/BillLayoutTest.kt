@@ -55,4 +55,15 @@ class BillLayoutTest {
                 } }
         assertTrue(tried > 1500)
     }
+
+    private val goods = listOf(KnownName("m", "Moong Mogar A", listOf("moong mogar", "moong")), KnownName("s", "Masoor"))
+    private fun table(t: String) = MandiReader.readGoods(t, goods).map { listOf(it.item.value ?: it.name, it.qtyMilli, it.unit, it.ratePaise, it.rateUnit, it.amountPaise) }
+    @Test fun goodsLinesAreReadWhenTheSumProvesThem() {
+        val bill = "Trader B\nBill No: TB-101  Date: 18/12/2026\nSr  Item  HSN  Bags  Qty (kg)  Rate/kg  Amount\n1  Moong Mogar A  0713  3  300  91.50  27,450.00\n2. Masoor  0713  2  200  84  16,800\n3 Toor Dal  5  500 kg  102.25/kg  51,125\nTotal Bags 10\nTotal  95,375\nA/C No: 50100000004471"
+        assertEquals(listOf(listOf("m", 300_000L, MandiUnit.KG, 91_50L, MandiUnit.KG, 27_450_00L), listOf("s", 200_000L, MandiUnit.KG, 84_00L, MandiUnit.KG, 16_800_00L), listOf("Toor Dal", 500_000L, MandiUnit.KG, 102_25L, MandiUnit.KG, 51_125_00L)), table(bill))
+    }
+    @Test fun aGoodsLineIsNeverInvented() {
+        assertEquals("a misread digit breaks the sum, so nothing is given", emptyList<Any>(), table("1 Moong Mogar A 300 91.50 27,950")); assertEquals(emptyList<Any>(), table("Shop 12, Plot 5, Sector 60, Vashi\nPh 98200 12345 10 5\nMoong Mogar A 3 bori\nTotal 10 20 200"))
+        assertEquals("with no unit printed, none is guessed", listOf(listOf("m", 300_000L, null, 91_50L, null, 27_450_00L)), table("Moong Mogar A 300 91.50 27450")); assertEquals(listOf(listOf("m", 3_000L, MandiUnit.QUINTAL, 9150_00L, MandiUnit.QUINTAL, 27_450_00L)), table("Moong Mogar A  3 qtl  9150/qtl  27,450"))
+    }
 }

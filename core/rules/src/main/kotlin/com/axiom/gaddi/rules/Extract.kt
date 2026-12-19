@@ -34,6 +34,9 @@ data class BillRead(
     val printedName: Read<String> = Read(null), val gstin: String? = null,
 )
 
+/** One goods line of a printed bill. It is given only when quantity times rate really makes the amount printed beside them. */
+data class GoodsRead(val item: Read<String>, val name: String, val qtyMilli: Long, val unit: MandiUnit?, val ratePaise: Long, val rateUnit: MandiUnit?, val amountPaise: Long, val source: String)
+
 /**
  * Offline reader for mandi text in Hinglish, Hindi, Marathi and Gujarati. It is pattern based, so it
  * never invents a value: what it cannot find stays MISSING. A language model can replace it later
@@ -123,6 +126,27 @@ object MandiReader {
         val rate = Money.parse(m.groupValues[1])?.takeIf { it > 0 } ?: return@mapNotNull null
         val unit: Read<MandiUnit> = m.groupValues.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { Read<MandiUnit>(unitOf(it), m.value.trim()) } ?: Read(null)
         PriceRow(match(name, items), name, rate, unit, raw.trim())
+    }
+
+    private val lineNumber = Regex("(?<![\\p{L}\\d/-])(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d/-]\\d|%)")
+    private val betweenRx = rx("$unitAlt|$RUPEE|per|@")
+    private val headUnit = rx("(qty|quantity|weight|wt|rate|price)[^\\p{L}\\n]{0,4}(?:per\\s*)?($unitAlt)$E")
+    fun readGoods(text: String, items: List<KnownName>): List<GoodsRead> {
+        val lines = text.asciiDigits().replace('\u00A0', ' ').lines(); val heads = lines.filter { l -> rx("qty|quantity|weight|rate|price").containsMatchIn(l) && totalRx.find(l) == null }.joinToString("\n")
+        // Only "Qty (kg)" or "Rate/Qtl" in the heading says the unit; with nothing printed the owner is asked.
+        val named = headUnit.findAll(heads).associate { (if (rx("rate|price").matches(it.groupValues[1])) "rate" else "qty") to unitOf(it.groupValues[2]) }
+        return lines.mapNotNull { raw -> val l = misread(raw); if (totalRx.containsMatchIn(l)) return@mapNotNull null
+            val n = lineNumber.findAll(l).mapNotNull { m -> m.groupValues[1].replace(",", "").toBigDecimalOrNull()?.let { it to m.range } }.filter { it.first.signum() > 0 }.toList(); if (n.size < 3) return@mapNotNull null
+            val name = l.take(n.firstOrNull { (_, r) -> l.take(r.first).count(Char::isLetter) >= 3 }?.second?.first ?: return@mapNotNull null).replace(Regex("^[\\s\\d.)|-]+"), "").trim(' ', '-', ':', '|', '.', '*'); if (name.count(Char::isLetter) < 3) return@mapNotNull null
+            for (a in n.indices.reversed()) for (r in a - 1 downTo 1) for (q in r - 1 downTo 0) { val (qty, at) = n[q]; val (rate, by) = n[r]; val want = n[a].first; if (want < 10.toBigDecimal() || at.first < name.length) continue
+                // An address can multiply by chance: "Shop 12, Plot 5, Sector 60". Between real figures there are only units.
+                if (betweenRx.replace(l.substring(at.last + 1, n[a].second.first), " ").any(Char::isLetter)) continue
+                val gap = qty.multiply(rate).subtract(want).abs(); if (gap > java.math.BigDecimal.ONE) continue
+                val milli = runCatching { qty.movePointRight(3).longValueExact() }.getOrNull() ?: continue; val paise = runCatching { rate.movePointRight(2).longValueExact() }.getOrNull() ?: continue
+                fun after(x: IntRange) = rx("^\\s*(?:/|per)?\\s*($unitAlt)$E").find(l.drop(x.last + 1))?.let { unitOf(it.groupValues[1]) }
+                val u = after(at) ?: named["qty"]; val per = after(by) ?: named["rate"] ?: u
+                return@mapNotNull GoodsRead(match(name, items), name, milli, u ?: per, paise, per, want.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong(), raw.trim()) }
+            null }
     }
 
     /** Between a label and its value: "No.", "No. :", "No -", but never the next line. */

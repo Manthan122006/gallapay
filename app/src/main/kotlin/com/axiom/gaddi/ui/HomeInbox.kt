@@ -56,9 +56,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @HiltViewModel class HomeVm @Inject constructor(val repo: Repo, ops: Ops) : BaseVm() {
-    val business = repo.dao.business(); val parties = repo.dao.parties(); val inbox = repo.dao.inbox(); val bills = repo.billViews(); val claims = repo.dao.allOpenClaims(); val deals = repo.dao.deals(); val ledger = repo.dao.allLedger(); val dues = ops.dues(); val stock = ops.stock()
-    val toDeliver = combine(repo.dao.deals(), repo.dao.events()) { d, e -> val at = e.groupBy({ it.dealId }, { it.step }); d.filter { it.deal.kind != DealKind.PURCHASE && DealStep.DELIVERED !in at[it.deal.id].orEmpty() }.map { it to (at[it.deal.id].orEmpty().filter { s -> s < DealStep.DELIVERED }.maxOrNull()?.label ?: "Deal made") }.asReversed() }
-    val moving = toDeliver.map { it.size }; val unsettled = ops.unsettled(); val matches = ops.matches()
+    val business = repo.dao.business(); val parties = repo.dao.parties(); val inbox = repo.dao.inbox(); val bills = repo.billViews(); val claims = repo.dao.allOpenClaims(); val deals = repo.dao.deals().map { it.slips() }; val ledger = repo.dao.allLedger(); val dues = ops.dues(); val stock = ops.stock()
+    val toDeliver = combine(repo.dao.deals(), repo.dao.events()) { d, e -> val at = e.groupBy({ it.dealId }, { it.step }); d.slips().filter { it.deal.kind != DealKind.PURCHASE && DealStep.DELIVERED !in at[it.deal.id].orEmpty() }.map { it to (at[it.deal.id].orEmpty().filter { s -> s < DealStep.DELIVERED }.maxOrNull()?.label ?: "Deal made") }.asReversed() }
+    val moving = toDeliver.map { it.size }; val unsettled = ops.unsettled(); val matches = ops.matches(); val log = repo.dao.audit()
 }
 val InboxItem.icon get() = if (audio != null && text.isBlank()) R.drawable.ic_play_arrow else when (kind) { InboxKind.ORDER -> R.drawable.ic_shopping_cart; InboxKind.PRICE_LIST -> R.drawable.ic_trending_down; InboxKind.BILL -> R.drawable.ic_receipt_long; InboxKind.ACCOUNT_CHANGE -> R.drawable.ic_warning; InboxKind.OTHER -> R.drawable.ic_forum }
 internal val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?.take(80)?.replace(Regex("\\d{5,}(?=\\d{4})"), "••") ?: if (audio != null) "Not written down yet" else "Photo"
@@ -66,13 +66,17 @@ internal val InboxItem.title get() = if (audio != null && text.isBlank()) "Voice
 
 internal data class Todo(val title: String, val sub: String, val icon: Int, val tint: Color, val to: String, val look: Look? = null)
 
+/** Things about the khata itself, for the owner only: what a munim wrote, and a backup that is due. */
+internal fun nudges(a: com.axiom.gaddi.MainActivity, log: List<AuditEntry>, used: Boolean): List<Todo> = if (a.staff) emptyList() else { val new = unseen(a, log); val less = new.count { lowers(it.text) }
+    listOfNotNull(if (new.isEmpty()) null else Todo("Look over the munim's work", if (less > 0) "${new.size} new, $less lower what someone owes" else "${new.size} new", R.drawable.ic_group, if (less > 0) Ink.Warn else Ink.Navy, "munim"), if (used && backupDue(a)) Todo("Back up your khata", backupLine(a), R.drawable.ic_backup, Ink.Warn, "backup") else null) }
+
 @Composable fun Aaj(open: (String) -> Unit) {
     val vm: HomeVm = hiltViewModel()
     val b by vm.business.collectAsStateWithLifecycle(null); val parties by vm.parties.collectAsStateWithLifecycle(null); val inbox by vm.inbox.collectAsStateWithLifecycle(emptyList()); val ledger by vm.ledger.collectAsStateWithLifecycle(emptyList()); val dues by vm.dues.collectAsStateWithLifecycle(emptyList()); val stock by vm.stock.collectAsStateWithLifecycle(emptyList())
     val bills by vm.bills.collectAsStateWithLifecycle(emptyList()); val claims by vm.claims.collectAsStateWithLifecycle(emptyList()); val deals by vm.deals.collectAsStateWithLifecycle(emptyList())
     val people = parties ?: return Loading(); val get = people.sumOf { it.balancePaise.coerceAtLeast(0) }; val pay = -people.sumOf { it.balancePaise.coerceAtMost(0) }
     val a = LocalActivity.current; val name = Mode.account(a)?.name ?: b?.owner.orEmpty(); val hello = remember(Lang.now, name) { hello(a, name) }; val day = remember(deals, ledger) { beads(deals, ledger) }; val t = remember(deals, ledger) { Ops.today(deals, ledger) }
-    val moving by vm.moving.collectAsStateWithLifecycle(0)
+    val moving by vm.moving.collectAsStateWithLifecycle(0); val log by vm.log.collectAsStateWithLifecycle(emptyList()); val both = LocalBoth.current; val wait by vm.unsettled.collectAsStateWithLifecycle(emptyList()); val matches by vm.matches.collectAsStateWithLifecycle(emptyList())
     Page(hello ?: "Aaj", color = Ink.Navy, hero = {
         Soft(listOf(b?.name.orEmpty(), today().format(dates("EEEE d MMMM"))).filter { it.isNotEmpty() }.joinToString(", "), color = Ink.Mist); Spacer(Modifier.height(4.dp)); Tarazu(get, pay)
         Row(Modifier.fillMaxWidth()) {
@@ -84,6 +88,7 @@ internal data class Todo(val title: String, val sub: String, val icon: Int, val 
             Box(Modifier.size(44.dp).background(Ink.Navy, CircleShape), Alignment.Center) { Ico(R.drawable.ic_mic, null, Ink.Thread) }
             Column(Modifier.weight(1f)) { Text("Boli se Deal Slip", color = Ink.Navy, style = MaterialTheme.typography.titleLarge); Text("Speak an order and watch the slip fill in", color = Ink.Navy, style = MaterialTheme.typography.bodySmall) }
         }
+        if (both) Row(Modifier.fillMaxWidth().padding(top = 8.dp).tap(shape = RoundedCornerShape(18.dp)) { open("order?kind=SAUDA") }.background(Color.White.copy(alpha = .12f)).padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_handshake, null, Ink.Thread); Column(Modifier.weight(1f)) { Text("Boli se Sauda", color = Color.White, style = MaterialTheme.typography.titleMedium); Soft("Say the seller, buyer, goods and rate", color = Ink.Mist) } }
     }) {
         val live = bills.filter { it.bill.status in listOf(BillStatus.OPEN, BillStatus.APPROVED, BillStatus.HANDED_OFF) }.sortedByDescending { it.verdict.decision }; val fresh = inbox.filter { it.status == InboxStatus.NEW }
         val need = stock.filter { it.need.buyGrams > 0 }; val ask = dues.filter { it.next != null }; val low = stock.filter { it.low && it.need.buyGrams == 0L }
@@ -91,6 +96,8 @@ internal data class Todo(val title: String, val sub: String, val icon: Int, val 
         val todo = claims.map { k -> Todo(people.firstOrNull { it.party.id == k.partyId }?.party?.name ?: "Supplier", "Asked to be paid on ${BillRule.mask(k.accountNo)}", R.drawable.ic_warning, Ink.Hold, "verify/${k.id}", Decision.HOLD.look) } +
             live.take(5).map { v -> Todo(v.supplier?.name ?: "Unknown supplier", "Bill ${v.bill.billNo}, ${Money.format(v.bill.amountPaise)}", R.drawable.ic_receipt_long, if (v.showVerdict) v.verdict.decision.look.color else Ink.Navy, "bill/${v.bill.id}", if (v.showVerdict) v.verdict.decision.look else Look(v.bill.status.label, Ink.Navy, R.drawable.ic_check)) } + alarm.map { it.second } +
             people.filter { p -> p.party.creditLimitPaise?.let { p.balancePaise > it } == true }.map { p -> Todo(p.party.name, "Owes ${Money.format(p.balancePaise)}, limit ${Money.format(p.party.creditLimitPaise!!)}", R.drawable.ic_person, Ink.Warn, "party/${p.party.id}", Decision.WARN.look) } + mail.take(5).map { it.second } +
+            (if (!both) emptyList() else wait.filter { (it.deal.dueDay ?: Long.MAX_VALUE) < today().toEpochDay() }.take(3).map { d -> Todo("${d.partyName} has not paid ${d.sellerName}", "${d.deal.slipNo}, ${Money.format(d.deal.amountPaise)}, ${dayWord(d.deal.dueDay!!)}", R.drawable.ic_event, Ink.Warn, "deal/${d.deal.id}", Look("LATE", Ink.Warn, R.drawable.ic_warning)) } +
+                matches.filter { it.sellers.isNotEmpty() }.take(2).map { m -> Todo("${m.buyer} wants ${m.item.name}", "Best seller today: ${m.sellers[0].first.quote.name}", R.drawable.ic_handshake, Ink.Navy, "match") }) + nudges(a, log, deals.isNotEmpty()) +
             listOfNotNull(if (ask.isNotEmpty()) Todo(if (ask.size == 1) "Remind ${ask[0].party.name}" else "Remind ${ask.size} buyers", "${Money.format(ask.sumOf { it.totalPaise })} to collect", R.drawable.ic_notifications, Ink.Navy, "dues") else null,
                 if (need.isNotEmpty()) Todo("Aaj kya kharidna hai", need.joinToString(", ") { "${it.item.name} ${Ops.weight(it.need.buyGrams)}" }, R.drawable.ic_shopping_cart, Ink.Navy, "stock") else null,
                 if (low.isNotEmpty()) Todo("Stock is low", low.joinToString(", ") { it.item.name }, R.drawable.ic_inventory_2, Ink.Warn, "stock") else null)
@@ -191,7 +198,7 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
 }
 
 @Composable fun CaptureSheet(vm: CaptureVm, close: () -> Unit, go: (String) -> Unit) {
-    val broker = LocalBroker.current; val kind = outKind(); val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var parchi by remember { mutableStateOf(false) }
+    val broker = LocalBroker.current; val both = LocalBoth.current; val kind = outKind(); val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var parchi by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.picked(c, uri, if (parchi) InboxKind.ORDER else InboxKind.BILL) { go(if (parchi) "order?kind=$kind&inbox=$it" else "billedit?inbox=$it") } }
     fun choose(p: Boolean) { parchi = p; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     Sheet(if (typing) "Speak or type it" else "Capture", close) {
@@ -201,6 +208,7 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
             Main("Read it", enabled = text.isNotBlank() && !vm.busy) { vm.text(text, "Spoken or typed") { go("item/$it") } }
         } else {
             Row(Modifier.fillMaxWidth().tap { go("order?kind=$kind") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_mic, null, Ink.Thread, 32); Column { Text(if (broker) "Speak a sauda" else "Speak a deal", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft(if (broker) "Boli se Sauda" else "Boli se Deal Slip", color = Color(0xFFD5DBE8)) } }
+            if (both) Row(Modifier.fillMaxWidth().tap { go("order?kind=SAUDA") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_handshake, null, Ink.Thread, 32); Column { Text("Speak a sauda", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft("Boli se Sauda", color = Color(0xFFD5DBE8)) } }
             if (!broker) Row(Modifier.fillMaxWidth().tap { go("camera") }.clip(RoundedCornerShape(18.dp)).background(Ink.Card).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_document_scanner, null, Ink.Gold, 32); Column { Text("Scan a bill", style = MaterialTheme.typography.titleLarge); Soft("Gaddi checks it before you pay") } }
             Ledger(listOfNotNull<Pair<Triple<String, String, Int>, () -> Unit>>(
                 Triple("Scan a parchi", "A written order becomes a deal slip", R.drawable.ic_photo_camera) to { go("camera?parchi=1") }, if (broker) null else (Triple("Choose a bill photo", "From this phone", R.drawable.ic_image) to { choose(false) }),
