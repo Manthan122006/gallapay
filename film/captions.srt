@@ -139,50 +139,58 @@ Deal slips, invoices, today's rates.
 Share it all on WhatsApp.
 
 36
-00:02:27,100 --> 00:02:30,050
-Compare suppliers. Today's buying. Dalali.
+00:02:27,100 --> 00:02:29,030
+Several goods on one slip.
 
 37
-00:02:30,050 --> 00:02:32,930
-Profit. And every buyer's full khata.
+00:02:29,030 --> 00:02:31,340
+Profit, and every buyer's khata.
 
 38
-00:02:37,300 --> 00:02:42,000
-The munim can make entries, but cannot approve a payment.
+00:02:31,340 --> 00:02:33,960
+Lost your phone? The backup is ready.
 
 39
+00:02:33,960 --> 00:02:36,270
+And Excel, for the computer.
+
+40
+00:02:37,300 --> 00:02:43,300
+The munim can make entries from their own phone too, but cannot approve a payment.
+
+41
 00:02:44,600 --> 00:02:46,730
 Less confusion. Safer decisions.
 
-40
+42
 00:02:46,730 --> 00:02:49,110
 And full control, in your hands.
 
-41
+43
 00:02:52,000 --> 00:00:24,600
 Gaddi. Business ka Bharosa, Ek Nazar Mein.
 
-42
+44
 00:00:24,600 --> 00:00:26,900
 Are you a trader, or a broker?
 
-43
+45
 00:00:26,900 --> 00:00:29,510
 Gaddi fits itself to your work.
 
-44
+46
 00:02:09,300 --> 00:02:10,850
 And if you are a broker?
 
-45
+47
 00:02:10,850 --> 00:02:14,640
 Both sides in one sauda, and the dalali worked out by itself.
 
-46
+48
 00:02:16,000 --> 00:02:20,500
 Who wants goods, and who has them: Gaddi shows the match.
 
-47
+49
 00:02:21,400 --> 00:02:24,850
 And if the buyer has not paid, it helps you remind them.
 

@@ -1204,7 +1204,7 @@ Check these two totals with your computer before you go on.	आगे बढ़�
 Add them to my khata	मेरे खाते में जोड़ें	મારા ખાતામાં ઉમેરો
 Bring in a list	सूची जोड़ें	યાદી ઉમેરો
 {} added to your khata.	{} आपके खाते में जुड़े।	{} તમારા ખાતામાં ઉમેરાયા.
-{} added to your khata. {} were already here and were left alone.	{} आपके खाते में जुड़े। {} पहले से थे, उन्हें नहीं बदला।	{} તમારા ખાતામાં ઉમેરાયા. {} પહેલેથી હતા, તેમને બદલ્યા નથી.
+{} added to your khata. {} already here, left as they were.	{} आपके खाते में जुड़े। {} पहले से थे, उन्हें नहीं बदला।	{} તમારા ખાતામાં ઉમેરાયા. {} પહેલેથી હતા, તેમને બદલ્યા નથી.
 I could not find a column called Name. The first row should say Name, Phone, Type and Balance.	Name नाम का कॉलम नहीं मिला। पहली लाइन में Name, Phone, Type और Balance लिखें।	Name નામની કૉલમ મળી નહીં. પહેલી લાઇનમાં Name, Phone, Type અને Balance લખો.
 This is an old Excel file. Open it on the computer and save it as .xlsx or CSV.	यह पुरानी Excel फ़ाइल है। कंप्यूटर पर खोलकर .xlsx या CSV में सेव करें।	આ જૂની Excel ફાઇલ છે. કમ્પ્યુટર પર ખોલીને .xlsx કે CSV માં સેવ કરો.
 What the munim wrote	मुनीम ने क्या लिखा	મુનીમે શું લખ્યું
@@ -1340,3 +1340,4 @@ Without {}, because its cost is not known.	{} को छोड़कर, क्�
 Backup made {}, for {}. Deals: {}, people: {}.	बैकअप {} को बना, {} के लिए। सौदे: {}, लोग: {}।	બેકઅપ {} એ બન્યો, {} માટે. સોદા: {}, લોકો: {}.
 Copy made {}, for {}. Deals: {}, people: {}.	कॉपी {} को बनी, {} के लिए। सौदे: {}, लोग: {}।	કૉપી {} એ બની, {} માટે. સોદા: {}, લોકો: {}.
 This khata is already on this phone. Anything written after {} will be missing.	यह खाता इस फ़ोन पर पहले से है। {} के बाद लिखा कुछ नहीं रहेगा।	આ ખાતું આ ફોન પર પહેલેથી છે. {} પછી લખેલું કંઈ રહેશે નહીં.
+This phone cannot print by itself. Send the PDF to a computer and print it there.	यह फ़ोन खुद प्रिंट नहीं कर सकता। PDF कंप्यूटर पर भेजकर वहाँ छापें।	આ ફોન જાતે પ્રિન્ટ કરી શકતો નથી. PDF કમ્પ્યુટર પર મોકલીને ત્યાં છાપો.

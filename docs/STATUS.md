@@ -80,11 +80,11 @@ Scanner, 14 damaged test invoices: 11 read fully (was 8), none wrong without ask
 | Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
 | No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
 
-Tests: 154 on the computer, 16 in the emulator, all passing. Lint has no errors.
-Upgrade: a khata made in 0.4.2 opened in the 0.5.0 release, offline, with the same balance.
+Tests: 177 on the computer, 20 in the emulator, all passing. Lint has no errors.
+Upgrade: a khata made in the 0.5.0 release opened in the 0.6.0 release, offline, with the same balance. Printing reached Android's print screen, but the emulator has no print app, so no page has been printed.
 
 ## Not verified, needs a phone
-Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, calling the saved number, a real UPI app, placing the widget, speed and battery.
+Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, printing, files going over WhatsApp between two real phones, calling the saved number, a real UPI app, placing the widget, speed and battery.
 
 ## Not built, and why
 - Gemma and IndicConformer: need the test phone's specs. The reader is pattern based; voice uses the phone's own speech service.

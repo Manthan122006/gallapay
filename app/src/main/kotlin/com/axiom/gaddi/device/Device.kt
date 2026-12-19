@@ -175,10 +175,10 @@ object Slip {
     /** Any file, to whichever app the owner picks: Drive, WhatsApp, email. */
     fun send(c: Context, f: File, type: String, title: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), title))
     /** The phone's own print screen: any printer it can reach, or a PDF. */
-    fun print(c: Context, f: File) = c.getSystemService(android.print.PrintManager::class.java).print(f.name, object : android.print.PrintDocumentAdapter() {
+    fun print(c: Context, f: File) = try { c.getSystemService(android.print.PrintManager::class.java)!!.print(f.name, object : android.print.PrintDocumentAdapter() {
         override fun onLayout(was: android.print.PrintAttributes?, now: android.print.PrintAttributes?, stop: android.os.CancellationSignal?, done: LayoutResultCallback, x: android.os.Bundle?) = if (stop?.isCanceled == true) done.onLayoutCancelled() else done.onLayoutFinished(android.print.PrintDocumentInfo.Builder(f.name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), was != now)
         override fun onWrite(pages: Array<out android.print.PageRange>?, to: ParcelFileDescriptor, stop: android.os.CancellationSignal?, done: WriteResultCallback) = try { f.inputStream().use { i -> ParcelFileDescriptor.AutoCloseOutputStream(to).use { i.copyTo(it) } }; done.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) } catch (e: java.io.IOException) { done.onWriteFailed(e.message) }
-    }, null)
+    }, null) } catch (_: ActivityNotFoundException) { error("This phone cannot print by itself. Send the PDF to a computer and print it there.") }
     fun share(c: Context, f: File, text: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
         .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Send deal slip"))
 }

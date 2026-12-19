@@ -88,7 +88,7 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
         Panel { Fact("They owe you", Money.format(owe), true, Ink.Pay); Fact("You owe them", Money.format(give), true); Soft("Check these two totals with your computer before you go on.") }
         Ledger(l.people.take(6)) { p -> Line(p.name, "${PartyType.valueOf(p.type).label}${p.phone?.let { ", $it" } ?: ""}", owes(p.balancePaise)) }; if (l.people.size > 6) Soft("and ${l.people.size - 6} more")
         if (l.skipped.isNotEmpty()) Panel(edge = Ink.Warn) { Text("${l.skipped.size} left out", style = MaterialTheme.typography.titleSmall); l.skipped.take(5).forEach { Soft(it) } }; Problem(vm.problem)
-        Main("Add them to my khata", enabled = l.people.isNotEmpty() && !vm.busy) { vm.act { Gate.owner(a, tr("Bring in a list"), "${l.people.size}"); val (n, old) = vm.books.bring(l.people); told = "$n added to your khata." + if (old.isEmpty()) "" else " ${old.size} were already here and were left alone."; list = null } } } }
+        Main("Add them to my khata", enabled = l.people.isNotEmpty() && !vm.busy) { vm.act { Gate.owner(a, tr("Bring in a list"), "${l.people.size}"); val (n, old) = vm.books.bring(l.people); told = "$n added to your khata." + if (old.isEmpty()) "" else " ${old.size} already here, left as they were."; list = null } } } }
 }
 
 /** What each munim wrote since the owner last looked, with money that lowers a due marked. */
