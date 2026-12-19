@@ -45,8 +45,8 @@ data class Board(val quotes: List<Quote>, val ranked: List<RankedQuote>)
 
 @Composable fun Buy(open: (String) -> Unit, back: () -> Unit) {
     val vm: BuyVm = hiltViewModel(); val items by vm.items.collectAsStateWithLifecycle(null); val item by vm.item.collectAsStateWithLifecycle(null); val board by vm.board.collectAsStateWithLifecycle(null); var show by remember { mutableStateOf<RankedQuote?>(null) }
-    val list = items ?: return Loading(); val b = board ?: return Loading()
-    Page("Compare suppliers", back, actions = { IconButton({ open("prices") }) { Ico(R.drawable.ic_add, "Add a price list") } }) {
+    val list = items ?: return Loading(); val b = board ?: return Loading(); val broker = LocalBroker.current
+    Page(if (broker) "Sellers' rates today" else "Compare suppliers", back, actions = { IconButton({ open("prices") }) { Ico(R.drawable.ic_add, "Add a price list") } }) {
         val i = item
         if (list.isEmpty() || i == null) return@Page Empty(R.drawable.ic_storefront, "No rates today", "Add today's price lists and compare suppliers on price, quality and regularity.", "Add a price list") { open("prices") }
         Chips(list, list.firstOrNull { it.id == i.id }, { it.name }) { vm.pick(it.id) }
@@ -57,7 +57,7 @@ data class Board(val quotes: List<Quote>, val ranked: List<RankedQuote>)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text(r.quote.name, Modifier.weight(1f), color = ink, style = MaterialTheme.typography.titleLarge); Text("${Money.format(q.ratePaise)}/${q.unit.label}", color = ink, style = if (best) AmountStyle else MaterialTheme.typography.titleLarge) }
                 ScoreBar(r.score, best)
                 if (r.quote.quality.isNotEmpty()) Grades(r.quote.quality.take(6))
-                r.reasons.forEach { Soft(it, color = soft) }
+                r.reasons.forEach { Soft(if (broker) it.replace("Not bought from in 90 days", "No deals in 90 days").replace(Regex("Bought (\\d+) times"), "$1 deals") else it, color = soft) }
                 r.qualityWarning?.let { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, if (best) Ink.Thread else Ink.Warn, 20); Text("Last 2 deliveries were poor", color = if (best) Ink.Thread else Ink.Warn, style = MaterialTheme.typography.titleSmall) } }
             }
         }
@@ -67,9 +67,9 @@ data class Board(val quotes: List<Quote>, val ranked: List<RankedQuote>)
     }
     show?.let { r -> val q = b.quotes.first { it.supplierId == r.quote.supplierId }; Sheet(r.quote.name, { show = null }) {
         Fact("Today's rate", "${Money.format(q.ratePaise)}/${q.unit.label}", true); r.quote.perQuintalPaise?.let { Fact("Per quintal", Money.format(it)) }; Fact("Score", "${r.score} of 100")
-        if (r.quote.quality.isEmpty()) Fact("Quality", "Not rated yet") else { Soft("Quality, newest first"); Grades(r.quote.quality.take(6)) }; Fact("Bought in 90 days", "${r.quote.purchasesLast90Days} times"); Fact("Came from", q.source)
+        if (r.quote.quality.isEmpty()) Fact("Quality", "Not rated yet") else { Soft("Quality, newest first"); Grades(r.quote.quality.take(6)) }; Fact(if (broker) "Deals in 90 days" else "Bought in 90 days", "${r.quote.purchasesLast90Days}" + if (broker) "" else " times"); Fact("Came from", q.source)
         r.qualityWarning?.let { Text(it, color = Ink.Warn) }
-        Main("Buy from ${r.quote.name}") { show = null; open("order?kind=PURCHASE&party=${q.supplierId}&item=${q.itemId}&rate=${Money.format(q.ratePaise).removePrefix("₹").replace(",", "")}&unit=${q.unit.name}") }
+        Main(if (broker) "Make a sauda with ${r.quote.name}" else "Buy from ${r.quote.name}") { show = null; open("order?kind=${if (broker) "SAUDA&seller" else "PURCHASE&party"}=${q.supplierId}&item=${q.itemId}&rate=${Money.format(q.ratePaise).removePrefix("₹").replace(",", "")}&unit=${q.unit.name}") }
         Second("See full history") { show = null; open("party/${q.supplierId}") }
     } }
 }

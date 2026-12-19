@@ -17,7 +17,7 @@ import com.axiom.gaddi.device.Gate
 /** Who is signed in, and everything that person can do about it. */
 @Composable fun AccountScreen(open: (String) -> Unit, back: () -> Unit) {
     val vm: MoreVm = hiltViewModel(); val a = LocalActivity.current; val book = remember { Accounts.on(a) }; val demo = remember { Mode.isPractice(a) }; val me = book.all.firstOrNull { it.id == Mode.account(a)?.id }
-    var pin by remember { mutableStateOf(false) }; var out by remember { mutableStateOf(false) }
+    val broker = LocalBroker.current; var pin by remember { mutableStateOf(false) }; var out by remember { mutableStateOf(false) }
     Page("Account", back, color = Ink.Navy, hero = {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Box(Modifier.background(Color.White.copy(alpha = .1f), RoundedCornerShape(22.dp)).padding(4.dp)) { Face(me?.name ?: "D", 60) }
             Column(Modifier.weight(1f)) { Text(me?.name ?: "Demo account", color = Color.White, style = MaterialTheme.typography.headlineMedium); Soft(me?.shown ?: "Made-up data, no login", color = Ink.Mist); Soft(if (me == null) "Nothing here is real" else if (me.staff) "Munim, ${me.business}" else "Owner", color = Ink.Thread) } }
@@ -32,7 +32,7 @@ import com.axiom.gaddi.device.Gate
         if (!me.staff) { Heading("Your business"); Ledger(listOf(1)) { Line("People", book.team(me).let { if (it.isEmpty()) "Let a munim make entries on this phone" else it.joinToString(", ") { x -> x.name } }, icon = R.drawable.ic_group, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open("team") }) } }
         Heading("This phone"); Ledger(listOf("switch", "demo", "out")) { when (it) {
             "switch" -> Line("Switch account", "Sign in as someone else", icon = R.drawable.ic_person, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { a.leave() })
-            "demo" -> Line("See demo data", "Your khata stays closed while you look", icon = R.drawable.ic_storefront, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { a.demo(true) })
+            "demo" -> Line("See demo data", "Your khata stays closed while you look", icon = R.drawable.ic_storefront, trailing = { Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { a.demo(true, broker) })
             else -> Line("Log out", "Your records stay on this phone, locked", icon = R.drawable.ic_logout, tint = Ink.Block, onClick = { out = true }) } }
     }
     if (out) Sheet("Log out?", { out = false }) { Text("Your khata stays on this phone, encrypted. You need your PIN to open it again. Morning reminders stop until you sign in."); Main("Log out", color = Ink.Block, icon = R.drawable.ic_logout) { a.leave() }; Second("Stay signed in") { out = false } }

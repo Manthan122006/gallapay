@@ -991,3 +991,128 @@ Bill {} is for this purchase. Reject that bill first.	बिल {} इसी ख
 Bill {} for this purchase is already approved or paid. Record a return instead.	इस खरीद का बिल {} मंज़ूर या चुकाया जा चुका है। इसके बजाय वापसी लिखें।	આ ખરીદીનું બિલ {} મંજૂર અથવા ચૂકવાઈ ગયું છે. તેના બદલે પરત લખો.
 An invoice was made for this sale. Record a return instead.	इस बिक्री का बिल बन चुका है। इसके बजाय वापसी लिखें।	આ વેચાણનું બિલ બની ગયું છે. તેના બદલે પરત લખો.
 New supplier. Gaddi adds them when you run the checks.	नया सप्लायर। जाँच चलाने पर गद्दी इन्हें जोड़ देगी।	નવો સપ્લાયર. તપાસ ચલાવતાં ગદ્દી તેમને ઉમેરી દેશે.
+What do you do in the mandi?	मंडी में आप क्या करते हैं?	મંડીમાં તમે શું કરો છો?
+Gaddi fits itself to your work. You can change this later in Settings.	गद्दी आपके काम के हिसाब से ढल जाती है। इसे बाद में सेटिंग में बदल सकते हैं।	ગદ્દી તમારા કામ પ્રમાણે ગોઠવાય છે. પછી સેટિંગમાં બદલી શકો.
+I buy and sell goods	मैं माल खरीदता-बेचता हूँ	હું માલ ખરીદું-વેચું છું
+You earn the margin	आपकी कमाई: मार्जिन	તમારી કમાણી: માર્જિન
+Stock, and what to buy today	माल, और आज क्या खरीदना है	માલ, અને આજે શું ખરીદવું
+Credit limits and profit	उधार की लिमिट और मुनाफ़ा	ઉધારની લિમિટ અને નફો
+Supplier bills checked before you pay	पैसे देने से पहले सप्लायर के बिल की जाँच	ચૂકવતા પહેલાં સપ્લાયરના બિલની તપાસ
+I bring buyers and sellers together	मैं खरीदार और बेचने वाले को मिलाता हूँ	હું ખરીદદાર અને વેચનારને ભેગા કરું છું
+You earn the dalali	आपकी कमाई: दलाली	તમારી કમાણી: દલાલી
+One sauda, with both buyer and seller	एक सौदा, खरीदार और बेचने वाला दोनों साथ	એક સોદો, ખરીદદાર અને વેચનાર બંને સાથે
+Match who wants with who has	किसे चाहिए और किसके पास है, दोनों मिलाएँ	કોને જોઈએ અને કોની પાસે છે, મેળવો
+Dalali and payments followed up	दलाली और भुगतान पर नज़र	દલાલી અને ચુકવણી પર નજર
+Trader demo	ट्रेडर डेमो	ટ્રેડર ડેમો
+Broker demo	दलाल डेमो	દલાલ ડેમો
+See broker	दलाल देखें	દલાલ જુઓ
+See trader	ट्रेडर देखें	ટ્રેડર જુઓ
+You work as a	आपका काम	તમારું કામ
+This changes the menus and new deals. Deals already saved stay as they are.	इससे मेन्यू और नए सौदे बदलते हैं। पुराने सौदे वैसे ही रहते हैं।	આનાથી મેનૂ અને નવા સોદા બદલાય છે. જૂના સોદા એમ જ રહે છે.
+Seller	बेचने वाला	વેચનાર
+Both	दोनों	બંને
+New sauda	नया सौदा	નવો સોદો
+Sauda	सौदा	સોદો
+Saude	सौदे	સોદા
+Boli se Sauda	बोली से सौदा	બોલીને સોદો
+Speak a sauda	सौदा बोलें	સોદો બોલો
+Say the seller, buyer, goods and rate	बेचने वाला, खरीदार, माल और भाव बोलिए	વેચનાર, ખરીદદાર, માલ અને ભાવ બોલો
+Make the sauda	सौदा बनाएँ	સોદો બનાવો
+Make sauda	सौदा बनाएँ	સોદો બનાવો
+Make a sauda	सौदा बनाएँ	સોદો બનાવો
+Make a sauda with {}	{} से सौदा बनाएँ	{} સાથે સોદો બનાવો
+New sauda with {}	{} के साथ नया सौदा	{} સાથે નવો સોદો
+Slide to confirm sauda	सौदा पक्का करने को खिसकाएँ	સોદો પાકો કરવા સરકાવો
+Choose the seller.	बेचने वाला चुनें।	વેચનાર પસંદ કરો.
+Choose the seller	बेचने वाला चुनें	વેચનાર પસંદ કરો
+The buyer and the seller cannot be the same.	खरीदार और बेचने वाला एक नहीं हो सकते।	ખરીદદાર અને વેચનાર એક ન હોઈ શકે.
+The buyer and the seller cannot be the same	खरीदार और बेचने वाला एक नहीं हो सकते	ખરીદદાર અને વેચનાર એક ન હોઈ શકે
+Add your dalali.	अपनी दलाली भरें।	તમારી દલાલી ભરો.
+Your dalali	आपकी दलाली	તમારી દલાલી
+You earn	आपकी कमाई	તમારી કમાણી
+Paid by	कौन देगा	કોણ આપશે
+From each side that pays. Not shown on the slip.	जो देगा, उससे इतनी। चिट्ठी पर नहीं दिखती।	જે આપશે તેની પાસેથી. ચિઠ્ઠી પર દેખાતી નથી.
+Dalali must be more than 0 and up to 20%	दलाली 0 से ज़्यादा और 20% तक हो	દલાલી 0થી વધુ અને 20% સુધી હોય
+Add delivery day, payment day or photo	डिलीवरी दिन, भुगतान दिन या फ़ोटो जोड़ें	ડિલિવરી દિવસ, ચુકવણી દિવસ કે ફોટો ઉમેરો
+Buyer pays the seller by	खरीदार कब तक देगा	ખરીદદાર ક્યાં સુધી આપશે
+Send slip to both	दोनों को चिट्ठी भेजें	બંનેને ચિઠ્ઠી મોકલો
+Saved. Only your dalali is in the khata, not the price of the goods.	सेव हुआ। खाते में सिर्फ़ आपकी दलाली है, माल का दाम नहीं।	સેવ થયું. ખાતામાં ફક્ત તમારી દલાલી છે, માલની કિંમત નહીં.
+Your dalali, not shown on the slip	आपकी दलाली, चिट्ठी पर नहीं दिखती	તમારી દલાલી, ચિઠ્ઠી પર દેખાતી નથી
+From {}	{} से	{} પાસેથી
+Buyer to seller	खरीदार से बेचने वाले को	ખરીદદારથી વેચનારને
+{} pays {} {}	{} को देना है {} को {}	{} એ {} ને {} આપવાના છે
+{} got paid	{} को पैसे मिल गए	{} ને પૈસા મળી ગયા
+Marked by you, {}	आपने लिखा, {}	તમે નોંધ્યું, {}
+No payment day was set	भुगतान का दिन तय नहीं है	ચુકવણીનો દિવસ નક્કી નથી
+By {}	{} तक	{} સુધી
+Remind the buyer	खरीदार को याद दिलाएँ	ખરીદદારને યાદ કરાવો
+Seller got paid	बेचने वाले को मिल गए	વેચનારને મળી ગયા
+Complaints	शिकायतें	ફરિયાદો
+The buyer and seller settle returns between them. Add a complaint instead.	वापसी खरीदार और बेचने वाला आपस में तय करते हैं। इसके बजाय शिकायत लिखें।	પરત ખરીદદાર અને વેચનાર અંદરોઅંદર નક્કી કરે છે. તેના બદલે ફરિયાદ લખો.
+Buyer and seller, balanced	खरीदार और बेचने वाला, बराबर	ખરીદદાર અને વેચનાર, સરખા
+Dalali to collect	दलाली लेनी है	દલાલી લેવાની છે
+Earned this month	इस महीने की कमाई	આ મહિનાની કમાણી
+Ready to match	मिलाने को तैयार	મેળવવા તૈયાર
+See all	सब देखें	બધું જુઓ
+{} has not paid {}	{} ने {} को पैसे नहीं दिए	{} એ {} ને પૈસા નથી આપ્યા
+LATE	देर	મોડું
+Remind {} people	{} लोगों को याद दिलाएँ	{} લોકોને યાદ કરાવો
+{} dalali to collect	{} दलाली लेनी है	{} દલાલી લેવાની છે
+New orders, rates and late payments will show here.	नए ऑर्डर, भाव और देर वाले भुगतान यहाँ दिखेंगे।	નવા ઑર્ડર, ભાવ અને મોડી ચુકવણી અહીં દેખાશે.
+The thread is waiting for your first sauda today.	डोरी आज के पहले सौदे का इंतज़ार कर रही है।	દોરી આજના પહેલા સોદાની રાહ જુએ છે.
+buyer waiting	खरीदार इंतज़ार में	ખરીદદાર રાહમાં
+buyers waiting	खरीदार इंतज़ार में	ખરીદદાર રાહમાં
+payment to follow	भुगतान देखना है	ચુકવણી જોવાની
+payments to follow	भुगतान देखने हैं	ચુકવણી જોવાની
+sauda to deliver	सौदा पहुँचाना है	સોદો પહોંચાડવાનો
+saude to deliver	सौदे पहुँचाने हैं	સોદા પહોંચાડવાના
+Recent saude	हाल के सौदे	તાજેતરના સોદા
+{} wants	{} को चाहिए	{} ને જોઈએ છે
+No seller has given a rate for this today.	आज किसी ने इसका भाव नहीं दिया।	આજે કોઈએ આનો ભાવ નથી આપ્યો.
+{}, score {} of 100	{}, अंक 100 में {}	{}, ગુણ 100માંથી {}
+Match	मिलान	મેળવણી
+No buyer is waiting	कोई खरीदार इंतज़ार में नहीं	કોઈ ખરીદદાર રાહમાં નથી
+Note what a buyer wants. Gaddi shows which sellers have it today, best first.	खरीदार को क्या चाहिए, लिखें। गद्दी दिखाएगी कि आज किसके पास है, सबसे अच्छा पहले।	ખરીદદારને શું જોઈએ તે લખો. ગદ્દી બતાવશે કે આજે કોની પાસે છે, સૌથી સારું પહેલાં.
+They no longer want this	अब इन्हें नहीं चाहिए	હવે તેમને નથી જોઈતું
+Sellers are scored by fixed rules: price 40, quality 40, regularity 20. You choose.	अंक पक्के नियम से: भाव 40, क्वालिटी 40, नियमितता 20। चुनाव आपका।	ગુણ પાકા નિયમથી: ભાવ 40, ગુણવત્તા 40, નિયમિતતા 20. પસંદગી તમારી.
+Payments to follow	भुगतान पर नज़र	ચુકવણી પર નજર
+Every seller has been paid	सभी बेचने वालों को पैसे मिल गए	બધા વેચનારને પૈસા મળી ગયા
+Saude stay here until you mark that the buyer has paid the seller.	जब तक आप न लिखें कि खरीदार ने पैसे दे दिए, सौदे यहीं रहेंगे।	તમે ન નોંધો કે ખરીદદારે પૈસા આપ્યા, ત્યાં સુધી સોદા અહીં રહેશે.
+This money goes from the buyer to the seller. It is not yours, so it is not in your khata.	यह पैसा खरीदार से बेचने वाले को जाता है। यह आपका नहीं, इसलिए खाते में नहीं है।	આ પૈસા ખરીદદારથી વેચનારને જાય છે. તમારા નથી, એટલે ખાતામાં નથી.
+{} to pay {}	{} को देना है {} को	{} એ {} ને આપવાના
+No day set	दिन तय नहीं	દિવસ નક્કી નથી
+Dalali earned	कमाई हुई दलाली	કમાયેલી દલાલી
+{} still to collect in all	कुल {} लेना बाकी	કુલ {} લેવાના બાકી
+Every sauda you confirm adds its dalali here, from each side that pays.	हर पक्के सौदे की दलाली यहाँ जुड़ती है, जो भी देता है उससे।	દરેક પાકા સોદાની દલાલી અહીં ઉમેરાય છે, જે આપે તેની પાસેથી.
+See who owes dalali	किससे दलाली लेनी है	કોની પાસેથી દલાલી લેવાની
+Dalali from {} saude	{} सौदों से दलाली	{} સોદાની દલાલી
+{} of goods moved through you	आपके ज़रिए {} का माल गया	તમારા થકી {} નો માલ ગયો
+Where your dalali comes from	आपकी दलाली कहाँ से आती है	તમારી દલાલી ક્યાંથી આવે છે
+This fills in after your first sauda.	पहले सौदे के बाद यह भरेगा।	પહેલા સોદા પછી આ ભરાશે.
+{}, {} sauda	{}, {} सौदा	{}, {} સોદો
+{}, {} saude	{}, {} सौदे	{}, {} સોદા
+Still open	अभी बाकी	હજી બાકી
+Buyers still to pay sellers	खरीदारों को बेचने वालों को देना है	ખરીદદારે વેચનારને આપવાના
+The second figure is not your money. It shows how much you are following up.	दूसरी रकम आपकी नहीं है। यह बताती है कि आप कितने पर नज़र रख रहे हैं।	બીજી રકમ તમારી નથી. તમે કેટલા પર નજર રાખો છો તે બતાવે છે.
+Match buyers and sellers	खरीदार और बेचने वाले मिलाएँ	ખરીદદાર અને વેચનાર મેળવો
+Who wants goods, and who has them today	किसे माल चाहिए, और आज किसके पास है	કોને માલ જોઈએ, અને આજે કોની પાસે છે
+Sellers' rates today	आज के भाव	આજના ભાવ
+Rates, quality and regularity	भाव, क्वालिटी और नियमितता	ભાવ, ગુણવત્તા અને નિયમિતતા
+Has the buyer paid the seller?	क्या खरीदार ने पैसे दे दिए?	શું ખરીદદારે પૈસા આપ્યા?
+Saude not marked delivered yet	जो सौदे अभी पहुँचे नहीं	જે સોદા હજી પહોંચ્યા નથી
+Month by month, from each side	हर महीने, दोनों तरफ़ से	દર મહિને, બંને બાજુથી
+Your best buyers, sellers and goods	आपके सबसे अच्छे खरीदार, बेचने वाले और माल	તમારા શ્રેષ્ઠ ખરીદદાર, વેચનાર અને માલ
+Filled in on each new sauda. You can change it there.	हर नए सौदे में अपने आप भरती है। वहाँ बदल सकते हैं।	દરેક નવા સોદામાં આપમેળે ભરાય છે. ત્યાં બદલી શકો.
+An order or a price list	ऑर्डर या भाव सूची	ઑર્ડર કે ભાવ યાદી
+No deals in 90 days	90 दिन में कोई सौदा नहीं	90 દિવસમાં કોઈ સોદો નહીં
+{} deals in 90 days	90 दिन में {} सौदे	90 દિવસમાં {} સોદા
+Deals in 90 days	90 दिन के सौदे	90 દિવસના સોદા
+Oldest sauda is {} days old	सबसे पुराना सौदा {} दिन का	સૌથી જૂનો સોદો {} દિવસનો
+Oldest sauda is {} day old	सबसे पुराना सौदा {} दिन का	સૌથી જૂનો સોદો {} દિવસનો
+From {} people. {} is from before today or past its payment day.	{} लोगों से। {} आज से पहले का है या तारीख निकल चुकी है।	{} લોકો પાસેથી. {} આજ પહેલાંના છે અથવા તારીખ વીતી ગઈ છે.
+From {} person. {} is from before today or past its payment day.	{} से। {} आज से पहले का है या तारीख निकल चुकी है।	{} પાસેથી. {} આજ પહેલાંના છે અથવા તારીખ વીતી ગઈ છે.
+Send a reminder	याद दिलाएँ	યાદ કરાવો
+Ask the owner to set the dalali rate in Settings.	मालिक से कहें कि सेटिंग में दलाली की दर भरें।	માલિકને કહો કે સેટિંગમાં દલાલીનો દર ભરે.
+Buyers to pay sellers	खरीदारों को देना है	ખરીદદારે આપવાના
+Only the owner sees this	यह सिर्फ़ मालिक देख सकता है	આ ફક્ત માલિક જોઈ શકે
+You can still write saude, note orders and follow up payments.	आप सौदे लिख सकते हैं, ऑर्डर नोट कर सकते हैं और भुगतान पर नज़र रख सकते हैं।	તમે સોદા લખી શકો, ઑર્ડર નોંધી શકો અને ચુકવણી પર નજર રાખી શકો.

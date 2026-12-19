@@ -35,12 +35,12 @@ import com.axiom.gaddi.rules.Show
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
-enum class Door { WHO, PIN, NUMBER, CODE, DETAILS, NEW_PIN, AGAIN, TASTE }
+enum class Door { WHO, PIN, NUMBER, CODE, ROLE, DETAILS, NEW_PIN, AGAIN, TASTE }
 
 /** Survives turning the phone. Holds nothing once the person is in. */
 class EntranceVm : BaseVm() {
     var at by mutableStateOf<Door?>(null); var who by mutableStateOf<Account?>(null)
-    var phone by mutableStateOf(""); var code by mutableStateOf(""); var name by mutableStateOf(""); var business by mutableStateOf(""); var trade by mutableStateOf("Trader")
+    var phone by mutableStateOf(""); var code by mutableStateOf(""); var name by mutableStateOf(""); var business by mutableStateOf(""); var trade by mutableStateOf("")
     var pin by mutableStateOf(""); var first by mutableStateOf(""); var verified = false; var forgot by mutableStateOf(false); var shake by mutableIntStateOf(0); var opened by mutableStateOf(false)
     /** Seconds left before another try is allowed. */
     var wait by mutableLongStateOf(0)
@@ -59,7 +59,7 @@ class EntranceVm : BaseVm() {
     fun finger() = vm.act { if (Gate.finger(a, tr("Open Gaddi"), who!!.shown) == true) enterAfter(vm, a, book, who.id) }
     LaunchedEffect(at, who?.id) { if (canFinger && locked != null) finger() }
     fun tryPin(p: String) = vm.act { when (val r = book.check(who!!.id, p)) { SignIn.Ok -> enterAfter(vm, a, book, who.id); else -> vm.refuse(r) } }
-    val backTo = when (at) { Door.PIN -> if (locked == null) Door.WHO else null; Door.NUMBER -> if (book.all.isEmpty()) null else Door.WHO; Door.CODE -> Door.NUMBER; Door.DETAILS -> Door.NUMBER; Door.NEW_PIN -> if (vm.forgot) Door.PIN else Door.DETAILS; Door.AGAIN -> Door.NEW_PIN; else -> null }
+    val backTo = when (at) { Door.PIN -> if (locked == null) Door.WHO else null; Door.NUMBER -> if (book.all.isEmpty()) null else Door.WHO; Door.CODE -> Door.NUMBER; Door.ROLE -> Door.NUMBER; Door.DETAILS -> if (claim) Door.NUMBER else Door.ROLE; Door.NEW_PIN -> if (vm.forgot) Door.PIN else Door.DETAILS; Door.AGAIN -> Door.NEW_PIN; else -> null }
     BackHandler(backTo != null) { vm.go(backTo!!) }
     Column(Modifier.fillMaxSize().background(Ink.Navy).drawBehind { weave() }) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -67,7 +67,7 @@ class EntranceVm : BaseVm() {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.Bottom) { Text("Gaddi", color = Color.White, style = HeroStyle); androidx.compose.material3.Text("गद्दी", color = Ink.Thread, style = AmountStyle) }; if (backTo != null) Spacer(Modifier.width(48.dp)) }
             Text("Business ka Bharosa, Ek Nazar Mein.", color = Ink.Mist, style = MaterialTheme.typography.bodySmall); Spacer(Modifier.height(30.dp))
             // Each digit is a weight in the pan. The beam comes level only once the PIN has really been accepted.
-            Tarazu(if (vm.opened) 1 else 10, if (vm.opened) 1 else if (at == Door.PIN || at == Door.NEW_PIN || at == Door.AGAIN) vm.pin.length.toLong() else 4, Modifier.padding(horizontal = 36.dp), "Gaddi scale")
+            Tarazu(if (vm.opened || at == Door.ROLE && vm.trade == "Broker") 1 else 10, if (vm.opened || at == Door.ROLE && vm.trade == "Broker") 1 else if (at == Door.PIN || at == Door.NEW_PIN || at == Door.AGAIN) vm.pin.length.toLong() else 4, Modifier.padding(horizontal = 36.dp), "Gaddi scale")
         }
         Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), color = Ink.Paper) {
             AnimatedContent(at, transitionSpec = { val k = if (targetState.ordinal >= initialState.ordinal) 1 else -1; (slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { k * it / 5 } + fadeIn(tween(220))).togetherWith(fadeOut(tween(110))) }, label = "door") { d ->
@@ -82,11 +82,12 @@ class EntranceVm : BaseVm() {
                         Door.NUMBER -> { head(if (claim) "Protect your khata" else "Your mobile number", if (claim) "Your records are safe on this phone. Add a login, so only you can open them." else "It names your account on this phone.")
                             Entry("Mobile number", vm.phone, { vm.phone = it.take(14); vm.problem = null }, number = true, hint = if (Otp.service.ready) "We will send a code by SMS" else "No SMS is sent. This version cannot check that the number is yours.", error = vm.phone.filter(Char::isDigit).length >= 10 && Accounts.number(vm.phone) == null)
                             Problem(vm.problem); Main("Continue", enabled = Accounts.number(vm.phone) != null && !vm.busy) { vm.act { val n = Accounts.number(vm.phone)!!; val old = book.all.firstOrNull { it.phone == n }
-                                if (old != null) { vm.who = old; vm.forgot = false; vm.go(Door.PIN) } else if (Otp.service.ready) { Otp.service.send(n); vm.go(Door.CODE) } else if (claim && Gate.hasPhoneLock(a) && !Gate.phoneLock(a, tr("Protect your khata"), tr("Confirm it is you"))) error("The phone's lock was not confirmed.") else vm.go(Door.DETAILS) } }
+                                if (old != null) { vm.who = old; vm.forgot = false; vm.go(Door.PIN) } else if (Otp.service.ready) { Otp.service.send(n); vm.go(Door.CODE) } else if (claim && Gate.hasPhoneLock(a) && !Gate.phoneLock(a, tr("Protect your khata"), tr("Confirm it is you"))) error("The phone's lock was not confirmed.") else vm.go(if (claim) Door.DETAILS else Door.ROLE) } }
                             Demo(a) }
                         Door.CODE -> { head("Enter the code", "Sent to +91 ${vm.phone}"); Entry("Code from the SMS", vm.code, { vm.code = it.filter(Char::isDigit).take(6) }, number = true); Problem(vm.problem)
-                            Main("Check the code", enabled = vm.code.length == 6 && !vm.busy) { vm.act { if (Otp.service.confirm(Accounts.number(vm.phone)!!, vm.code)) { vm.verified = true; vm.go(Door.DETAILS) } else error("That code is not right. Check the SMS and try again.") } }; TextButton({ vm.act { Otp.service.send(Accounts.number(vm.phone)!!) } }) { Text("Send it again") } }
-                        Door.DETAILS -> { head("About you"); Entry("Your name", vm.name, { vm.name = it }); if (!claim) { Entry("Business name", vm.business, { vm.business = it }); Soft("You are a"); Chips(listOf("Trader", "Broker"), vm.trade, { it }) { vm.trade = it } }; Problem(vm.problem); Main("Continue", enabled = vm.name.isNotBlank() && (claim || vm.business.isNotBlank())) { vm.go(Door.NEW_PIN) } }
+                            Main("Check the code", enabled = vm.code.length == 6 && !vm.busy) { vm.act { if (Otp.service.confirm(Accounts.number(vm.phone)!!, vm.code)) { vm.verified = true; vm.go(if (claim) Door.DETAILS else Door.ROLE) } else error("That code is not right. Check the SMS and try again.") } }; TextButton({ vm.act { Otp.service.send(Accounts.number(vm.phone)!!) } }) { Text("Send it again") } }
+                        Door.ROLE -> { head("What do you do in the mandi?", "Gaddi fits itself to your work. You can change this later in Settings."); RoleCards(vm.trade) { vm.trade = it }; Main("Continue", enabled = vm.trade.isNotEmpty()) { vm.go(Door.DETAILS) } }
+                        Door.DETAILS -> { head("About you"); Entry("Your name", vm.name, { vm.name = it }); if (!claim) { Entry("Business name", vm.business, { vm.business = it }) }; Problem(vm.problem); Main("Continue", enabled = vm.name.isNotBlank() && (claim || vm.business.isNotBlank())) { vm.go(Door.NEW_PIN) } }
                         Door.NEW_PIN -> { head(if (vm.forgot) "Choose a new PIN" else "Choose a Gaddi PIN", "Six digits. You use it to open Gaddi and to approve payments. Do not use your UPI PIN."); Pin(vm.pin, vm.shake, null, 0, vm.problem, vm.busy, null) { p -> vm.pin = p; vm.problem = null; if (p.length == Accounts.PIN) { val w = Accounts.weak(p); if (w != null) { vm.pin = ""; vm.shake++; vm.problem = w } else { vm.first = p; vm.at = Door.AGAIN; vm.pin = "" } } } }
                         Door.AGAIN -> { head("Enter it once more"); Pin(vm.pin, vm.shake, null, 0, vm.problem, vm.busy, null) { p -> vm.pin = p; vm.problem = null; if (p.length == Accounts.PIN) { if (p != vm.first) { vm.shake++; vm.go(Door.NEW_PIN); vm.problem = "The two PINs were different. Choose one again." } else vm.act {
                             if (vm.forgot) { book.setPin(who!!.id, p, true); enterAfter(vm, a, book, who.id) } else { val x = book.create(vm.phone, vm.name, vm.business, vm.trade, p, if (claim) Accounts.OLD else null, verified = vm.verified); vm.who = x; vm.first = ""; book.signIn(x.id); vm.at = Door.TASTE; vm.pin = "" } } } } }
@@ -100,7 +101,7 @@ class EntranceVm : BaseVm() {
 private suspend fun enterAfter(vm: EntranceVm, a: MainActivity, book: Accounts, id: String) { vm.opened = true; kotlinx.coroutines.delay(420); book.signIn(id); Mode.setPractice(a, false); a.entered() }
 
 @Composable private fun Demo(a: MainActivity) { Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { HorizontalDivider(Modifier.weight(1f), color = Ink.Line); Soft("or", Modifier.padding(horizontal = 12.dp)); HorizontalDivider(Modifier.weight(1f), color = Ink.Line) }
-    Second("Look around with demo data", icon = R.drawable.ic_storefront) { a.demo(true) }; Soft("Made-up names and figures, kept apart from any real khata.", Modifier.fillMaxWidth()) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Trader demo", Modifier.weight(1f), icon = R.drawable.ic_storefront) { a.demo(true) }; Second("Broker demo", Modifier.weight(1f), icon = R.drawable.ic_handshake) { a.demo(true, true) } }; Soft("Made-up names and figures, kept apart from any real khata.", Modifier.fillMaxWidth()) }
 
 /** Crossing threads, barely there, so the navy reads as cloth and not as a flat fill. */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.weave() { val g = 26.dp.toPx(); var x = -size.height; while (x < size.width) { drawLine(Ink.Thread.copy(alpha = .05f), Offset(x, 0f), Offset(x + size.height, size.height), 1.dp.toPx()); drawLine(Ink.Thread.copy(alpha = .05f), Offset(x + size.height, 0f), Offset(x, size.height), 1.dp.toPx()); x += g } }

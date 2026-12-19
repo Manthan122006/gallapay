@@ -57,14 +57,14 @@ import kotlinx.coroutines.withContext
 
 @HiltViewModel class HomeVm @Inject constructor(val repo: Repo, ops: Ops) : BaseVm() {
     val business = repo.dao.business(); val parties = repo.dao.parties(); val inbox = repo.dao.inbox(); val bills = repo.billViews(); val claims = repo.dao.allOpenClaims(); val deals = repo.dao.deals(); val ledger = repo.dao.allLedger(); val dues = ops.dues(); val stock = ops.stock()
-    val toDeliver = combine(repo.dao.deals(), repo.dao.events()) { d, e -> val at = e.groupBy({ it.dealId }, { it.step }); d.filter { it.deal.kind == DealKind.SALE && DealStep.DELIVERED !in at[it.deal.id].orEmpty() }.map { it to (at[it.deal.id].orEmpty().filter { s -> s < DealStep.DELIVERED }.maxOrNull()?.label ?: "Deal made") }.asReversed() }
-    val moving = toDeliver.map { it.size }
+    val toDeliver = combine(repo.dao.deals(), repo.dao.events()) { d, e -> val at = e.groupBy({ it.dealId }, { it.step }); d.filter { it.deal.kind != DealKind.PURCHASE && DealStep.DELIVERED !in at[it.deal.id].orEmpty() }.map { it to (at[it.deal.id].orEmpty().filter { s -> s < DealStep.DELIVERED }.maxOrNull()?.label ?: "Deal made") }.asReversed() }
+    val moving = toDeliver.map { it.size }; val unsettled = ops.unsettled(); val matches = ops.matches()
 }
 val InboxItem.icon get() = if (audio != null && text.isBlank()) R.drawable.ic_play_arrow else when (kind) { InboxKind.ORDER -> R.drawable.ic_shopping_cart; InboxKind.PRICE_LIST -> R.drawable.ic_trending_down; InboxKind.BILL -> R.drawable.ic_receipt_long; InboxKind.ACCOUNT_CHANGE -> R.drawable.ic_warning; InboxKind.OTHER -> R.drawable.ic_forum }
-private val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?.take(80)?.replace(Regex("\\d{5,}(?=\\d{4})"), "••") ?: if (audio != null) "Not written down yet" else "Photo"
-private val InboxItem.title get() = if (audio != null && text.isBlank()) "Voice note" else kind.label
+internal val InboxItem.line get() = text.lines().firstOrNull { it.isNotBlank() }?.take(80)?.replace(Regex("\\d{5,}(?=\\d{4})"), "••") ?: if (audio != null) "Not written down yet" else "Photo"
+internal val InboxItem.title get() = if (audio != null && text.isBlank()) "Voice note" else kind.label
 
-private data class Todo(val title: String, val sub: String, val icon: Int, val tint: Color, val to: String, val look: Look? = null)
+internal data class Todo(val title: String, val sub: String, val icon: Int, val tint: Color, val to: String, val look: Look? = null)
 
 @Composable fun Aaj(open: (String) -> Unit) {
     val vm: HomeVm = hiltViewModel()
@@ -107,12 +107,12 @@ private data class Todo(val title: String, val sub: String, val icon: Int, val t
 }
 
 /** The greeting shows on arriving, once in a part of the day. Later visits go straight to business. */
-private fun hello(a: com.axiom.gaddi.MainActivity, name: String): String? { val now = System.currentTimeMillis(); val last = Mode.choice(a, "met")?.toLongOrNull() ?: 0L
+internal fun hello(a: com.axiom.gaddi.MainActivity, name: String): String? { val now = System.currentTimeMillis(); val last = Mode.choice(a, "met")?.toLongOrNull() ?: 0L
     if (greeted == null && !Greet.due(last, now)) return null; if (greeted == null) { greeted = now; Mode.choose(a, "met", "$now") }
     return Greet.line(greetOf(a), Mode.choice(a, "own").orEmpty(), name, java.time.LocalTime.now().hour, Lang.now) }
 private var greeted: Long? = null
-private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> { val t = today()
-    return (deals.filter { it.deal.createdAt.toDay() == t }.map { Bead(it.deal.createdAt, it.deal.amountPaise, if (it.deal.kind == DealKind.SALE) "Sold to ${it.partyName}" else "Bought from ${it.partyName}", 0, if (it.deal.kind == DealKind.SALE) Ink.Navy else Ink.Gold, "deal/${it.deal.id}") } +
+internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> { val t = today()
+    return (deals.filter { it.deal.createdAt.toDay() == t }.map { Bead(it.deal.createdAt, it.deal.amountPaise, when (it.deal.kind) { DealKind.SALE -> "Sold to ${it.partyName}"; DealKind.PURCHASE -> "Bought from ${it.partyName}"; DealKind.SAUDA -> "${it.sellerName} to ${it.partyName}" }, 0, if (it.deal.kind == DealKind.SALE) Ink.Navy else Ink.Gold, "deal/${it.deal.id}") } +
         ledger.filter { it.at.toDay() == t && (it.note.startsWith("Money") || it.note.startsWith("Paid bill")) }.map { l -> val inn = l.amountPaise < 0; Bead(l.at, kotlin.math.abs(l.amountPaise), l.note, if (inn) 1 else -1, if (inn) Ink.Pay else Ink.Soft, "party/${l.partyId}") }).sortedBy { it.at } }
 
 /** Sales that are not delivered yet, oldest first. */
@@ -141,13 +141,13 @@ private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> {
 @Composable fun InboxDetail(id: String, open: (String) -> Unit, back: () -> Unit) {
     val vm: HomeVm = hiltViewModel(); val all by vm.inbox.collectAsStateWithLifecycle(null)
     val i = (all ?: return Loading()).firstOrNull { it.id == id } ?: return Page("Message", back) { Empty(R.drawable.ic_inbox, "Not found", "This message is no longer here.") }
-    val mute = i.audio != null && i.text.isBlank()
+    val mute = i.audio != null && i.text.isBlank(); val broker = LocalBroker.current; val kind = outKind()
     Page(i.title, back, bottom = if (mute) null else { {
         Problem(vm.problem)
         if (i.status == InboxStatus.DONE) Soft("This is done. The message stays here for your record.") else when (i.kind) {
-            InboxKind.ORDER -> { Main("Make deal slip") { open("order?kind=SALE&inbox=$id") }; Second("Reply with a rate first", icon = R.drawable.ic_forum) { open("reply?inbox=$id") } }
+            InboxKind.ORDER -> { Main(if (broker) "Make the sauda" else "Make deal slip") { open("order?kind=$kind&inbox=$id") }; if (!broker) Second("Reply with a rate first", icon = R.drawable.ic_forum) { open("reply?inbox=$id") } }
             InboxKind.PRICE_LIST -> Main("Read the rates") { open("prices?inbox=$id") }
-            InboxKind.BILL -> Main("Check this bill") { open("billedit?inbox=$id") }
+            InboxKind.BILL -> if (broker) Main("Mark as done", enabled = !vm.busy) { vm.act { vm.repo.inboxDone(id); back() } } else Main("Check this bill") { open("billedit?inbox=$id") }
             InboxKind.ACCOUNT_CHANGE -> Main("Hold and verify", color = Ink.Hold, icon = R.drawable.ic_pause_circle) { open("claim?inbox=$id") }
             InboxKind.OTHER -> Main("Mark as done", enabled = !vm.busy) { vm.act { vm.repo.inboxDone(id); back() } }
         }
@@ -191,8 +191,8 @@ private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> {
 }
 
 @Composable fun CaptureSheet(vm: CaptureVm, close: () -> Unit, go: (String) -> Unit) {
-    val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var parchi by remember { mutableStateOf(false) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.picked(c, uri, if (parchi) InboxKind.ORDER else InboxKind.BILL) { go(if (parchi) "order?kind=SALE&inbox=$it" else "billedit?inbox=$it") } }
+    val broker = LocalBroker.current; val kind = outKind(); val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var parchi by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.picked(c, uri, if (parchi) InboxKind.ORDER else InboxKind.BILL) { go(if (parchi) "order?kind=$kind&inbox=$it" else "billedit?inbox=$it") } }
     fun choose(p: Boolean) { parchi = p; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     Sheet(if (typing) "Speak or type it" else "Capture", close) {
         if (typing) {
@@ -200,11 +200,11 @@ private fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> {
             Entry("Or type or paste it", text, { text = it }, lines = 4, hint = "An order, a price list, a bill or a new-account message")
             Main("Read it", enabled = text.isNotBlank() && !vm.busy) { vm.text(text, "Spoken or typed") { go("item/$it") } }
         } else {
-            Row(Modifier.fillMaxWidth().tap { go("order?kind=SALE") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_mic, null, Ink.Thread, 32); Column { Text("Speak a deal", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft("Boli se Deal Slip", color = Color(0xFFD5DBE8)) } }
-            Row(Modifier.fillMaxWidth().tap { go("camera") }.clip(RoundedCornerShape(18.dp)).background(Ink.Card).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_document_scanner, null, Ink.Gold, 32); Column { Text("Scan a bill", style = MaterialTheme.typography.titleLarge); Soft("Gaddi checks it before you pay") } }
-            Ledger(listOf(
-                Triple("Scan a parchi", "A written order becomes a deal slip", R.drawable.ic_photo_camera) to { go("camera?parchi=1") }, Triple("Choose a bill photo", "From this phone", R.drawable.ic_image) to { choose(false) },
-                Triple("Choose a parchi photo", "From this phone", R.drawable.ic_image) to { choose(true) }, Triple("Speak or type anything", "A bill, order, price list or account change", R.drawable.ic_edit_note) to { typing = true })) { (t, f) -> Line(t.first, t.second, icon = t.third, onClick = f) }
+            Row(Modifier.fillMaxWidth().tap { go("order?kind=$kind") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_mic, null, Ink.Thread, 32); Column { Text(if (broker) "Speak a sauda" else "Speak a deal", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft(if (broker) "Boli se Sauda" else "Boli se Deal Slip", color = Color(0xFFD5DBE8)) } }
+            if (!broker) Row(Modifier.fillMaxWidth().tap { go("camera") }.clip(RoundedCornerShape(18.dp)).background(Ink.Card).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_document_scanner, null, Ink.Gold, 32); Column { Text("Scan a bill", style = MaterialTheme.typography.titleLarge); Soft("Gaddi checks it before you pay") } }
+            Ledger(listOfNotNull<Pair<Triple<String, String, Int>, () -> Unit>>(
+                Triple("Scan a parchi", "A written order becomes a deal slip", R.drawable.ic_photo_camera) to { go("camera?parchi=1") }, if (broker) null else (Triple("Choose a bill photo", "From this phone", R.drawable.ic_image) to { choose(false) }),
+                Triple("Choose a parchi photo", "From this phone", R.drawable.ic_image) to { choose(true) }, Triple("Speak or type anything", if (broker) "An order or a price list" else "A bill, order, price list or account change", R.drawable.ic_edit_note) to { typing = true })) { (t, f) -> Line(t.first, t.second, icon = t.third, onClick = f) }
         }
     }
 }

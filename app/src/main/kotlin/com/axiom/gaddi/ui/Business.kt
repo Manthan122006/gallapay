@@ -33,11 +33,11 @@ import kotlinx.coroutines.launch
     val orders = combine(repo.dao.orders(), repo.dao.parties(), repo.dao.items()) { o, p, i -> o.filter { it.status == OrderStatus.OPEN }.map { x -> Triple(x, p.first { it.party.id == x.partyId }.party.name, i.first { it.id == x.itemId }.name) } }
     /** The best supplier today for goods that must be bought, from the same fixed ranking as the comparison screen. */
     val best = combine(repo.dao.quotesToday(today().toEpochDay()), repo.dao.ratings()) { q, _ -> q.groupBy { it.itemId }.mapValues { (_, v) -> repo.rank(v).firstOrNull()?.let { r -> r to v.first { it.supplierId == r.quote.supplierId } } } }
-    val own = repo.dao.ownRates(today().toEpochDay())
+    val own = repo.dao.ownRates(today().toEpochDay()); val matches = ops.matches(); val unsettled = ops.unsettled()
 }
 
 /** Sends as words or as a spoken message. Gaddi opens the share screen; the owner picks the person and sends. */
-@Composable private fun SendBox(text: String, lang: Tongue, vm: BaseVm, sent: suspend (String) -> Unit) {
+@Composable internal fun SendBox(text: String, lang: Tongue, vm: BaseVm, sent: suspend (String) -> Unit) {
     val c = LocalContext.current; val sp = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { sp.close() } }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(Color(0xFFE3F1E4)).padding(16.dp)) { Text(text) }
     Problem(sp.problem ?: vm.problem)
@@ -120,10 +120,15 @@ import kotlinx.coroutines.launch
         Fact("Gaddi's count", r.grams?.let { Ops.weight(it) } ?: "Not known", true); Entry("What you counted (kg)", kg, { kg = it }, number = true, error = kg.isNotEmpty() && g == null); Entry("Why is it different?", note, { note = it }, hint = "For example: opening stock, damaged, counted again"); Problem(vm.problem)
         if (g != null && g != now) Soft("This ${if (g > now) "adds ${Ops.weight(g - now)}" else "takes off ${Ops.weight(now - g)}"} and stays in the record.")
         Main("Save count", enabled = r.grams != null && g != null && g != now && note.isNotBlank() && !vm.busy) { vm.act { vm.ops.count(r.item.id, g!! - now, note); count = null } } } }
-    if (add) Sheet("Note an order", { add = false }) { var p by remember { mutableStateOf<String?>(null) }; var i by remember { mutableStateOf<String?>(null) }; var q by remember { mutableStateOf("") }; var u by remember { mutableStateOf(MandiUnit.BORI) }; var d by remember { mutableStateOf<Long?>(null) }; val t = today().toEpochDay()
-        Pick("Buyer", parties.firstOrNull { it.party.id == p }?.party?.name, parties.filter { it.party.type != PartyType.SUPPLIER }.map { Choice(it.party.id, it.party.name) }, { p = it }); Pick("Goods", all.firstOrNull { it.item.id == i }?.item?.name, all.map { Choice(it.item.id, it.item.name) }, { i = it })
+    if (add) NoteOrder(vm, parties, all.map { it.item }) { add = false }
+}
+
+/** A buyer wants goods and no rate is fixed yet. */
+@Composable fun NoteOrder(vm: OpsVm, parties: List<PartyBalance>, all: List<Item>, close: () -> Unit) {
+    Sheet("Note an order", close) { var p by remember { mutableStateOf<String?>(null) }; var i by remember { mutableStateOf<String?>(null) }; var q by remember { mutableStateOf("") }; var u by remember { mutableStateOf(MandiUnit.BORI) }; var d by remember { mutableStateOf<Long?>(null) }; val t = today().toEpochDay()
+        Pick("Buyer", parties.firstOrNull { it.party.id == p }?.party?.name, parties.filter { it.party.type != PartyType.SUPPLIER }.map { Choice(it.party.id, it.party.name) }, { p = it }); Pick("Goods", all.firstOrNull { it.id == i }?.name, all.map { Choice(it.id, it.name) }, { i = it })
         Entry("Quantity", q, { q = it }, number = true); Chips(MandiUnit.entries, u, { it.label }) { u = it }; Soft("Wanted"); Chips(listOf(null, t, t + 1, t + 2), d, { if (it == null) "Any day" else dayWord(it) }) { d = it }; Problem(vm.problem)
-        Main("Save order", enabled = p != null && i != null && (Quantity.parse(q) ?: 0) > 0 && !vm.busy) { vm.act { vm.ops.order(p!!, i!!, Quantity.parse(q)!!, u, all.first { it.item.id == i }.item.bagGrams, d, null); add = false } } }
+        Main("Save order", enabled = p != null && i != null && (Quantity.parse(q) ?: 0) > 0 && !vm.busy) { vm.act { vm.ops.order(p!!, i!!, Quantity.parse(q)!!, u, all.first { it.id == i }.bagGrams, d, null); close() } } }
 }
 
 // ---- Today's rates ----
@@ -149,15 +154,15 @@ import kotlinx.coroutines.launch
 // ---- Dues and reminders ----
 @Composable fun Dues(open: (String) -> Unit, back: () -> Unit) {
     val vm: OpsVm = hiltViewModel(); val c = LocalContext.current; val all by vm.dues.collectAsStateWithLifecycle(null); val biz by vm.business.collectAsStateWithLifecycle(null); var at by remember { mutableStateOf<DueRow?>(null) }; var paid by remember { mutableStateOf<String?>(null) }; val people by vm.parties.collectAsStateWithLifecycle(emptyList()); val rows = all ?: return Loading(); val total = rows.sumOf { it.totalPaise }
-    Page("To collect", back, color = Ink.Navy, hero = { Rolling(total, HeroStyle, Color(0xFF8FDDB4)); val late = rows.sumOf { it.latePaise }; Soft(if (rows.isEmpty()) "Nobody owes you today" else "From ${rows.size} ${if (rows.size == 1) "buyer" else "buyers"}. ${Money.format(late)} is from before today or past its payment day.", color = Color(0xFFD5DBE8)) }) {
+    Page(if (LocalBroker.current) "Dalali to collect" else "To collect", back, color = Ink.Navy, hero = { Rolling(total, HeroStyle, Color(0xFF8FDDB4)); val late = rows.sumOf { it.latePaise }; Soft(if (rows.isEmpty()) "Nobody owes you today" else "From ${rows.size} ${if (LocalBroker.current) (if (rows.size == 1) "person" else "people") else if (rows.size == 1) "buyer" else "buyers"}. ${Money.format(late)} is from before today or past its payment day.", color = Color(0xFFD5DBE8)) }) {
         Problem(vm.problem); if (rows.isEmpty()) Empty(R.drawable.ic_account_balance_wallet, "All collected", "When a buyer owes you, the next reminder shows here.")
         rows.forEach { d -> Panel(edge = if (d.next == ReminderStep.CALL) Ink.Warn else null) {
-            Row(Modifier.tap { open("party/${d.party.id}") }, verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(d.party.name, style = MaterialTheme.typography.titleLarge); Soft(if (d.open.firstOrNull()?.dueDay == null) (if (d.daysPast == 0L) "Sold today" else "Oldest sale is ${d.daysPast} ${if (d.daysPast == 1L) "day" else "days"} old") else if (d.daysPast > 0) "${d.daysPast} ${if (d.daysPast == 1L) "day" else "days"} past the payment day" else if (d.daysPast == 0L) "Due today" else "Due ${dayWord(today().toEpochDay() - d.daysPast)}") }; Text(Money.format(d.totalPaise), style = MaterialTheme.typography.titleLarge) }
+            Row(Modifier.tap { open("party/${d.party.id}") }, verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(d.party.name, style = MaterialTheme.typography.titleLarge); Soft(if (d.open.firstOrNull()?.dueDay == null) (if (d.daysPast == 0L) "Sold today" else "${if (LocalBroker.current) "Oldest sauda" else "Oldest sale"} is ${d.daysPast} ${if (d.daysPast == 1L) "day" else "days"} old") else if (d.daysPast > 0) "${d.daysPast} ${if (d.daysPast == 1L) "day" else "days"} past the payment day" else if (d.daysPast == 0L) "Due today" else "Due ${dayWord(today().toEpochDay() - d.daysPast)}") }; Text(Money.format(d.totalPaise), style = MaterialTheme.typography.titleLarge) }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { ReminderStep.entries.forEach { s -> val on = d.daysPast >= s.afterDays; Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.fillMaxWidth().height(6.dp).background(if (!on) Ink.Wash else if (s == ReminderStep.CALL) Ink.Warn else Ink.Navy, RoundedCornerShape(3.dp))); Text(if (s.afterDays == 0L) "Day 0" else "Day ${s.afterDays}", color = if (on) Ink.Text else Ink.Soft, style = MaterialTheme.typography.labelSmall) } } }
             d.last?.let { Soft("Last: ${it.step.label.lowercase()} reminder, ${stamp(it.at)}") }
             Second("They paid me", icon = R.drawable.ic_account_balance_wallet) { paid = d.party.id }
             if (d.next == ReminderStep.CALL) Main("Call ${d.party.name}", icon = R.drawable.ic_call, enabled = d.party.phone != null && !vm.busy) { if (Hops.dial(c, d.party.phone!!)) vm.act { vm.ops.reminded(d, ReminderStep.CALL, "call") } else vm.problem = "This device has no phone app. Number: ${d.party.phone}" }
-            Second(if (d.next == null) "Remind again" else if (d.next == ReminderStep.CALL) "Send a message too" else "Send ${d.next.label.lowercase()} reminder", icon = R.drawable.ic_notifications) { at = d }
+            Second(if (d.next == null) "Remind again" else if (d.next == ReminderStep.CALL) "Send a message too" else if (d.next == ReminderStep.REMINDER) "Send a reminder" else "Send ${d.next.label.lowercase()} reminder", icon = R.drawable.ic_notifications) { at = d }
         } }
         Soft("Payments settle the oldest sale first. Reminders stop by themselves once it is paid.")
     }

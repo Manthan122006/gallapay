@@ -10,7 +10,25 @@ import javax.inject.Inject
  * until the team approves the demo values. Phone numbers start with 00000 so they cannot ring anyone.
  */
 class Practice @Inject constructor(private val db: GaddiDb, private val dao: GaddiDao, private val repo: Repo) {
-    suspend fun fill() = db.withTransaction {
+    suspend fun fill(broker: Boolean = false) = if (broker) fillBroker() else fillTrader()
+    private suspend fun fillBroker() = db.withTransaction {
+        if (dao.businessNow() != null) return@withTransaction
+        val day = 86_400_000L; val old = System.currentTimeMillis() - 12L * day
+        suspend fun party(name: String, type: PartyType, n: Int, also: String = "") = newId().also { dao.save(Party(it, name, type, "000000000$n", old, also, null, old)) }
+        val moong = repo.saveItem(null, "Moong Mogar A", "moong mogar, moong, mogar, मूंग मोगर, मूंग, મૂંગ મોગર, મગ મોગર, મગ", 100_000); repo.saveItem(null, "Masoor", "masur, मसूर, મસૂર", 100_000)
+        val shah = party("Shah Kirana", PartyType.BUYER, 1, "shah, शाह किराना, શાહ કિરાણા"); val patil = party("Patil Traders", PartyType.BUYER, 2, "patil, पाटिल")
+        val rates = listOf(93_00L, 91_50L, 90_00L); val quality = listOf(Quality.AVERAGE, Quality.GOOD, Quality.POOR)
+        val sellers = listOf("Trader A", "Trader B", "Trader C").mapIndexed { i, name -> party(name, PartyType.SUPPLIER, 4 + i).also { s -> dao.add(Quote(newId(), s, moong, rates[i], MandiUnit.KG, today().toEpochDay(), "Demo price list")); repeat(4) { n -> dao.save(QualityRating(newId(), s, null, quality[i], old - n * day)) } } }
+        suspend fun sauda(n: Int, buyer: String, seller: String, bori: Long, rate: Long, at: Long, due: Long): Deal { val total = bori * 100 * rate; val each = total / 100
+            val d = Deal(newId(), "SD-%04d".format(n), DealKind.SAUDA, buyer, moong, bori * 1000, MandiUnit.BORI, rate, MandiUnit.KG, 100_000, total, null, null, at, newId(), dueDay = due, dalaliPaise = each, sellerId = seller, sellerDalaliPaise = each)
+            dao.add(d); dao.add(LedgerEntry(newId(), buyer, each, "Dalali ${d.slipNo}", d.id, at, "deal:${d.id}")); dao.add(LedgerEntry(newId(), seller, each, "Dalali ${d.slipNo}", d.id, at, "seller:${d.id}")); dao.add(DealEvent(newId(), d.id, DealStep.DELIVERED, "", null, at + day)); return d }
+        val first = sauda(1, shah, sellers[1], 3, 92_00, old, today().toEpochDay() - 5); dao.add(DealEvent(newId(), first.id, DealStep.SETTLED, "", null, old + 6 * day)); dao.add(LedgerEntry(newId(), shah, -276_00, "Money received: UPI", null, old + 6 * day, newId()))
+        sauda(2, patil, sellers[0], 5, 93_00, old + 3 * day, today().toEpochDay() - 2)
+        dao.add(BuyerOrder(newId(), patil, moong, 8000, MandiUnit.BORI, 100_000, today().toEpochDay() + 1, null, OrderStatus.OPEN, System.currentTimeMillis()))
+        repo.receive("Trader B se Shah Kirana ko 3 bori moong mogar, 92 rupaye kilo", "Demo message"); repo.receive("Trader A aaj ka bhav\nMoong Mogar A 93/kg\nMasoor 84/kg", "Demo message")
+        repo.log("Demo khata opened"); dao.save(Business(name = "Chandubhai Brokers (demo)", owner = "Chandubhai", role = "Broker", dalaliBp = 100, upiId = "gaddi.test@invalid"))
+    }
+    private suspend fun fillTrader() = db.withTransaction {
         if (dao.businessNow() != null) return@withTransaction
         val old = System.currentTimeMillis() - 12L * 86_400_000
         suspend fun party(name: String, type: PartyType, n: Int, limit: Long? = null, also: String = "") = newId().also { dao.save(Party(it, name, type, "000000000$n", old, also, limit, old)) }

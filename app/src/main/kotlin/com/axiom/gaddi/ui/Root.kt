@@ -59,17 +59,21 @@ abstract class BaseVm : ViewModel() {
 @HiltViewModel class SetupVm @Inject constructor(val repo: Repo, private val practice: Practice) : BaseVm() {
     /** null while loading, false when this khata has just been made. */
     val ready = repo.dao.business().map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun first(a: Account?) = act { if (a == null) practice.fill() else repo.setUp(a.business.ifBlank { a.name }, a.name, a.trade.ifBlank { "Trader" }) }
+    val broker = repo.dao.business().map { it?.role == "Broker" }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun first(a: Account?, demoBroker: Boolean) = act { if (a == null) practice.fill(demoBroker) else repo.setUp(a.business.ifBlank { a.name }, a.name, a.trade.ifBlank { "Trader" }) }
 }
 
 val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity") }
+/** True when the owner works as a broker, who joins buyers and sellers instead of holding goods. */
+val LocalBroker = compositionLocalOf { false }
+@Composable fun outKind() = if (LocalBroker.current) DealKind.SAUDA.name else DealKind.SALE.name
 
 @Composable fun Root(a: MainActivity) = CompositionLocalProvider(LocalActivity provides a) {
     val practice = a.open && Mode.isPractice(a); val top by animateColorAsState(a.top, tween(350), label = "top"); val view = LocalView.current; val light = a.top.luminance() > .4f
     LaunchedEffect(light) { WindowCompat.getInsetsController(a.window, view).isAppearanceLightStatusBars = light }
     Column(Modifier.fillMaxSize().background(Ink.Paper)) {
         Column(Modifier.fillMaxWidth().background(top).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            if (practice) Row(Modifier.fillMaxWidth().background(Ink.Thread).padding(start = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Demo. Made-up data.", color = Ink.Navy, style = MaterialTheme.typography.labelSmall); Text("Leave demo", Modifier.tap("Leave demo") { a.demo(false) }.padding(horizontal = 14.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium) }
+            if (practice) Row(Modifier.fillMaxWidth().background(Ink.Thread).padding(start = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Demo. Made-up data.", Modifier.weight(1f), color = Ink.Navy, style = MaterialTheme.typography.labelSmall); val other = !Mode.demoBroker(a); Text(if (other) "See broker" else "See trader", Modifier.tap { a.demo(true, other) }.padding(horizontal = 10.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium); Text("Leave demo", Modifier.tap("Leave demo") { a.demo(false) }.padding(horizontal = 14.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium) }
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             if (!a.open) Entrance(a, null) else if (a.locked) Entrance(a, Mode.account(a)) else Inside(a)
@@ -78,7 +82,7 @@ val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity"
     GateDialog(a)
 }
 @Composable private fun Inside(a: MainActivity) { val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle()
-    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a)) }; Loading(); Problem(vm.problem) }; else -> Shell(a) } }
+    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a), Mode.demoBroker(a)) }; Loading(); Problem(vm.problem) }; else -> { val broker by vm.broker.collectAsStateWithLifecycle(); CompositionLocalProvider(LocalBroker provides broker) { Shell(a) } } } }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
 private val tabs = listOf(Tab("aaj", "Aaj", R.drawable.ic_home), Tab("inbox", "Inbox", R.drawable.ic_inbox), Tab("khata", "Khata", R.drawable.ic_menu_book), Tab("more", "More", R.drawable.ic_more_horiz))
@@ -87,7 +91,7 @@ private fun NavHostController.tab(route: String) = navigate(route) { popUpTo("aa
 private fun opt(name: String) = navArgument(name) { type = NavType.StringType; nullable = true; defaultValue = null }
 
 @Composable private fun Shell(a: MainActivity) {
-    val nav = rememberNavController(); val here = nav.currentBackStackEntryAsState().value?.destination?.route
+    val kind = outKind(); val nav = rememberNavController(); val here = nav.currentBackStackEntryAsState().value?.destination?.route
     var capture by remember { mutableStateOf(false) }
     val cap: CaptureVm = hiltViewModel(); val c = LocalContext.current
     LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate(it) } } }
@@ -103,13 +107,13 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 enterTransition = { if (tabbed(targetState.destination.route)) fadeIn(tween(160)) else slideIntoContainer(SlideDirection.Start, tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(140)) }, popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = { if (tabbed(initialState.destination.route)) fadeOut(tween(140)) else slideOutOfContainer(SlideDirection.End, tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(180)) }) {
-                composable("aaj") { Aaj(open) }
+                composable("aaj") { if (LocalBroker.current) BrokerAaj(open) else Aaj(open) }
                 composable("inbox") { Inbox(open) { capture = true } }
                 composable("khata") { Khata(open) }
                 composable("more") { More(open) }
                 composable("item/{id}") { InboxDetail(it.arguments!!.getString("id")!!, open, back) }
-                composable("camera?parchi={parchi}", listOf(opt("parchi"))) { e -> val order = e.arguments?.getString("parchi") != null; Camera(cap, order, { id -> replace(if (order) "order?kind=SALE&inbox=$id" else "billedit?inbox=$id") }, back) }
-                composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}&order={order}", listOf("kind", "inbox", "party", "item", "rate", "unit", "order").map(::opt)) { OrderScreen({ replace("deal/$it?fresh=1") }, back) }
+                composable("camera?parchi={parchi}", listOf(opt("parchi"))) { e -> val order = e.arguments?.getString("parchi") != null; Camera(cap, order, { id -> replace(if (order) "order?kind=$kind&inbox=$id" else "billedit?inbox=$id") }, back) }
+                composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}&order={order}&seller={seller}", listOf("kind", "inbox", "party", "item", "rate", "unit", "order", "seller").map(::opt)) { OrderScreen({ replace("deal/$it?fresh=1") }, back) }
                 composable("deal/{id}?fresh={fresh}", listOf(opt("fresh"))) { DealScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("fresh") != null, open, back) }
                 composable("party/{id}") { PartyScreen(it.arguments!!.getString("id")!!, open, back) }
                 composable("claim?party={party}&inbox={inbox}", listOf(opt("party"), opt("inbox"))) { ClaimForm(it.arguments?.getString("party"), it.arguments?.getString("inbox"), { id -> replace("verify/$id") }, back) }
@@ -124,8 +128,10 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("stock") { Stock(open, back) }
                 composable("rates") { Rates(back) }
                 composable("dues") { Dues(open, back) }
-                composable("dalali") { DalaliScreen(open, back) }
-                composable("reports") { Reports(open, back) }
+                composable("dalali") { if (LocalBroker.current) BrokerDalali(open, back) else DalaliScreen(open, back) }
+                composable("match") { MatchScreen(open, back) }
+                composable("unsettled") { Unsettled(open, back) }
+                composable("reports") { if (LocalBroker.current) BrokerReports(open, back) else Reports(open, back) }
                 composable("audit") { Audit(back) }
                 composable("items") { Items(back) }
                 composable("settings") { SettingsScreen(open, back) }

@@ -68,7 +68,7 @@ class MainActivity : FragmentActivity() {
     fun entered() = session(locked = false)
     /** Signs out. The next person starts from the sign-in screen with nothing of this one left in memory. */
     fun leave() { Accounts.on(this).signOut(); HisaabWidget.blank(this); restart() }
-    fun demo(on: Boolean) { val was = open; Mode.setPractice(this, on); if (was) restart() else entered() }
+    fun demo(on: Boolean, broker: Boolean = false) { val was = open; Mode.setDemoBroker(this, broker); Mode.setPractice(this, on); if (was) restart() else entered() }
     /** Every khata is a separate file opened once for the life of the app, so changing it starts the app cleanly. */
     private fun restart() {
         File(cacheDir, "slips").deleteRecursively()

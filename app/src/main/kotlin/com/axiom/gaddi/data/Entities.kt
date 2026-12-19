@@ -14,7 +14,9 @@ import com.axiom.gaddi.rules.Tongue
 enum class PartyType(val label: String) { BUYER("Buyer"), SUPPLIER("Supplier"), BROKER("Broker") }
 enum class InboxKind(val label: String) { ORDER("Order"), PRICE_LIST("Price list"), BILL("Bill"), ACCOUNT_CHANGE("New account message"), OTHER("Message") }
 enum class InboxStatus(val label: String) { NEW("New"), DONE("Done") }
-enum class DealKind { SALE, PURCHASE }
+/** SAUDA: a broker joins a buyer and a seller. The goods and their money never pass through the broker, only the dalali does. */
+enum class DealKind { SALE, PURCHASE, SAUDA }
+/** Who pays the broker. */ enum class DalaliFrom(val label: String) { BOTH("Both"), BUYER("Buyer"), SELLER("Seller") }
 enum class ClaimStatus { OPEN, VERIFIED, REJECTED }
 enum class BillStatus(val label: String) { OPEN("To check"), APPROVED("Approved"), HANDED_OFF("Sent to UPI app"), PAID("Paid"), REJECTED("Rejected") }
 enum class PayEvent { APPROVED, HANDED_OFF, PAID, NOT_PAID }
@@ -63,9 +65,10 @@ data class Deal(
     val dueDay: Long? = null, val deliverDay: Long? = null, /** What these goods cost, for the margin. */ val costPaise: Long? = null,
     val photo: String? = null, val brokerId: String? = null, val dalaliPaise: Long? = null,
     /** Set once when the owner cancels a wrong deal. The deal and its khata lines stay; an opposite line clears them. */ val cancelledAt: Long? = null,
-)
+    /** Only for a sauda, where partyId is the buyer and dalaliPaise is the buyer's dalali. */ val sellerId: String? = null, val sellerDalaliPaise: Long? = null,
+) { val allDalali get() = (dalaliPaise ?: 0) + (sellerDalaliPaise ?: 0) }
 
-enum class DealStep(val label: String) { PACKED("Packed"), ON_WAY("On the way"), DELIVERED("Delivered"), REPLY("Buyer reply attached by owner"), COMPLAINT("Complaint"), DALALI("Dalali settled") }
+enum class DealStep(val label: String) { PACKED("Packed"), ON_WAY("On the way"), DELIVERED("Delivered"), REPLY("Buyer reply attached by owner"), COMPLAINT("Complaint"), DALALI("Dalali settled"), SETTLED("Seller got paid") }
 /** What happened to a deal after it was made. Rows are only ever added. */
 @Entity(foreignKeys = [ForeignKey(Deal::class, ["id"], ["dealId"])], indices = [Index("dealId", "at")])
 data class DealEvent(@PrimaryKey val id: String, val dealId: String, val step: DealStep, val note: String, val photo: String?, val at: Long)

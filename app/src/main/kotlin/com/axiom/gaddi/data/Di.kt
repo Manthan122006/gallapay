@@ -30,8 +30,11 @@ object Mode {
     fun account(c: Context): Account? = if (isPractice(c)) null else Accounts.on(c).active
     /** False on the sign-in screen. No khata may be opened then, not even for the widget. */
     fun isOpen(c: Context) = isPractice(c) || account(c) != null
-    fun dbName(c: Context) = if (isPractice(c)) "practice.db" else checkNotNull(account(c)) { "Sign in first" }.db
-    fun folder(c: Context, kind: String): File = File(c.filesDir, dbName(c).let { if (it == "practice.db") "practice_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
+    /** Which of the two demo khatas is open. */
+    fun demoBroker(c: Context) = prefs(c).getBoolean("demo_broker", false)
+    fun setDemoBroker(c: Context, on: Boolean) = prefs(c).edit(commit = true) { putBoolean("demo_broker", on) }
+    fun dbName(c: Context) = if (isPractice(c)) (if (demoBroker(c)) "practice_broker.db" else "practice.db") else checkNotNull(account(c)) { "Sign in first" }.db
+    fun folder(c: Context, kind: String): File = File(c.filesDir, dbName(c).let { if (it == "practice.db") "practice_$kind" else if (it == "practice_broker.db") "practice_broker_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
     /** A khata from before accounts that nobody has claimed yet. */
     fun hasUnclaimed(c: Context) = c.getDatabasePath(Accounts.OLD).exists() && Accounts.on(c).all.none { it.db == Accounts.OLD }
 
@@ -55,7 +58,7 @@ object Vault : Sealer {
 
     /** Each khata has its own random password, so one account's file cannot be read with another's. */
     internal fun password(c: Context, db: String): ByteArray {
-        val prefs = c.getSharedPreferences("gaddi_key", Context.MODE_PRIVATE); val name = if (db == Accounts.OLD || db == "practice.db") "k" else "k_$db"
+        val prefs = c.getSharedPreferences("gaddi_key", Context.MODE_PRIVATE); val name = if (db == Accounts.OLD || db.startsWith("practice")) "k" else "k_$db"
         prefs.getString(name, null)?.let { return open(it) }
         // Hex text, because SQLCipher treats a zero byte as the end of a password.
         return ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }.toByteArray().also { f -> prefs.edit(commit = true) { putString(name, seal(f)) } }

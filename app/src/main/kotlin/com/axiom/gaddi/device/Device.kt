@@ -94,7 +94,7 @@ object Papers {
 }
 
 object Slip {
-    fun qrText(d: DealRow, business: String) = "GADDI ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.itemName} ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}\n${Money.format(d.deal.ratePaise)}/${d.deal.rateUnit.label}\nTotal ${Money.format(d.deal.amountPaise)}\n${d.deal.createdAt.toDay()}"
+    fun qrText(d: DealRow, business: String) = "GADDI ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.sellerName?.let { "Seller $it\n" }.orEmpty()}${d.itemName} ${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}\n${Money.format(d.deal.ratePaise)}/${d.deal.rateUnit.label}\nTotal ${Money.format(d.deal.amountPaise)}\n${d.deal.createdAt.toDay()}"
     fun qr(text: String, size: Int): Bitmap {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
         return Bitmap.createBitmap(IntArray(size * size) { if (m[it % size, it / size]) 0xFF1B2A4A.toInt() else -1 }, size, size, Bitmap.Config.ARGB_8888)
@@ -108,11 +108,11 @@ object Slip {
         fun fit(s: String, paint: Paint, w: Float): String { var t = s; while (t.length > 1 && paint.measureText(t) > w) t = t.dropLast(2) + "…"; return t }
         g.drawRect(0f, 0f, 420f, 84f, Paint().apply { color = 0xFF1B2A4A.toInt() })
         val white = p(20f, 0xFFFFFFFF, true)
-        g.drawText(fit(business, white, 270f), 28f, 42f, white); g.drawText("Deal slip", 28f, 62f, p(11f, 0xFFE9DDBF))
+        g.drawText(fit(business, white, 270f), 28f, 42f, white); g.drawText(if (d.deal.kind == DealKind.SAUDA) "Sauda slip, made through a broker" else "Deal slip", 28f, 62f, p(11f, 0xFFE9DDBF))
         g.drawText(d.deal.slipNo, 392f, 42f, p(16f, 0xFFFFFFFF, true, true)); g.drawText(d.deal.createdAt.toDay().format(dayFormat), 392f, 62f, p(11f, 0xFFE9DDBF, right = true))
         var y = 124f
         fun row(k: String, v: String) { g.drawText(k, 28f, y, p(11f, 0xFF5A6170)); val paint = p(14f, bold = true, right = true); g.drawText(fit(v, paint, 250f), 392f, y, paint); y += 13f; g.drawLine(28f, y, 392f, y, Paint().apply { color = 0xFFE6DFD0.toInt() }); y += 22f }
-        row(if (d.deal.kind == DealKind.SALE) "Buyer" else "Supplier", d.partyName); row("Goods", d.itemName)
+        row(if (d.deal.kind == DealKind.PURCHASE) "Supplier" else "Buyer", d.partyName); d.sellerName?.let { row("Seller", it) }; row("Goods", d.itemName)
         row("Quantity", "${Quantity.format(d.deal.qtyMilli)} ${d.deal.unit.label}"); row("Rate", "${Money.format(d.deal.ratePaise)} per ${d.deal.rateUnit.label}")
         d.deal.deliverDay?.let { row("Delivery by", java.time.LocalDate.ofEpochDay(it).format(dayFormat)) }; d.deal.dueDay?.let { row("Payment by", java.time.LocalDate.ofEpochDay(it).format(dayFormat)) }
         val how = Trade.lineTotal(d.deal.qtyMilli, d.deal.unit, d.deal.ratePaise, d.deal.rateUnit, d.deal.bagGrams).explanation

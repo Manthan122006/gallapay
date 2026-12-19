@@ -22,6 +22,7 @@ data class DealForm(
     /** The warnings the owner saw and accepted. Saving fails if the real warnings are different. */
     val acceptedWarnings: List<String> = emptyList(), val fields: List<ReadField> = emptyList(),
     val dueDay: Long? = null, val deliverDay: Long? = null, val costPaise: Long? = null, val photo: String? = null, val brokerId: String? = null, val orderId: String? = null,
+    val sellerId: String? = null, val dalaliBp: Int? = null, val dalaliFrom: DalaliFrom = DalaliFrom.BOTH,
 )
 
 sealed interface SaveDeal {
@@ -51,6 +52,9 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         require(days in 1..365); dao.save(dao.businessNow()!!.copy(maxOverdueDays = days)); log("Overdue limit set to $days days")
     }
 
+    /** Old deals keep their own kind, so nothing already in the khata changes. */
+    suspend fun setRole(broker: Boolean) = db.withTransaction { ownerOnly("change settings"); dao.save(dao.businessNow()!!.copy(role = if (broker) "Broker" else "Trader")); log("Now working as a ${if (broker) "broker" else "trader"}") }
+    suspend fun knownBuyers() = dao.partiesNow().filter { it.type != PartyType.SUPPLIER }.map { known(it.id, it.name, it.aliases) }
     suspend fun knownParties() = dao.partiesNow().map { known(it.id, it.name, it.aliases) }
     suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { p -> known(p.id, p.name, p.aliases).let { it.copy(aliases = it.aliases + listOfNotNull(p.gstin)) } }
     suspend fun knownItems() = dao.itemsNow().map { i -> known(i.id, i.name, i.aliases).let { it.copy(aliases = it.aliases + GoodsNames.also(i.name)) } }
@@ -119,19 +123,32 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         require(total != null && total > 0) { "Set the bag weight first" }
         val party = requireNotNull(dao.partyNow(f.partyId)) { "Choose a party" }
         val biz = dao.businessNow()
-        val warnings = if (f.kind == DealKind.SALE) credit(f.partyId, total) + listOfNotNull(MarginRule.check(total, f.costPaise, biz?.minMarginBp)) else emptyList()
+        val sauda = f.kind == DealKind.SAUDA; var fromBuyer = 0L; var fromSeller = 0L
+        if (sauda) {
+            require(f.sellerId != null) { "Choose the seller" }; require(f.sellerId != f.partyId) { "The buyer and the seller cannot be the same" }
+            require(f.dalaliBp in 1..2000) { "Dalali must be more than 0 and up to 20%" }
+            val each = Dalali.of(total, f.dalaliBp) ?: 0; if (f.dalaliFrom != DalaliFrom.SELLER) fromBuyer = each; if (f.dalaliFrom != DalaliFrom.BUYER) fromSeller = each
+            require(fromBuyer + fromSeller > 0) { "The dalali comes to less than one paisa" }
+        }
+        val seller = if (sauda) requireNotNull(dao.partyNow(f.sellerId!!)) { "Choose the seller" } else null
+        // A broker is owed only the dalali, so only that is held against what the buyer already owes the broker.
+        val warnings = if (sauda) (if (fromBuyer > 0) credit(f.partyId, fromBuyer) else emptyList()) else if (f.kind == DealKind.SALE) credit(f.partyId, total) + listOfNotNull(MarginRule.check(total, f.costPaise, biz?.minMarginBp)) else emptyList()
         if (warnings.map { it.reason } != f.acceptedWarnings) return@withTransaction SaveDeal.NeedsOwner(warnings)
         if (warnings.isNotEmpty()) ownerOnly("go ahead after a warning")
-        val prefix = if (f.kind == DealKind.SALE) "DS" else "PU"
+        val prefix = when (f.kind) { DealKind.SALE -> "DS"; DealKind.PURCHASE -> "PU"; DealKind.SAUDA -> "SD" }
         val d = Deal(newId(), "$prefix-%04d".format(dao.dealCount(f.kind) + 1), f.kind, f.partyId, f.itemId, f.qtyMilli, f.unit, f.ratePaise, f.rateUnit, f.bagGrams, total,
             warnings.joinToString(" ") { it.reason }.ifEmpty { null }, f.inboxId, now(), f.actionId,
-            f.dueDay, f.deliverDay, f.costPaise, f.photo, f.brokerId, if (biz?.role == "Broker" || f.brokerId != null) Dalali.of(total, biz?.dalaliBp) else null)
+            f.dueDay, f.deliverDay, f.costPaise, f.photo, f.brokerId, if (sauda) fromBuyer else if (f.brokerId != null) Dalali.of(total, biz?.dalaliBp) else null, sellerId = seller?.id, sellerDalaliPaise = if (sauda) fromSeller else null)
         dao.add(d)
-        dao.add(LedgerEntry(newId(), d.partyId, if (f.kind == DealKind.SALE) total else -total, if (f.kind == DealKind.SALE) "Sale ${d.slipNo}" else "Purchase ${d.slipNo}", d.id, d.createdAt, "deal:${d.id}"))
+        if (sauda) {
+            if (fromBuyer > 0) dao.add(LedgerEntry(newId(), d.partyId, fromBuyer, "Dalali ${d.slipNo}", d.id, d.createdAt, "deal:${d.id}"))
+            if (fromSeller > 0) dao.add(LedgerEntry(newId(), seller!!.id, fromSeller, "Dalali ${d.slipNo}", d.id, d.createdAt, "seller:${d.id}"))
+            if (biz != null && biz.dalaliBp == null) dao.save(biz.copy(dalaliBp = f.dalaliBp))
+        } else dao.add(LedgerEntry(newId(), d.partyId, if (f.kind == DealKind.SALE) total else -total, if (f.kind == DealKind.SALE) "Sale ${d.slipNo}" else "Purchase ${d.slipNo}", d.id, d.createdAt, "deal:${d.id}"))
         if (f.fields.isNotEmpty()) dao.addFields(f.fields.map { it.copy(recordId = d.id) })
         f.inboxId?.let { dao.inboxDone(it, d.id) }
         f.orderId?.let { dao.close(it, OrderStatus.DONE) }
-        log("${if (f.kind == DealKind.SALE) "Sale" else "Purchase"} ${d.slipNo} confirmed: ${party.name}, ${Money.format(total)}", d.id)
+        log(if (sauda) "Sauda ${d.slipNo} confirmed: ${seller!!.name} to ${party.name}, ${Money.format(total)}. Dalali ${Money.format(d.allDalali)}" else "${if (f.kind == DealKind.SALE) "Sale" else "Purchase"} ${d.slipNo} confirmed: ${party.name}, ${Money.format(total)}", d.id)
         if (warnings.isNotEmpty()) log("Owner went ahead after WARN on ${d.slipNo}. ${d.creditNote}", d.id)
         SaveDeal.Saved(d.id)
     }
@@ -142,9 +159,9 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
         val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is already cancelled" }
         dao.billOn(dealId)?.let { b -> error(if (b.status == BillStatus.OPEN) "Bill ${b.billNo} is for this purchase. Reject that bill first." else "Bill ${b.billNo} for this purchase is already approved or paid. Record a return instead.") }
         check(dao.invoiceNow(dealId) == null) { "An invoice was made for this sale. Record a return instead." }
-        val left = dao.ledgerNow(d.partyId).filter { it.refId == dealId }.sumOf { it.amountPaise }
         check(dao.cancelDeal(dealId, now()) == 1)
-        if (left != 0L) dao.add(LedgerEntry(newId(), d.partyId, -left, "Cancelled ${d.slipNo}", dealId, now(), "cancel:$dealId"))
+        for (p in listOfNotNull(d.partyId, d.sellerId)) { val left = dao.ledgerNow(p).filter { it.refId == dealId }.sumOf { it.amountPaise }
+            if (left != 0L) dao.add(LedgerEntry(newId(), p, -left, "Cancelled ${d.slipNo}", dealId, now(), if (p == d.partyId) "cancel:$dealId" else "cancelseller:$dealId")) }
         log("${d.slipNo} cancelled, ${Money.format(d.amountPaise)}. Reason: ${reason.trim()}", dealId)
     }
 
@@ -173,7 +190,7 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     }
     suspend fun rate(dealId: String, quality: Quality) = db.withTransaction {
         val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }
-        dao.save(QualityRating(dao.ratingOf(dealId)?.id ?: newId(), d.partyId, dealId, quality, now()))
+        dao.save(QualityRating(dao.ratingOf(dealId)?.id ?: newId(), d.sellerId ?: d.partyId, dealId, quality, now()))
         log("Delivery ${d.slipNo} rated ${quality.name.lowercase()}", dealId)
     }
 

@@ -74,11 +74,11 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
     val pb by remember(id) { dao.party(id) }.collectAsStateWithLifecycle(null); val ledger by remember(id) { dao.ledger(id) }.collectAsStateWithLifecycle(emptyList()); val deals by remember(id) { dao.dealsOf(id) }.collectAsStateWithLifecycle(emptyList())
     val accounts by remember(id) { dao.accounts(id) }.collectAsStateWithLifecycle(emptyList()); val claims by remember(id) { dao.claims(id) }.collectAsStateWithLifecycle(emptyList()); val quality by remember(id) { dao.quality(id) }.collectAsStateWithLifecycle(emptyList()); val quotes by remember(id) { dao.quotesOf(id) }.collectAsStateWithLifecycle(emptyList())
     val score by produceState<Score?>(null, ledger) { value = vm.ops.score(id) }; var edit by remember { mutableStateOf(false) }; var money by remember { mutableStateOf(false) }; var account by remember { mutableStateOf(false) }
-    val x = pb ?: return Loading(); val p = x.party; val supplier = p.type == PartyType.SUPPLIER
+    val x = pb ?: return Loading(); val p = x.party; val supplier = p.type == PartyType.SUPPLIER; val broker = LocalBroker.current
     Page(p.name, back, color = Ink.Navy, actions = { IconButton({ edit = true }) { Ico(R.drawable.ic_edit_note, "Edit") } }, hero = {
         Soft(when { x.balancePaise > 0 -> "Owes you"; x.balancePaise < 0 -> "You owe"; else -> "All settled" }, color = Color(0xFFC9D0DF)); Rolling(kotlin.math.abs(x.balancePaise), HeroStyle, if (x.balancePaise > 0) Color(0xFF8FDDB4) else Color.White)
         Soft(listOfNotNull(p.type.label, p.phone ?: "no phone saved").joinToString(", "), color = Ink.Mist)
-        val line = remember(ledger) { var sum = 0L; ledger.sortedBy { it.at }.map { sum += it.amountPaise; it.at to (if (supplier) -sum else sum) }.let { l -> if (l.isEmpty()) l else listOf(l.first().first - 86_400_000L to 0L) + l + (System.currentTimeMillis() to l.last().second) } }
+        val line = remember(ledger) { var sum = 0L; ledger.sortedBy { it.at }.map { sum += it.amountPaise; it.at to (if (supplier && !broker) -sum else sum) }.let { l -> if (l.isEmpty()) l else listOf(l.first().first - 86_400_000L to 0L) + l + (System.currentTimeMillis() to l.last().second) } }
         if (line.size > 2) { BalanceLine(line, p.creditLimitPaise); Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Soft(line.first().first.toDay().format(dayFormat), color = Ink.Mist); if (p.creditLimitPaise != null) Soft("Limit ${Money.format(p.creditLimitPaise)}", color = Color(0xFFFFB38A)); Soft("Today", color = Ink.Mist) } }
     }) {
         p.creditLimitPaise?.let { l -> Panel(edge = if (x.balancePaise > l) Ink.Warn else null) { Exposure(x.balancePaise, 0, l) } }
@@ -88,18 +88,18 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         }
         Problem(vm.problem)
         if (x.balancePaise > 0) Second("Send a payment reminder", icon = R.drawable.ic_notifications) { open("dues") }
-        Main(if (supplier) "Buy from ${p.name}" else "Sell to ${p.name}") { open("order?kind=${if (supplier) "PURCHASE" else "SALE"}&party=$id") }
-        score?.takeIf { !supplier && deals.isNotEmpty() || !supplier && it.daysToPay != null }?.let { s -> Heading("Scorecard"); Panel {
+        if (broker) Main("New sauda with ${p.name}") { open("order?kind=SAUDA&${if (supplier) "seller" else "party"}=$id") } else Main(if (supplier) "Buy from ${p.name}" else "Sell to ${p.name}") { open("order?kind=${if (supplier) "PURCHASE" else "SALE"}&party=$id") }
+        score?.takeIf { !broker && !supplier && deals.isNotEmpty() || !supplier && it.daysToPay != null }?.let { s -> Heading("Scorecard"); Panel {
             Fact("Takes to pay", s.daysToPay?.let { "$it days on average" } ?: "No payments yet"); Fact("Buying", when (s.trend) { Trend.UP -> "Going up"; Trend.DOWN -> "Going down"; Trend.STEADY -> "Steady"; Trend.NEW -> "Too early to say" }); val m = maxOf(s.last30Paise, s.before30Paise, 1)
             BarRow("Last 30 days", s.last30Paise, m, Money.format(s.last30Paise)); BarRow("30 days before", s.before30Paise, m, Money.format(s.before30Paise), Ink.Soft); Text(s.priceHint, style = MaterialTheme.typography.titleSmall)
             s.suggestedLimitPaise?.takeIf { it != p.creditLimitPaise && p.type == PartyType.BUYER }?.let { Soft("They have owed and cleared up to ${Money.format(it)}. That is a limit their own record supports.") }
         } }
         if (supplier) {
-            Heading("Bank account"); val active = accounts.firstOrNull { it.active }; val pending = claims.filter { it.status == ClaimStatus.OPEN }
+            if (!broker) { Heading("Bank account"); val active = accounts.firstOrNull { it.active }; val pending = claims.filter { it.status == ClaimStatus.OPEN }
             Panel(edge = if (pending.isEmpty()) null else Ink.Hold) {
                 if (active == null) { Text("No account saved"); Soft("Bills from ${p.name} stay on HOLD until you save one."); if (!a.staff) Second("Save account") { account = true } }
                 else { Line(BillRule.mask(active.accountNo), "${active.how}, ${active.savedAt.toDay().format(dayFormat)}", icon = R.drawable.ic_verified); pending.forEach { k -> Line("Asked to change to ${BillRule.mask(k.accountNo)}", k.source, trailing = { StatusChip(Decision.HOLD.look) }, onClick = { open("verify/${k.id}") }) }; TextButton({ open("claim?party=$id") }) { Text("They say the account changed") } }
-            }
+            } }
             if (quality.isNotEmpty()) { Heading("Quality"); Panel { Text("${quality.take(6).count { it.rating == Quality.GOOD }} of last ${quality.take(6).size} deliveries good", style = MaterialTheme.typography.titleMedium); Grades(quality.take(6).map { it.rating }) } }
             if (quotes.isNotEmpty()) { Heading("Rates given"); Panel { quotes.forEach { q -> Fact(java.time.LocalDate.ofEpochDay(q.day).format(dayFormat), "${Money.format(q.ratePaise)}/${q.unit.label}") } } }
         }
@@ -107,7 +107,7 @@ fun owes(p: Long) = when { p > 0 -> "Owes you ${Money.format(p)}"; p < 0 -> "You
         Heading("Khata entries"); if (ledger.isEmpty()) Soft("No entries yet.") else Ledger(ledger.take(50)) { l -> Line(l.note, l.at.toDay().format(dayFormat), (if (l.amountPaise > 0) "+" else "−") + Money.format(kotlin.math.abs(l.amountPaise)), if (l.amountPaise > 0) Ink.Text else Ink.Pay) }
     }
     if (edit) PartySheet(p, p.name, p.type, { edit = false }) { edit = false }
-    if (money) MoneySheet(x, !supplier) { money = false }
+    if (money) MoneySheet(x, !supplier || broker) { money = false }
     if (account) Sheet("Save account", { account = false }) {
         var no by remember { mutableStateOf("") }; var ifsc by remember { mutableStateOf("") }
         Entry("Account number", no, { no = it }, number = true); Entry("IFSC", ifsc, { ifsc = it }); Soft("Enter it from a cheque or passbook, or after calling ${p.name}. Not from a forwarded message."); Problem(vm.problem)

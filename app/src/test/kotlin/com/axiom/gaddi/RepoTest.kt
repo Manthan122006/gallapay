@@ -249,4 +249,50 @@ class RepoTest {
         assertEquals(p.id, db.dao().billNow(id)!!.supplierId); assertEquals(Decision.HOLD, verdict(id).decision); assertTrue(verdict(id).findings.any { it.rule == Rule.NO_SAVED_ACCOUNT }); fails { repo.approve(id) }
         val n = db.dao().partiesNow().size; fails { repo.saveBillFromNew(b.copy(id = "z", actionId = "z", billNo = ""), "Nobody Traders", null, emptyList()) }; assertEquals("a bill that fails leaves no supplier behind", n, db.dao().partiesNow().size)
     }
+
+    // ---- A broker joins a buyer and a seller ----
+    private suspend fun sauda(b: String, s: String, i: String, from: DalaliFrom = DalaliFrom.BOTH, bp: Int? = 100) = form(b, i, DealKind.SAUDA).copy(sellerId = s, dalaliBp = bp, dalaliFrom = from)
+    private suspend fun owed(p: String) = db.dao().party(p).first()!!.balancePaise
+    @Test fun saudaPutsOnlyTheDalaliInTheKhata() = runBlocking {
+        repo.setRole(true); val b = buyer(50_000_00); val s = supplier(); val i = moong(); val ops = Ops(db, db.dao(), repo); val id = deal(sauda(b, s, i))
+        assertEquals("1% of 27,600 from the buyer, never 27,600", 276_00L, owed(b)); assertEquals("and from the seller, who is not owed for goods", 276_00L, owed(s))
+        val d = db.dao().dealNow(id)!!; assertEquals("SD-0001", d.slipNo); assertEquals(552_00L, d.allDalali); assertEquals(27_600_00L, d.amountPaise); assertEquals("Trader B", db.dao().deal(id).first()!!.sellerName)
+        assertEquals("a broker holds no goods", 0L, ops.stock().first().single().grams); assertEquals(0L, ops.stock().first().single().comingGrams); assertTrue(Ops.profit(db.dao().deals().first()) { it.itemName }.isEmpty())
+        Ops.today(db.dao().deals().first(), db.dao().allLedger().first()).let { assertEquals(listOf(0L, 0L, 27_600_00L, 552_00L), listOf(it.salesPaise, it.purchasesPaise, it.saudaPaise, it.dalaliPaise)) }
+        assertEquals("both sides see it on their page", 1 to 1, db.dao().dealsOf(b).first().size to db.dao().dealsOf(s).first().size); assertEquals(552_00L, ops.dalali().first().single().amountPaise); assertEquals("the rate is remembered", 100, db.dao().businessNow()!!.dalaliBp)
+        assertEquals("a double tap adds nothing", 1, db.dao().ledger(b).first().size)
+    }
+    @Test fun dalaliCanComeFromOneSide() = runBlocking {
+        val b = buyer(null); val s = supplier(); val i = moong(); deal(sauda(b, s, i, DalaliFrom.BUYER)); assertEquals(276_00L to 0L, owed(b) to owed(s)); deal(sauda(b, s, i, DalaliFrom.SELLER, 50)); assertEquals(276_00L to 138_00L, owed(b) to owed(s))
+    }
+    @Test fun saudaNeedsTwoDifferentPeopleAndADalali() = runBlocking {
+        val b = buyer(null); val s = supplier(); val i = moong(); fails { deal(sauda(b, s, i).copy(sellerId = null)) }; fails { deal(sauda(b, b, i)) }; for (bp in listOf(null, 0, -5, 2001)) fails { deal(sauda(b, s, i, bp = bp)) }
+        assertEquals(0, db.dao().deals().first().size); assertEquals(0L to 0L, owed(b) to owed(s))
+    }
+    @Test fun cancelledSaudaClearsBothSides() = runBlocking {
+        val b = buyer(null); val s = supplier(); val id = deal(sauda(b, s, moong())); repo.cancelDeal(id, "Deal called off"); assertEquals(0L to 0L, owed(b) to owed(s)); assertTrue(Ops(db, db.dao(), repo).dues().first().isEmpty()); assertEquals(1, db.dao().dealsOf(s).first().size)
+    }
+    @Test fun brokerFollowsTheBuyersPaymentWithoutOwningIt() = runBlocking {
+        val ops = Ops(db, db.dao(), repo); val b = buyer(null); val s = supplier(); val i = moong(); val late = deal(sauda(b, s, i).copy(dueDay = today().toEpochDay() - 2)); val soon = deal(sauda(b, s, i)); val sale = deal(form(b, i))
+        assertEquals("the late one first", listOf(late, soon), ops.unsettled().first().map { it.deal.id }); val before = owed(b); ops.step(late, DealStep.SETTLED); fails { ops.step(late, DealStep.SETTLED) }; fails { ops.step(sale, DealStep.SETTLED) }
+        assertEquals(listOf(soon), ops.unsettled().first().map { it.deal.id }); assertEquals("goods money never touches the khata", before, owed(b)); fails { ops.returnGoods(newId(), soon, 1000, "") }; fails { ops.invoice(soon) }
+    }
+    @Test fun matchShowsWhoHasTheGoodsBestFirst() = runBlocking {
+        val ops = Ops(db, db.dao(), repo); val b = buyer(null); val i = moong(); val good = supplier(); val poor = repo.saveParty(null, "Trader C", PartyType.SUPPLIER, null, null, ""); repeat(3) { db.dao().save(com.axiom.gaddi.data.QualityRating(newId(), good, null, Quality.GOOD, it.toLong())); db.dao().save(com.axiom.gaddi.data.QualityRating(newId(), poor, null, Quality.POOR, it.toLong())) }
+        repo.saveQuotes(good, listOf(Triple(i, 91_50L, MandiUnit.KG)), "t", null); repo.saveQuotes(poor, listOf(Triple(i, 90_00L, MandiUnit.KG)), "t", null); assertTrue(ops.matches().first().isEmpty())
+        val o = ops.order(b, i, 3000, MandiUnit.BORI, 100_000, null, null); val m = ops.matches().first().single(); assertEquals("Shah Kirana", m.buyer); assertEquals(listOf(good, poor), m.sellers.map { it.second.supplierId })
+        deal(sauda(b, good, i).copy(orderId = o)); assertTrue("a made sauda closes the order", ops.matches().first().isEmpty())
+    }
+    @Test fun roleCanChangeButOldDealsStay() = runBlocking {
+        val b = buyer(null); val i = moong(); deal(form(b, i)); repo.setRole(true); assertEquals("Broker", db.dao().businessNow()!!.role); assertEquals(27_600_00L, owed(b)); fails { munim().setRole(false) }; repo.setRole(false); deal(form(b, i)); assertEquals(55_200_00L, owed(b))
+    }
+    @Test fun brokerDemoAddsUp() = runBlocking {
+        val x = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GaddiDb::class.java).allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build(); val r = Repo(x, x.dao()); Practice(x, x.dao(), r).fill(broker = true); val ops = Ops(x, x.dao(), r)
+        assertEquals("Broker", x.dao().businessNow()!!.role); assertEquals(276_00L + 465_00L * 2, x.dao().parties().first().sumOf { it.balancePaise }); assertEquals("Patil Traders", ops.unsettled().first().single().partyName); assertEquals("Trader B", ops.matches().first().single().sellers.first().first.quote.name); x.close()
+    }
+    @Test fun aSpokenSaudaFindsBothSides() {
+        val buyers = listOf(KnownName("s", "Shah Kirana", listOf("शाह किराना")), KnownName("p", "Patil Traders")); val sellers = listOf(KnownName("a", "Trader A"), KnownName("b", "Trader B", listOf("ट्रेडर बी"))); val goods = listOf(KnownName("m", "Moong Mogar A", listOf("moong mogar", "moong", "मूंग")))
+        for (t in listOf("Trader B se Shah Kirana ko 3 bori moong mogar, 92 rupaye kilo", "Shah Kirana ko Trader B se 3 bori moong 92 rupaye kilo", "ट्रेडर बी से शाह किराना को 3 बोरी मूंग 92 रुपये किलो")) { val d = MandiReader.readDeal(t, buyers, goods); assertEquals(t, listOf<Any?>("s", "b", "m", 3000L, 92_00L), listOf(d.party.value, MandiReader.match(MandiReader.tidy(t), sellers).value, d.item.value, d.qtyMilli.value, d.ratePaise.value)) }
+        assertEquals("only one side heard leaves the other empty", null, MandiReader.match("Shah Kirana ko 3 bori moong", sellers).value)
+    }
 }

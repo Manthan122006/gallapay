@@ -61,12 +61,12 @@ class HisaabWidget : AppWidgetProvider() {
     companion object {
         suspend fun paint(c: Context, parts: Parts) {
             val m = AppWidgetManager.getInstance(c); val me = ComponentName(c, HisaabWidget::class.java); if (m.getAppWidgetIds(me).isEmpty()) return
-            m.updateAppWidget(me, views(c, Ops.today(parts.dao().deals().first(), parts.dao().allLedger().first()), parts.dao().parties().first().sumOf { it.balancePaise.coerceAtLeast(0) }))
+            m.updateAppWidget(me, views(c, Ops.today(parts.dao().deals().first(), parts.dao().allLedger().first()), parts.dao().parties().first().sumOf { it.balancePaise.coerceAtLeast(0) }, parts.dao().businessNow()?.role == "Broker"))
         }
         /** Signed out: the home screen must not keep showing the last person's figures. */
         fun blank(c: Context) { val m = AppWidgetManager.getInstance(c); val me = ComponentName(c, HisaabWidget::class.java); if (m.getAppWidgetIds(me).isNotEmpty()) m.updateAppWidget(me, views(c, Today(0, 0, 0, 0), 0).apply { for (id in listOf(R.id.sales, R.id.bought, R.id.money_in, R.id.money_out)) setTextViewText(id, "–"); setTextViewText(R.id.pending, tr("Sign in to see your day")) }) }
-        fun views(c: Context, t: Today, pending: Long) = RemoteViews(c.packageName, R.layout.hisaab_widget).apply {
-            for ((id, w) in listOf(R.id.l_sales to "Sold", R.id.l_bought to "Bought", R.id.l_in to "Money in", R.id.l_out to "Money out")) setTextViewText(id, tr(w)); setTextViewText(R.id.sales, Money.format(t.salesPaise)); setTextViewText(R.id.bought, Money.format(t.purchasesPaise)); setTextViewText(R.id.money_in, Money.format(t.inPaise)); setTextViewText(R.id.money_out, Money.format(t.outPaise)); setTextViewText(R.id.pending, tr("${Money.format(pending)} to collect"))
+        fun views(c: Context, t: Today, pending: Long, broker: Boolean = false) = RemoteViews(c.packageName, R.layout.hisaab_widget).apply {
+            for ((id, w) in listOf(R.id.l_sales to (if (broker) "Saude" else "Sold"), R.id.l_bought to (if (broker) "Dalali" else "Bought"), R.id.l_in to "Money in", R.id.l_out to "Money out")) setTextViewText(id, tr(w)); setTextViewText(R.id.sales, Money.format(if (broker) t.saudaPaise else t.salesPaise)); setTextViewText(R.id.bought, Money.format(if (broker) t.dalaliPaise else t.purchasesPaise)); setTextViewText(R.id.money_in, Money.format(t.inPaise)); setTextViewText(R.id.money_out, Money.format(t.outPaise)); setTextViewText(R.id.pending, tr("${Money.format(pending)} to collect"))
             setTextViewText(R.id.title, tr(if (Mode.isPractice(c)) "Today (demo)" else "Today")); setOnClickPendingIntent(R.id.widget, Daily.open(c, null, 9))
         }
     }

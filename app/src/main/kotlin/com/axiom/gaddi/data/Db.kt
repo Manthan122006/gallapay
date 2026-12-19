@@ -5,10 +5,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 data class PartyBalance(@Embedded val party: Party, val balancePaise: Long)
-data class DealRow(@Embedded val deal: Deal, val partyName: String, val itemName: String)
+data class DealRow(@Embedded val deal: Deal, val partyName: String, val itemName: String, val sellerName: String? = null)
 data class BillRow(@Embedded val bill: Bill, val supplierName: String?)
 
-private const val DEAL = "SELECT d.*, p.name AS partyName, i.name AS itemName FROM Deal d JOIN Party p ON p.id = d.partyId JOIN Item i ON i.id = d.itemId"
+private const val DEAL = "SELECT d.*, p.name AS partyName, i.name AS itemName, s.name AS sellerName FROM Deal d JOIN Party p ON p.id = d.partyId JOIN Item i ON i.id = d.itemId LEFT JOIN Party s ON s.id = d.sellerId"
 private const val BALANCE = "SELECT p.*, COALESCE((SELECT SUM(amountPaise) FROM LedgerEntry l WHERE l.partyId = p.id), 0) AS balancePaise FROM Party p"
 
 @Dao
@@ -46,14 +46,14 @@ interface GaddiDao {
     @Query("UPDATE InboxItem SET kind = :kind WHERE id = :id") suspend fun setKind(id: String, kind: InboxKind)
     @Query("UPDATE InboxItem SET status = 'DONE', linkedId = :linked WHERE id = :id") suspend fun inboxDone(id: String, linked: String?)
 
-    @Query("$DEAL WHERE d.partyId = :partyId ORDER BY d.createdAt DESC") fun dealsOf(partyId: String): Flow<List<DealRow>>
+    @Query("$DEAL WHERE d.partyId = :partyId OR d.sellerId = :partyId ORDER BY d.createdAt DESC") fun dealsOf(partyId: String): Flow<List<DealRow>>
     @Query("$DEAL WHERE d.id = :id") fun deal(id: String): Flow<DealRow?>
     @Query("$DEAL WHERE d.kind = 'PURCHASE' AND d.partyId = :supplier AND d.cancelledAt IS NULL ORDER BY d.createdAt DESC") suspend fun purchasesNow(supplier: String): List<DealRow>
     @Query("$DEAL WHERE d.partyId = :party AND d.itemId = :item AND d.kind = :kind AND d.cancelledAt IS NULL ORDER BY d.createdAt DESC LIMIT 1") suspend fun lastDeal(party: String, item: String, kind: DealKind): DealRow?
     @Query("SELECT * FROM Deal WHERE id = :id") suspend fun dealNow(id: String): Deal?
     @Query("SELECT * FROM Deal WHERE actionId = :a") suspend fun dealByAction(a: String): Deal?
     @Query("SELECT COUNT(*) FROM Deal WHERE kind = :kind") suspend fun dealCount(kind: DealKind): Int
-    @Query("SELECT COUNT(*) FROM Deal WHERE kind = 'PURCHASE' AND partyId = :supplier AND createdAt >= :since AND cancelledAt IS NULL") suspend fun purchasesSince(supplier: String, since: Long): Int
+    @Query("SELECT COUNT(*) FROM Deal WHERE ((kind = 'PURCHASE' AND partyId = :supplier) OR sellerId = :supplier) AND createdAt >= :since AND cancelledAt IS NULL") suspend fun purchasesSince(supplier: String, since: Long): Int
     @Insert suspend fun add(d: Deal)
     @Query("UPDATE Deal SET cancelledAt = :at WHERE id = :id AND cancelledAt IS NULL") suspend fun cancelDeal(id: String, at: Long): Int
     @Query("SELECT * FROM Bill WHERE dealId = :deal AND status != 'REJECTED' LIMIT 1") suspend fun billOn(deal: String): Bill?
@@ -135,7 +135,7 @@ interface GaddiDao {
 }
 
 @Database(
-    version = 4, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    version = 5, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
         QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
         DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class],

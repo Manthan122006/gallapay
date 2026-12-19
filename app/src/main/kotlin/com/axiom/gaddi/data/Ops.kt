@@ -18,7 +18,9 @@ data class DueRow(val party: Party, val open: List<OpenDue>, val totalPaise: Lon
 }
 data class DalaliRow(val deal: DealRow, val amountPaise: Long, val settled: Boolean)
 data class ProfitRow(val label: String, val salesPaise: Long, val profitPaise: Long)
-data class Today(val salesPaise: Long, val purchasesPaise: Long, val inPaise: Long, val outPaise: Long)
+data class Today(val salesPaise: Long, val purchasesPaise: Long, val inPaise: Long, val outPaise: Long, val saudaPaise: Long = 0, val dalaliPaise: Long = 0)
+/** What buyers are waiting for, next to everyone who can supply it today, best first. */
+data class Match(val order: BuyerOrder, val buyer: String, val item: Item, val sellers: List<Pair<RankedQuote, Quote>>)
 
 /** Everything after a deal: goods, money chasing, brokerage and reports. Totals are always worked out from records, never stored. */
 @Singleton
@@ -35,7 +37,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
         val back = returns.groupBy { it.dealId }.mapValues { (_, r) -> r.sumOf { it.qtyMilli } }
         return items.map { i ->
             var have = counts.filter { it.itemId == i.id }.sumOf { it.grams }; var coming = 0L; var unknown = 0
-            for (d in deals.filter { it.itemId == i.id }) {
+            for (d in deals.filter { it.itemId == i.id && it.kind != DealKind.SAUDA }) {
                 val g = grams(d, d.qtyMilli - (back[d.id] ?: 0), i.bagGrams)
                 if (g == null) unknown++ else if (d.kind == DealKind.SALE) have -= g else if (d.id in arrived) have += g else coming += g
             }
@@ -58,12 +60,14 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
         val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }; val done = dao.eventsNow(dealId).map { it.step }
         if (step in listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED)) check(done.none { it in DealStep.entries.filter { s -> s.ordinal in step.ordinal..DealStep.DELIVERED.ordinal } }) { "That is already recorded" }
         if (step == DealStep.DALALI) check(DealStep.DALALI !in done) { "Dalali is already settled" }
+        if (step == DealStep.SETTLED) { check(d.kind == DealKind.SAUDA) { "Only for a sauda" }; check(DealStep.SETTLED !in done) { "That is already recorded" } }
         dao.add(DealEvent(newId(), dealId, step, note.trim(), photo, now())); repo.log("${d.slipNo}: ${step.label}${note.trim().let { if (it.isEmpty()) "" else ". $it" }}", dealId)
     }
     /** Returned goods come off the khata and off what a supplier may bill for. */
     suspend fun returnGoods(action: String, dealId: String, qty: Long, note: String) = db.withTransaction {
         if (dao.returnHas(action) > 0) return@withTransaction
         val d = dao.dealNow(dealId)!!; check(d.cancelledAt == null) { "This deal is cancelled" }; val left = d.qtyMilli - dao.returnsNow(dealId).sumOf { it.qtyMilli }
+        check(d.kind != DealKind.SAUDA) { "The buyer and seller settle returns between them. Add a complaint instead." }
         require(qty in 1..left) { "Only ${Quantity.format(left)} ${d.unit.label} can be returned" }
         val amount = Trade.lineTotal(qty, d.unit, d.ratePaise, d.rateUnit, d.bagGrams).amountPaise!!
         dao.add(GoodsReturn(newId(), dealId, qty, amount, note.trim(), now(), action))
@@ -102,7 +106,13 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
     suspend fun lastSaleRate(partyId: String, itemId: String) = dao.lastDeal(partyId, itemId, DealKind.SALE)?.deal
 
     // ---- Dalali, invoice, reports ----
-    fun dalali(): Flow<List<DalaliRow>> = combine(dao.deals(), dao.events()) { d, e -> val done = e.filter { it.step == DealStep.DALALI }.map { it.dealId }.toSet(); d.filter { (it.deal.dalaliPaise ?: 0) > 0 }.map { DalaliRow(it, it.deal.dalaliPaise!!, it.deal.id in done) } }
+    fun dalali(): Flow<List<DalaliRow>> = combine(dao.deals(), dao.events()) { d, e -> val done = e.filter { it.step == DealStep.DALALI }.map { it.dealId }.toSet(); d.filter { it.deal.allDalali > 0 }.map { DalaliRow(it, it.deal.allDalali, it.deal.id in done) } }
+    fun matches(): Flow<List<Match>> = combine(dao.orders(), dao.parties(), dao.items(), dao.quotesToday(today().toEpochDay()), dao.ratings()) { o, p, i, q, _ ->
+        val ranked = q.groupBy { it.itemId }.mapValues { (_, v) -> repo.rank(v).mapNotNull { r -> v.firstOrNull { it.supplierId == r.quote.supplierId }?.let { r to it } } }
+        o.filter { it.status == OrderStatus.OPEN }.mapNotNull { x -> val who = p.firstOrNull { it.party.id == x.partyId }?.party ?: return@mapNotNull null; val g = i.firstOrNull { it.id == x.itemId } ?: return@mapNotNull null; Match(x, who.name, g, ranked[x.itemId].orEmpty().filter { it.second.supplierId != x.partyId }) }
+    }
+    /** Saude where the buyer has not yet paid the seller, the most overdue first. */
+    fun unsettled(): Flow<List<DealRow>> = combine(dao.deals(), dao.events()) { d, e -> val done = e.filter { it.step == DealStep.SETTLED }.map { it.dealId }.toSet(); d.filter { it.deal.kind == DealKind.SAUDA && it.deal.id !in done }.sortedBy { it.deal.dueDay ?: Long.MAX_VALUE } }
     suspend fun invoice(dealId: String): Invoice = db.withTransaction {
         dao.invoiceNow(dealId)?.let { return@withTransaction it }
         val d = dao.dealNow(dealId)!!; check(d.kind == DealKind.SALE && d.cancelledAt == null) { "This deal is cancelled" }; val b = dao.businessNow()!!; val i = dao.itemNow(d.itemId)!!; val p = dao.partyNow(d.partyId)!!
@@ -121,7 +131,8 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
         fun today(deals: List<DealRow>, ledger: List<LedgerEntry>): Today {
             val t = com.axiom.gaddi.data.today(); val d = deals.filter { it.deal.createdAt.toDay() == t }; val l = ledger.filter { it.at.toDay() == t }
             return Today(d.filter { it.deal.kind == DealKind.SALE }.sumOf { it.deal.amountPaise }, d.filter { it.deal.kind == DealKind.PURCHASE }.sumOf { it.deal.amountPaise },
-                l.filter { it.note.startsWith("Money received") }.sumOf { -it.amountPaise }, l.filter { it.note.startsWith("Money paid") || it.note.startsWith("Paid bill") }.sumOf { it.amountPaise })
+                l.filter { it.note.startsWith("Money received") }.sumOf { -it.amountPaise }, l.filter { it.note.startsWith("Money paid") || it.note.startsWith("Paid bill") }.sumOf { it.amountPaise },
+                d.filter { it.deal.kind == DealKind.SAUDA }.sumOf { it.deal.amountPaise }, d.filter { it.deal.kind == DealKind.SAUDA }.sumOf { it.deal.allDalali })
         }
     }
 }

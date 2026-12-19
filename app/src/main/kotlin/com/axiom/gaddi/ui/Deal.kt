@@ -69,8 +69,9 @@ data class OrderState(
     val rate: Slot = Slot(), val rateUnit: Slot = Slot(), val bag: String = "", val unknownName: String? = null, val deliver: Slot = Slot(), val due: Slot = Slot(),
     /** Empty means the suggested cost from the last purchase is used. */
     val cost: String? = null, val photo: String? = null, val broker: String? = null, val same: String? = null,
+    /** Only for a sauda. No dalali typed means the rate from Settings. */ val seller: Slot = Slot(), val dalali: String? = null, val from: DalaliFrom = DalaliFrom.BOTH,
 ) {
-    val slots get() = listOf(party, item, qty, unit, rate, rateUnit, deliver, due)
+    val slots get() = listOf(party, seller, item, qty, unit, rate, rateUnit, deliver, due)
     val u get() = MandiUnit.entries.firstOrNull { it.name == unit.value }; val ru get() = MandiUnit.entries.firstOrNull { it.name == rateUnit.value }
     val bagGrams get() = Quantity.parse(bag)
     val total: LineTotal? get() { val q = Quantity.parse(qty.value); val r = Money.parse(rate.value); val a = u; val b = ru; return if (q == null || r == null || a == null || b == null) null else Trade.lineTotal(q, a, r, b, bagGrams) }
@@ -92,7 +93,7 @@ data class OrderState(
 
     init {
         viewModelScope.launch {
-            saved.get<String>("party")?.let { set(s.copy(party = given(it))) }; saved.get<String>("item")?.let { pickItem(it) }
+            saved.get<String>("party")?.let { set(s.copy(party = given(it))) }; saved.get<String>("seller")?.let { set(s.copy(seller = given(it))) }; saved.get<String>("item")?.let { pickItem(it) }
             saved.get<String>("rate")?.let { r -> set(s.copy(rate = given(r), rateUnit = given(saved.get<String>("unit").orEmpty()))) }
             orderId?.let { repo.dao.orderNow(it) }?.let { o -> set(s.copy(party = given(o.partyId), item = given(o.itemId), qty = given(Quantity.format(o.qtyMilli)), unit = given(o.unit.name), bag = (o.bagGrams ?: repo.dao.itemNow(o.itemId)?.bagGrams)?.let(Quantity::format).orEmpty(), deliver = o.wantedDay?.let { Slot("$it") } ?: Slot())) }
             inboxId?.let { id -> repo.dao.inboxNow(id)?.let { from = it; read(it.text) } }
@@ -109,29 +110,32 @@ data class OrderState(
     /** Reads while the owner is still speaking or typing, so the slip fills in as the words arrive. */
     /** A new sentence replaces what the last one filled, but keeps anything the owner typed or picked. */
     fun startOver() { fun Slot.fresh() = if (heard.isNotEmpty() && value == heard && !checked) Slot() else this
-        s = s.copy(text = "", read = false, party = s.party.fresh(), item = s.item.fresh(), qty = s.qty.fresh(), rate = s.rate.fresh(), rateUnit = s.rateUnit.fresh(), deliver = s.deliver.fresh(), due = s.due.fresh(), unknownName = null, same = null) }
+        s = s.copy(text = "", read = false, party = s.party.fresh(), seller = s.seller.fresh(), item = s.item.fresh(), qty = s.qty.fresh(), rate = s.rate.fresh(), rateUnit = s.rateUnit.fresh(), deliver = s.deliver.fresh(), due = s.due.fresh(), unknownName = null, same = null) }
     fun type(t: String) { s = s.copy(text = t); reading?.cancel(); reading = viewModelScope.launch { delay(180); read(t) } }
     suspend fun read(t: String) {
         if (t.isBlank()) return
-        val d = MandiReader.readDeal(t, repo.knownParties(), repo.knownItems()); val o = s; val base = today().toEpochDay(); val item = o.item.hear(d.item.slot { it })
+        val sauda = kind == DealKind.SAUDA; val d = MandiReader.readDeal(t, if (sauda) repo.knownBuyers() else repo.knownParties(), repo.knownItems()); val o = s; val seller = if (sauda) o.seller.hear(MandiReader.match(MandiReader.tidy(t), repo.knownSuppliers()).slot { it }) else o.seller; val base = today().toEpochDay(); val item = o.item.hear(d.item.slot { it })
         val bag = item.value.takeIf { it.isNotEmpty() && it != o.item.value }?.let { repo.dao.itemNow(it)?.bagGrams }?.let(Quantity::format) ?: o.bag
-        set(s.copy(read = true, party = o.party.hear(d.party.slot { it }).let { p -> d.unknownName?.takeIf { p.given.isNotEmpty() && p.value == p.given && !p.checked }?.let { p.copy(heard = p.value, source = it, sure = Sure.CHECK) } ?: p }, item = item, qty = o.qty.hear(d.qtyMilli.slot(Quantity::format)), unit = if (d.unit.value == null) o.unit else o.unit.hear(d.unit.slot { it.name }), rate = o.rate.hear(d.ratePaise.slot(::plain)), rateUnit = o.rateUnit.hear(d.rateUnit.slot { it.name }),
+        set(s.copy(read = true, seller = seller, party = o.party.hear(d.party.slot { it }).let { p -> d.unknownName?.takeIf { p.given.isNotEmpty() && p.value == p.given && !p.checked }?.let { p.copy(heard = p.value, source = it, sure = Sure.CHECK) } ?: p }, item = item, qty = o.qty.hear(d.qtyMilli.slot(Quantity::format)), unit = if (d.unit.value == null) o.unit else o.unit.hear(d.unit.slot { it.name }), rate = o.rate.hear(d.ratePaise.slot(::plain)), rateUnit = o.rateUnit.hear(d.rateUnit.slot { it.name }),
             bag = bag, unknownName = d.unknownName, deliver = o.deliver.hear(d.deliverIn.slot { "${base + it}" }), due = o.due.hear(d.payIn.slot { "${base + it}" }), same = d.sameAsLast))
     }
     fun pickItem(id: String) { viewModelScope.launch { set(s.copy(item = s.item.edit(id), bag = repo.dao.itemNow(id)?.bagGrams?.let(Quantity::format) ?: s.bag)) } }
     fun useLast(d: Deal) = set(s.copy(rate = s.rate.edit(plain(d.ratePaise)), rateUnit = s.rateUnit.edit(d.rateUnit.name)))
     fun photo(c: android.content.Context, u: android.net.Uri) = act { s = s.copy(photo = Papers.keep(c, u)) }
     val costPaise get() = s.cost?.let { if (it.isBlank()) null else Money.parse(it) } ?: if (s.cost == null) suggested else null
-    val ready get() = s.total?.amountPaise?.let { it > 0 } == true && s.party.value.isNotEmpty() && s.item.value.isNotEmpty() && s.slots.none { it.needsCheck }
+    /** In hundredths of a percent, as typed or from Settings. */
+    val dalaliBp get() = (if (s.dalali == null) business.value?.dalaliBp?.toLong() else Money.parse(s.dalali!!))?.takeIf { it in 1..2000 }?.toInt()
+    val ready get() = (kind != DealKind.SAUDA || s.seller.value.isNotEmpty() && s.seller.value != s.party.value && dalaliBp != null) && s.total?.amountPaise?.let { it > 0 } == true && s.party.value.isNotEmpty() && s.item.value.isNotEmpty() && s.slots.none { it.needsCheck }
 
     fun save(accepted: List<Finding>, done: (String) -> Unit) = act {
-        if (kind == DealKind.PURCHASE && !poorAccepted) {
-            val runs = repo.dao.qualityNow(s.party.value).map { it.rating }
-            if (runs.size >= 2 && runs.take(2).all { it == Quality.POOR }) { poor = "The last 2 deliveries from ${parties.value.firstOrNull { it.party.id == s.party.value }?.party?.name} were poor. Buy anyway?"; return@act }
+        val from = if (kind == DealKind.SAUDA) s.seller.value else s.party.value
+        if (kind != DealKind.SALE && !poorAccepted) {
+            val runs = repo.dao.qualityNow(from).map { it.rating }
+            if (runs.size >= 2 && runs.take(2).all { it == Quality.POOR }) { poor = "The last 2 deliveries from ${parties.value.firstOrNull { it.party.id == from }?.party?.name} were poor. Buy anyway?"; return@act }
         }
-        val fields = listOfNotNull(s.party.record("Party"), s.item.record("Goods"), s.qty.record("Quantity"), s.unit.record("Unit"), s.rate.record("Rate"), s.rateUnit.record("Rate unit"), s.deliver.record("Delivery"), s.due.record("Payment by"))
+        val fields = listOfNotNull(s.party.record("Party"), s.seller.record("Seller"), s.item.record("Goods"), s.qty.record("Quantity"), s.unit.record("Unit"), s.rate.record("Rate"), s.rateUnit.record("Rate unit"), s.deliver.record("Delivery"), s.due.record("Payment by"))
         val r = repo.saveDeal(DealForm(actionId, kind, s.party.value, s.item.value, Quantity.parse(s.qty.value)!!, s.u!!, Money.parse(s.rate.value)!!, s.ru!!, if (s.u!!.isBag || s.ru!!.isBag) s.bagGrams else null, inboxId, accepted.map { it.reason }, fields,
-            s.due.value.toLongOrNull(), s.deliver.value.toLongOrNull(), if (kind == DealKind.SALE) costPaise else null, s.photo, s.broker, orderId))
+            s.due.value.toLongOrNull(), s.deliver.value.toLongOrNull(), if (kind == DealKind.SALE) costPaise else null, s.photo, s.broker, orderId, s.seller.value.takeIf { kind == DealKind.SAUDA }, dalaliBp.takeIf { kind == DealKind.SAUDA }, s.from))
         when (r) { is SaveDeal.Saved -> { asking = null; done(r.id) }; is SaveDeal.NeedsOwner -> asking = r.warnings }
     }
     fun acceptPoor(done: (String) -> Unit) { poorAccepted = true; poor = null; save(emptyList(), done) }
@@ -140,7 +144,7 @@ data class OrderState(
 
 @Composable private fun SpeakHero(vm: OrderVm, speaker: Speaker, setLang: (Tongue) -> Unit) {
     val sale = vm.kind == DealKind.SALE; var typing by remember { mutableStateOf(vm.s.text.isNotBlank()) }
-    SpeakPanel(if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", vm.s.text.isBlank(), setLang, { speaker.hush(); typing = false; vm.startOver() }) { t, _ -> vm.type(t) }
+    SpeakPanel(if (vm.kind == DealKind.SAUDA) "“Trader B se Shah Kirana ko teen bori moong, 92 rupaye kilo”" else if (sale) "“Shah Kirana ko teen bori moong, 92 rupaye kilo”" else "“Trader B se 3 bori moong, 91 rupaye kilo”", vm.s.text.isBlank(), setLang, { speaker.hush(); typing = false; vm.startOver() }) { t, _ -> vm.type(t) }
     val used = vm.s.slots.filter { it.value == it.heard }.map { it.source }
     if (vm.s.text.isNotBlank() && !typing) HeardWords(MandiReader.tidy(vm.s.text), used) { typing = true }
     else CompositionLocalProvider(LocalContentColor provides Ink.Text) { TextField(vm.s.text, { typing = true; vm.type(it) }, Modifier.fillMaxWidth(), placeholder = { Text("Or type or paste the order", color = Ink.Soft) }, maxLines = 4, shape = RoundedCornerShape(14.dp), colors = TextFieldDefaults.colors(focusedContainerColor = Ink.Card, unfocusedContainerColor = Ink.Card, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)) }
@@ -164,22 +168,23 @@ data class OrderState(
 @Composable fun OrderScreen(saved: (String) -> Unit, back: () -> Unit) {
     val vm: OrderVm = hiltViewModel(); val s = vm.s; val c = LocalContext.current; val a = LocalActivity.current; val parties by vm.parties.collectAsStateWithLifecycle(); val items by vm.items.collectAsStateWithLifecycle(); val biz by vm.business.collectAsStateWithLifecycle()
     val speaker = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { speaker.close() } }; var lang by remember { mutableStateOf(spoken(c)) }
-    var newParty by remember { mutableStateOf<String?>(null) }; var newItem by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }
-    val sale = vm.kind == DealKind.SALE; val type = if (sale) PartyType.BUYER else PartyType.SUPPLIER; val total = s.total; val amount = total?.amountPaise
-    val who = parties.firstOrNull { it.party.id == s.party.value }; val what = items.firstOrNull { it.id == s.item.value }
+    var newSeller by remember { mutableStateOf<String?>(null) }; var newParty by remember { mutableStateOf<String?>(null) }; var newItem by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf(false) }
+    val sale = vm.kind == DealKind.SALE; val sauda = vm.kind == DealKind.SAUDA; val type = if (vm.kind == DealKind.PURCHASE) PartyType.SUPPLIER else PartyType.BUYER; val total = s.total; val amount = total?.amountPaise
+    val from = parties.firstOrNull { it.party.id == s.seller.value }; val who = parties.firstOrNull { it.party.id == s.party.value }; val what = items.firstOrNull { it.id == s.item.value }
     val over = if (sale && who != null && amount != null) who.party.creditLimitPaise?.let { (who.balancePaise + amount - it).takeIf { o -> o > 0 } } else null
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.photo(c, u) }
-    Page(if (sale) "New deal slip" else "New purchase", back, color = Ink.Navy, hero = { vm.from?.takeIf { it.photo != null }?.let { ScanView(rememberPhoto(it.photo) ?: return@let, Papers.scanOf(it.photo), s.slots.map { x -> x.source }.filter { x -> x.length > 1 }.toSet()) } ?: SpeakHero(vm, speaker) { lang = it } }, bottom = {
+    Page(if (sauda) "New sauda" else if (sale) "New deal slip" else "New purchase", back, color = Ink.Navy, hero = { vm.from?.takeIf { it.photo != null }?.let { ScanView(rememberPhoto(it.photo) ?: return@let, Papers.scanOf(it.photo), s.slots.map { x -> x.source }.filter { x -> x.length > 1 }.toSet()) } ?: SpeakHero(vm, speaker) { lang = it } }, bottom = {
         Problem(vm.problem ?: speaker.problem)
         if (s.slots.any { it.needsCheck }) Text("Check the marked lines first.", color = Ink.Warn, style = MaterialTheme.typography.titleSmall)
-        if (!vm.ready && s.slots.none { it.needsCheck }) Soft(when { who == null -> "Choose the ${type.label.lowercase()}."; what == null -> "Choose the goods."; Quantity.parse(s.qty.value) == null -> "Add the quantity."; Money.parse(s.rate.value) == null -> "Add the rate."; s.ru == null -> "Say what the rate is per."; else -> "Add the weight of one bag." })
-        SlideTo(if (sale) "Slide to confirm deal slip" else "Slide to confirm purchase", enabled = vm.ready, working = vm.busy) { vm.save(emptyList(), saved) }
-        if (sale && who != null && what != null && Quantity.parse(s.qty.value) != null && s.total == null) TextButton({ vm.later(back) }, Modifier.align(Alignment.CenterHorizontally)) { Text("No rate yet. Save as an order") }
+        if (!vm.ready && s.slots.none { it.needsCheck }) Soft(when { sauda && from == null -> "Choose the seller."; sauda && s.seller.value == s.party.value -> "The buyer and the seller cannot be the same."; who == null -> "Choose the ${type.label.lowercase()}."; what == null -> "Choose the goods."; Quantity.parse(s.qty.value) == null -> "Add the quantity."; Money.parse(s.rate.value) == null -> "Add the rate."; s.ru == null -> "Say what the rate is per."; sauda && vm.dalaliBp == null && amount != null -> if (a.staff) "Ask the owner to set the dalali rate in Settings." else "Add your dalali."; else -> "Add the weight of one bag." })
+        SlideTo(if (sauda) "Slide to confirm sauda" else if (sale) "Slide to confirm deal slip" else "Slide to confirm purchase", enabled = vm.ready, working = vm.busy) { vm.save(emptyList(), saved) }
+        if ((sale || sauda) && who != null && what != null && Quantity.parse(s.qty.value) != null && s.total == null) TextButton({ vm.later(back) }, Modifier.align(Alignment.CenterHorizontally)) { Text("No rate yet. Save as an order") }
     }) {
         if (s.read && s.text.length > 12 && s.slots.all { it.heard.isEmpty() }) Problem("I could not find a deal in those words. Tap a line below to fill it in.")
         Parchi {
             Row(verticalAlignment = Alignment.CenterVertically) { Text(biz?.name.orEmpty(), Modifier.weight(1f), color = Ink.Navy, style = MaterialTheme.typography.titleMedium); Soft("Draft") }
             Perforation()
+            if (sauda) { SlipRow("Seller", from?.party?.name, listOf(s.seller), { vm.set(s.copy(seller = s.seller.ok())) }) { edit = "seller" } }
             SlipRow(type.label, who?.party?.name, listOf(s.party), { vm.set(s.copy(party = s.party.ok())) }) { edit = "party" }
             if (who == null) s.unknownName?.let { n -> Second("Add “$n” as a new ${type.label.lowercase()}", icon = R.drawable.ic_add) { newParty = n } }
             SlipRow("Goods", what?.name, listOf(s.item), { vm.set(s.copy(item = s.item.ok())) }) { edit = "item" }
@@ -194,6 +199,12 @@ data class OrderState(
         if (s.u != s.ru && (s.u?.isBag == true || s.ru?.isBag == true) && s.ru != null) Entry("Weight of one bag (kg)", s.bag, { vm.set(s.copy(bag = it)) }, number = true, hint = "Bag weight differs by goods and market, so check it", error = s.bagGrams == null)
         if (vm.ready && who != null && what != null && amount != null) Second("Read it back to me", icon = R.drawable.ic_volume_up) { speaker.problem = null; speaker.say(Words.readBack(lang, who.party.name, s.qty.value, s.u!!, what.name, amount, over), lang) }
         vm.last?.let { l -> if (Money.parse(s.rate.value) != l.deal.ratePaise || s.ru != l.deal.rateUnit) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Last time ${Money.format(l.deal.ratePaise)}/${l.deal.rateUnit.label}", style = MaterialTheme.typography.titleMedium); Soft("${Quantity.format(l.deal.qtyMilli)} ${l.deal.unit.label}, ${l.deal.createdAt.toDay().format(dayFormat)}") }; TextButton({ vm.useLast(l.deal) }) { Text("Use this rate") } } } }
+        if (sauda && amount != null && !a.staff) { val bp = vm.dalaliBp; val each = Dalali.of(amount, bp) ?: 0; val sides = if (s.from == DalaliFrom.BOTH) 2 else 1
+            Heading("Your dalali"); Panel {
+                Row(verticalAlignment = Alignment.Bottom) { Column(Modifier.weight(1f)) { Soft("You earn"); Rolling(each * sides, AmountStyle, if (each > 0) Ink.Pay else Ink.Soft) }; if (bp != null) Text(MarginRule.percent(bp.toLong()) + if (sides == 2) " × 2" else "", style = MaterialTheme.typography.titleLarge) }
+                Soft("Paid by"); Chips(DalaliFrom.entries, s.from, { it.label }) { vm.set(s.copy(from = it)) }
+                Entry("Dalali rate (%)", s.dalali ?: biz?.dalaliBp?.let { plain(it.toLong()) }.orEmpty(), { vm.set(s.copy(dalali = it)) }, number = true, error = s.dalali?.isNotEmpty() == true && bp == null, hint = "From each side that pays. Not shown on the slip.")
+            } }
         if (sale && who != null) { Heading("Their credit"); Panel(edge = if (over != null) Ink.Warn else null) { who.party.creditLimitPaise?.let { Exposure(who.balancePaise, amount ?: 0, it) } ?: Text("No credit limit set. ${owes(who.balancePaise)}.") } }
         if (sale && amount != null && !a.staff) { val m = vm.costPaise?.let { MarginRule.of(amount, it) }; val low = MarginRule.check(amount, vm.costPaise, biz?.minMarginBp)
             Heading("Your margin"); Panel(edge = if (low != null) Ink.Warn else null) {
@@ -201,17 +212,18 @@ data class OrderState(
                 low?.let { Text(it.reason, color = Ink.Warn, style = MaterialTheme.typography.titleSmall) }
                 Entry("What these goods cost you (₹)", s.cost ?: vm.suggested?.let(::plain).orEmpty(), { vm.set(s.copy(cost = it)) }, number = true, hint = if (s.cost == null && vm.suggested != null) "From your last purchase. Change it if this lot cost something else." else "Leave empty if you do not know. Only you see this.")
             } }
-        if (!more) TextButton({ more = true }) { Text("Add delivery day, payment day, photo or broker") } else {
+        if (!more) TextButton({ more = true }) { Text(if (sauda) "Add delivery day, payment day or photo" else "Add delivery day, payment day, photo or broker") } else {
             Heading("More details")
             Soft("Delivery"); Days(listOf(null to "Not set", 0 to "Today", 1 to "Tomorrow", 2 to "In 2 days"), s.deliver.value) { vm.set(s.copy(deliver = s.deliver.edit(it))) }
-            Soft(if (sale) "Payment due" else "You pay by"); Days(listOf(null to "Not set", 0 to "Today", 7 to "7 days", 15 to "15 days", 30 to "30 days"), s.due.value) { vm.set(s.copy(due = s.due.edit(it))) }
+            Soft(if (sauda) "Buyer pays the seller by" else if (sale) "Payment due" else "You pay by"); Days(listOf(null to "Not set", 0 to "Today", 7 to "7 days", 15 to "15 days", 30 to "30 days"), s.due.value) { vm.set(s.copy(due = s.due.edit(it))) }
             Second(if (s.photo == null) "Add a photo of the sample" else "Change the sample photo", icon = R.drawable.ic_photo_camera) { photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             s.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) } }
-            val brokers = parties.filter { it.party.type == PartyType.BROKER && it.party.id != s.party.value }; if (brokers.isNotEmpty()) Pick("Through broker", brokers.firstOrNull { it.party.id == s.broker }?.party?.name ?: "No broker", listOf(Choice("", "No broker")) + brokers.map { Choice(it.party.id, it.party.name) }, { vm.set(s.copy(broker = it.ifEmpty { null })) })
+            val brokers = if (sauda) emptyList() else parties.filter { it.party.type == PartyType.BROKER && it.party.id != s.party.value }; if (brokers.isNotEmpty()) Pick("Through broker", brokers.firstOrNull { it.party.id == s.broker }?.party?.name ?: "No broker", listOf(Choice("", "No broker")) + brokers.map { Choice(it.party.id, it.party.name) }, { vm.set(s.copy(broker = it.ifEmpty { null })) })
         }
     }
     when (edit) {
         "party" -> Chooser(type.label, parties.filter { it.party.type == type || it.party.type == PartyType.BROKER }.map { Choice(it.party.id, it.party.name, owes(it.balancePaise)) }, { edit = null }, { vm.set(s.copy(party = s.party.edit(it))) }, { newParty = it })
+        "seller" -> Chooser("Seller", parties.filter { it.party.type == PartyType.SUPPLIER && it.party.id != s.party.value }.map { Choice(it.party.id, it.party.name, owes(it.balancePaise)) }, { edit = null }, { vm.set(s.copy(seller = s.seller.edit(it))) }, { newSeller = it })
         "item" -> Chooser("Goods", items.map { Choice(it.id, it.name) }, { edit = null }, vm::pickItem, { newItem = it })
         "qty" -> Sheet("Quantity", { edit = null }) { Entry("How much", s.qty.value, { vm.set(s.copy(qty = s.qty.edit(it))) }, number = true, error = s.qty.value.isNotEmpty() && Quantity.parse(s.qty.value) == null); Chips(MandiUnit.entries, s.u, { it.label }) { vm.set(s.copy(unit = s.unit.edit(it.name))) }; Main("Done") { edit = null } }
         "rate" -> Sheet("Rate", { edit = null }) { Entry("Rate (₹)", s.rate.value, { vm.set(s.copy(rate = s.rate.edit(it))) }, number = true, error = s.rate.value.isNotEmpty() && Money.parse(s.rate.value) == null); Soft("Per"); Chips(MandiUnit.entries, s.ru, { it.label }) { vm.set(s.copy(rateUnit = s.rateUnit.edit(it.name))) }; Main("Done") { edit = null } }
@@ -224,6 +236,7 @@ data class OrderState(
     } }
     vm.poor?.let { Sheet("Check quality first", { vm.poor = null }) { Box(Modifier.fillMaxWidth(), Alignment.Center) { Stamp(Decision.WARN.look) }; Text(it, style = MaterialTheme.typography.titleMedium); Main("Choose another supplier") { vm.poor = null; back() }; Second("Buy anyway", color = Ink.Warn) { vm.acceptPoor(saved) } } }
     newParty?.let { PartySheet(null, it, type, { newParty = null }) { id -> newParty = null; vm.set(vm.s.copy(party = vm.s.party.edit(id))) } }
+    newSeller?.let { PartySheet(null, it, PartyType.SUPPLIER, { newSeller = null }) { id -> newSeller = null; vm.set(vm.s.copy(seller = vm.s.seller.edit(id))) } }
     newItem?.let { ItemSheet(null, it, { newItem = null }) { id -> newItem = null; vm.pickItem(id) } }
 }
 @Composable private fun Days(options: List<Pair<Int?, String>>, value: String, pick: (String) -> Unit) { val base = today().toEpochDay(); val now = value.toLongOrNull()?.let { (it - base).toInt() }
@@ -237,41 +250,42 @@ data class OrderState(
     val fields by remember(id) { dao.fields(id) }.collectAsStateWithLifecycle(emptyList()); val events by remember(id) { dao.eventsOf(id) }.collectAsStateWithLifecycle(emptyList()); val returns by remember(id) { dao.returnsOf(id) }.collectAsStateWithLifecycle(emptyList()); val inv by remember(id) { dao.invoice(id) }.collectAsStateWithLifecycle(null)
     val log by remember(id) { dao.auditOf(id) }.collectAsStateWithLifecycle(emptyList()); var rated by remember { mutableStateOf<Quality?>(null) }; var sheet by remember { mutableStateOf<String?>(null) }; var first by remember { mutableStateOf(fresh) }; var bag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { rated = dao.ratingOf(id)?.rating }
-    val r = d ?: return Loading(); val biz = b ?: return Loading(); val deal = r.deal; val sale = deal.kind == DealKind.SALE; val done = events.map { it.step }.toSet()
+    val r = d ?: return Loading(); val biz = b ?: return Loading(); val deal = r.deal; val sale = deal.kind == DealKind.SALE; val sauda = deal.kind == DealKind.SAUDA; val done = events.map { it.step }.toSet()
     val qr = remember(r, biz.name) { Slip.qr(Slip.qrText(r, biz.name), 480).asImageBitmap() }
     val reply = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.act { vm.ops.step(id, DealStep.REPLY, "", Papers.keep(c, u)) } }
-    Page(if (sale) "Deal slip" else "Purchase", back, color = Ink.Navy, hero = {
+    Page(if (sauda) "Sauda" else if (sale) "Deal slip" else "Purchase", back, color = Ink.Navy, hero = {
         Printed(first) { Parchi {
             Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(biz.name, color = Ink.Navy, style = MaterialTheme.typography.titleMedium); Soft(deal.createdAt.toDay().format(dayFormat)) }; Text(deal.slipNo, color = Ink.Navy, style = MaterialTheme.typography.titleLarge) }
-            Perforation(); Fact(if (sale) "Buyer" else "Supplier", r.partyName, true); Fact("Goods", r.itemName, true); Fact("Quantity", "${Quantity.format(deal.qtyMilli)} ${deal.unit.label}", true); Fact("Rate", "${Money.format(deal.ratePaise)} per ${deal.rateUnit.label}", true)
+            Perforation(); r.sellerName?.let { Fact("Seller", it, true) }; Fact(if (sale || sauda) "Buyer" else "Supplier", r.partyName, true); Fact("Goods", r.itemName, true); Fact("Quantity", "${Quantity.format(deal.qtyMilli)} ${deal.unit.label}", true); Fact("Rate", "${Money.format(deal.ratePaise)} per ${deal.rateUnit.label}", true)
             deal.deliverDay?.let { Fact("Delivery by", LocalDate.ofEpochDay(it).format(dayFormat), true) }; deal.dueDay?.let { Fact("Payment by", LocalDate.ofEpochDay(it).format(dayFormat), true) }
             Perforation()
             Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Soft("Total"); Text(Money.format(deal.amountPaise), color = Ink.Navy, style = AmountStyle); Soft(Trade.lineTotal(deal.qtyMilli, deal.unit, deal.ratePaise, deal.rateUnit, deal.bagGrams).explanation) }; Image(qr, "QR code with the details of this slip", Modifier.size(92.dp)) }
         } }
     }, bottom = {
         Problem(vm.problem)
-        if (deal.cancelledAt != null) Main("Write it again, corrected", icon = R.drawable.ic_edit_note) { open("order?kind=${deal.kind.name}&party=${deal.partyId}&item=${deal.itemId}&rate=${plain(deal.ratePaise)}&unit=${deal.rateUnit.name}") }
-        else Main(if (sale) "Send slip to ${r.partyName}" else "Share slip", icon = R.drawable.ic_share) { first = false; vm.act { Slip.share(c, Slip.pdf(c, r, biz.name, Mode.isPractice(c)), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.") } }
+        if (deal.cancelledAt != null) Main("Write it again, corrected", icon = R.drawable.ic_edit_note) { open("order?kind=${deal.kind.name}&party=${deal.partyId}&item=${deal.itemId}&rate=${plain(deal.ratePaise)}&unit=${deal.rateUnit.name}" + (deal.sellerId?.let { "&seller=$it" } ?: "")) }
+        else Main(if (sauda) "Send slip to both" else if (sale) "Send slip to ${r.partyName}" else "Share slip", icon = R.drawable.ic_share) { first = false; vm.act { Slip.share(c, Slip.pdf(c, r, biz.name, Mode.isPractice(c)), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.") } }
     }) {
         if (deal.cancelledAt != null) { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Look("CANCELLED", Ink.Block, R.drawable.ic_block)) }
             Panel(edge = Ink.Block) { Text("This deal no longer counts in the khata, stock or reports. It stays here for the record.", style = MaterialTheme.typography.titleMedium); Soft(stamp(deal.cancelledAt)); log.lastOrNull { "cancelled" in it.text }?.let { Text(it.text, style = MaterialTheme.typography.bodySmall) } }; return@Page }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text("Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(deal.amountPaise - returns.sumOf { it.amountPaise })} for this.") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text(if (sauda) "Saved. Only your dalali is in the khata, not the price of the goods." else "Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(deal.amountPaise - returns.sumOf { it.amountPaise })} for this.") }
+        if (sauda) SaudaMoney(r, events, vm)
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
         if (sale && !a.staff) deal.costPaise?.let { MarginRule.of(deal.amountPaise, it) }?.let { m -> Panel { Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
         deal.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) } }
 
         Heading("Delivery"); fun at(s: DealStep) = events.firstOrNull { it.step == s }?.let { stamp(it.at) }
         Panel {
-            Timeline(listOf(Step("Deal made", stamp(deal.createdAt), true)) + listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED).map { s -> Step(if (s == DealStep.DELIVERED && !sale) "Received" else s.label, at(s), s in done || (s != DealStep.DELIVERED && DealStep.DELIVERED in done) || (s == DealStep.PACKED && DealStep.ON_WAY in done)) })
+            Timeline(listOf(Step("Deal made", stamp(deal.createdAt), true)) + listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED).map { s -> Step(if (s == DealStep.DELIVERED && !sale && !sauda) "Received" else s.label, at(s), s in done || (s != DealStep.DELIVERED && DealStep.DELIVERED in done) || (s == DealStep.PACKED && DealStep.ON_WAY in done)) })
             val next = listOf(DealStep.PACKED, DealStep.ON_WAY, DealStep.DELIVERED).filter { it.ordinal > (done.filter { x -> x <= DealStep.DELIVERED }.maxOfOrNull { x -> x.ordinal } ?: -1) }
-            if (next.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (if (sale) next.take(2) else next.takeLast(1)).forEach { s -> Second(if (s == DealStep.DELIVERED && !sale) "Goods received" else "Mark ${s.label.lowercase()}", Modifier.weight(1f), !vm.busy, icon = R.drawable.ic_local_shipping.takeIf { s == DealStep.ON_WAY }) { vm.act { vm.ops.step(id, s) } } } }
+            if (next.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (if (sale || sauda) next.take(2) else next.takeLast(1)).forEach { s -> Second(if (s == DealStep.DELIVERED && !sale && !sauda) "Goods received" else "Mark ${s.label.lowercase()}", Modifier.weight(1f), !vm.busy, icon = R.drawable.ic_local_shipping.takeIf { s == DealStep.ON_WAY }) { vm.act { vm.ops.step(id, s) } } } }
         }
         if (!sale) { Heading("How was the quality?"); Chips(Quality.entries, rated, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { q -> vm.act { vm.repo.rate(id, q); rated = q } }; Soft("Used when comparing suppliers.") }
-        if (sale) { Heading("Buyer's confirmation"); val replies = events.filter { it.step == DealStep.REPLY }
+        if (sale || sauda) { Heading("Buyer's confirmation"); val replies = events.filter { it.step == DealStep.REPLY }
             if (replies.isEmpty()) Soft("Send the slip and ask for an OK. Then attach their reply here as proof.") else replies.forEach { e -> Panel { if (e.note.isNotEmpty()) Text("“${e.note}”", style = MaterialTheme.typography.titleMedium); Soft("Buyer reply attached by owner, ${stamp(e.at)}"); e.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Buyer's reply", Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit) } } } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Attach screenshot", Modifier.weight(1f), icon = R.drawable.ic_image) { reply.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }; Second("Write their reply", Modifier.weight(1f), icon = R.drawable.ic_edit_note) { sheet = "reply" } } }
-        Heading("Returns and complaints"); if (returns.isNotEmpty() || events.any { it.step == DealStep.COMPLAINT }) { Panel(edge = Ink.Warn) { returns.forEach { Fact("${Quantity.format(it.qtyMilli)} ${deal.unit.label} returned${if (it.note.isEmpty()) "" else ", ${it.note}"}", "−${Money.format(it.amountPaise)}") }; events.filter { it.step == DealStep.COMPLAINT }.forEach { Fact(it.note, stamp(it.at)) } } }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Goods returned", Modifier.weight(1f), icon = R.drawable.ic_undo) { sheet = "return" }; Second("Add complaint", Modifier.weight(1f), icon = R.drawable.ic_warning) { sheet = "complaint" } }
+        Heading(if (sauda) "Complaints" else "Returns and complaints"); if (returns.isNotEmpty() || events.any { it.step == DealStep.COMPLAINT }) { Panel(edge = Ink.Warn) { returns.forEach { Fact("${Quantity.format(it.qtyMilli)} ${deal.unit.label} returned${if (it.note.isEmpty()) "" else ", ${it.note}"}", "−${Money.format(it.amountPaise)}") }; events.filter { it.step == DealStep.COMPLAINT }.forEach { Fact(it.note, stamp(it.at)) } } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (!sauda) Second("Goods returned", Modifier.weight(1f), icon = R.drawable.ic_undo) { sheet = "return" }; Second("Add complaint", Modifier.weight(1f), icon = R.drawable.ic_warning) { sheet = "complaint" } }
         if (sale) { Heading("Invoice"); val item by produceState<Item?>(null, deal.itemId) { value = dao.itemNow(deal.itemId) }
             inv?.let { v -> Panel { Fact("Goods", Money.format(v.taxablePaise)); if (v.cgstPaise + v.sgstPaise > 0) { Fact("CGST", Money.format(v.cgstPaise)); Fact("SGST", Money.format(v.sgstPaise)) }; if (v.igstPaise > 0) Fact("IGST", Money.format(v.igstPaise)); Fact("Total", Money.format(v.taxablePaise + v.cgstPaise + v.sgstPaise + v.igstPaise), true) } }
             if (inv == null) Soft(item?.let { if (it.gstBp == 0) "No GST rate is set for ${it.name}, so this will be a bill with no tax. If tax applies, set the rate in More, Goods list." else "${MarginRule.percent(it.gstBp.toLong())} GST will be added to the khata." }.orEmpty())

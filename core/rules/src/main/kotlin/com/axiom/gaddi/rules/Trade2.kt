@@ -132,6 +132,15 @@ object Words {
             Tongue.EN -> if (firm) "Hello $buyer. $a has been pending for many days. Please pay today." else "Hello $buyer. $a is pending. Please pay when convenient. Thank you."
         }
     }
+    /** From a broker to the buyer: the seller, not the broker, is waiting for this money. */
+    fun payTheSeller(t: Tongue, buyer: String, seller: String, amountPaise: Long, slip: String): String { val a = Money.format(amountPaise)
+        return when (t) {
+            Tongue.HI -> "$buyer जी, सौदा $slip का $a $seller को देना बाकी है। कृपया भुगतान कर दीजिए। धन्यवाद।"
+            Tongue.MR -> "$buyer, सौदा $slip चे $a $seller यांना देणे बाकी आहे. कृपया पैसे द्या. धन्यवाद."
+            Tongue.GU -> "$buyer, સોદા $slip ના $a $seller ને ચૂકવવાના બાકી છે. કૃપા કરીને ચૂકવી દેશો. આભાર."
+            Tongue.EN -> "Hello $buyer. $a for deal $slip is still to be paid to $seller. Please pay it. Thank you."
+        }
+    }
     /** Spoken back to the owner after a deal is read. It only repeats what is on the slip. */
     fun readBack(t: Tongue, party: String, qty: String, unit: MandiUnit, item: String, totalPaise: Long, overPaise: Long?): String {
         val a = Money.format(totalPaise); val o = overPaise?.let(Money::format); val q = "$qty ${unit(unit, t)} $item"
