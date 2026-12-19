@@ -339,4 +339,17 @@ class RepoTest {
         repo.saveParty(id, "Old Buyer", PartyType.BUYER, null, null, ""); assertEquals("left alone when not given", "Vashi", db.dao().partyNow(id)!!.address); assertEquals(-900_00L, owed(repo.saveParty(null, "Old Seller", PartyType.SUPPLIER, null, null, "", openingPaise = -900_00)))
     }
     @Test fun oneOwnerCanBeBoth() = runBlocking { repo.setRole("Both"); assertTrue(db.dao().businessNow()!!.isBoth); fails { repo.setRole("King") }; val b = buyer(null); val s = supplier(); val i = moong(); deal(form(b, i)); deal(sauda(b, s, i)); assertEquals(27_876_00L, owed(b)); assertEquals(listOf("DS-0001", "SD-0001"), db.dao().deals().first().map { it.deal.slipNo }.sorted()) }
+
+    @Test fun theExcelFileMatchesTheKhata() = runBlocking {
+        val books = Books(db, db.dao(), repo); val ops = Ops(db, db.dao(), repo); ops.settings(db.dao().businessNow()!!.copy(gstin = "27ABCDE1234F1Z5"), "gst"); val b = buyer(null); val s = supplier(); val i = moong(); val j = repo.saveItem(null, "बेसन", "", 100_000, gstBp = 500, hsn = "1106")
+        ops.invoice(deal(form(b, i).copy(more = listOf(goods(j, 2, 84_00)), chargesPaise = 150_00))); deal(form(s, i, DealKind.PURCHASE)); deal(sauda(b, s, i)); repo.recordMoney(newId(), b, 10_000_00, true, "UPI")
+        val t = books.tables(today().minusDays(1), today()).associateBy { it.name }; fun total(n: String, c: Int) = t.getValue(n).rows.mapNotNull { it[c] as? java.math.BigDecimal }.fold(java.math.BigDecimal.ZERO) { x, y -> x + y }
+        assertEquals("debit less credit is what the balances say", total("Balances", 4) - total("Balances", 5), total("Khata entries", 3) - total("Khata entries", 4)); assertEquals(4, t.getValue("Deals").rows.size); assertEquals(2, t.getValue("Invoices").rows.size); t.values.forEach { x -> x.rows.forEach { assertEquals(x.name, x.head.size, it.size) } }
+        java.io.File("build/khata.xlsx").outputStream().let { Sheets.write(it, t.values.toList()) }; assertTrue(books.tables(today().minusDays(9), today().minusDays(8)).first { it.name == "Deals" }.rows.isEmpty()); fails { Books(db, db.dao(), munim()).tables(today(), today()) }
+    }
+    @Test fun oldPartiesComeInOnce() = runBlocking {
+        buyer(null); val books = Books(db, db.dao(), repo); val list = ContactReader.read(Sheets.read("Name,Type,Phone,Balance\nShah Kirana,Buyer,,500\nGanesh Stores,Buyer,9812345678,12500 Dr\nNew Mills,Supplier,,8000 Cr".toByteArray())).people
+        assertEquals(2 to listOf("Shah Kirana"), books.bring(list)); assertEquals(0, books.bring(list).first); val p = db.dao().parties().first().associateBy { it.party.name }; assertEquals(listOf(0L, 12_500_00L, -8_000_00L), listOf("Shah Kirana", "Ganesh Stores", "New Mills").map { p.getValue(it).balancePaise }); fails { Books(db, db.dao(), munim()).bring(list) }
+    }
+    @Test fun onlyTheMunimsNewWorkIsShownAndMoneyIsMarked() { assertTrue(com.axiom.gaddi.ui.lowers("₹5,000 received from Shah Kirana")); assertTrue(com.axiom.gaddi.ui.lowers("1 bori returned on DS-0001, ₹9,200. Damp")); assertFalse(com.axiom.gaddi.ui.lowers("Sale DS-0001 confirmed: Shah Kirana, ₹27,600")) }
 }

@@ -315,7 +315,7 @@ data class OrderState(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text(if (sauda) "Saved. Only your dalali is in the khata, not the price of the goods." else "Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(sum - returns.sumOf { it.amountPaise })} for this.") }
         if (sauda) SaudaMoney(whole, events, vm)
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
-        if (sale && !a.staff) all.filter { it.deal.costPaise != null }.takeIf { it.isNotEmpty() }?.let { k -> MarginRule.of(k.sumOf { it.deal.amountPaise }, k.sumOf { it.deal.costPaise!! }) }?.let { m -> Panel { Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
+        if (sale && !a.staff) all.filter { it.deal.costPaise != null }.takeIf { it.isNotEmpty() }?.let { k -> MarginRule.of(k.sumOf { it.deal.amountPaise }, k.sumOf { it.deal.costPaise!! }) }?.let { m -> val blind = all.filter { it.deal.costPaise == null }; Panel { if (blind.isNotEmpty()) Soft("Without ${blind.joinToString(", ") { it.itemName }}, because its cost is not known."); Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
         deal.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) } }
 
         Heading("Delivery"); fun at(s: DealStep) = events.firstOrNull { it.step == s }?.let { stamp(it.at) }
@@ -337,7 +337,7 @@ data class OrderState(
                 val lines = dao.invoiceLines(v.id).map { l -> Slip.BillLine(l.name, l.hsn?.let { "HSN $it" }.orEmpty(), l.qty, l.rate, l.taxablePaise, l.gstBp, l.cgstPaise + l.sgstPaise + l.igstPaise) }.ifEmpty { listOf(Slip.BillLine(r.itemName, "", "${Quantity.format(deal.qtyMilli)} ${deal.unit.label}", "${Money.format(deal.ratePaise)}/${deal.rateUnit.label}", v.taxablePaise, v.gstBp, v.cgstPaise + v.sgstPaise + v.igstPaise)) }
                 return Slip.bill(c, v.no, if (v.gstBp == 0) "Bill of supply" else "Tax invoice", v.at, biz, p, lines, v.cgstPaise, v.sgstPaise, v.igstPaise, "Against deal slip ${deal.slipNo}." + (deal.chargesPaise?.let { " ${deal.chargesNote ?: "Charges"} ${Money.format(it)} included." } ?: ""), Mode.isPractice(c)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second(if (inv == null) "Make invoice" else "Share ${inv!!.no}", Modifier.weight(1f), icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { paper().let { Slip.share(c, it, "Invoice from ${biz.name}") } } }
-                if (inv != null) Second("Print", icon = R.drawable.ic_print, enabled = !vm.busy) { vm.act { Slip.print(a, paper()) } } } }
+                if (inv != null) Second("Print", Modifier.weight(.6f), icon = R.drawable.ic_print, enabled = !vm.busy) { vm.act { Slip.print(a, paper()) } } } }
         if (fields.isNotEmpty()) { Heading("What was read"); Ledger(fields) { f -> Line(f.field, "“${f.source}”", if (f.corrected) "Corrected" else "Kept", if (f.corrected) Ink.Warn else Ink.Soft) } }
         if (!a.staff) TextButton({ vm.problem = null; sheet = "cancel" }, Modifier.align(Alignment.CenterHorizontally)) { Text("Wrong deal? Cancel it", color = Ink.Block) }
     }

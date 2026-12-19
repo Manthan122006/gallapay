@@ -39,12 +39,16 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
 
 @Composable private fun Nope(title: String, back: () -> Unit) = Page(title, back) { Empty(R.drawable.ic_lock, "Only the owner can do this", "Ask the owner to sign in.") }
 
+/** Two ways to take a file out: another app, or a folder. A phone may have no app that accepts it, so the folder is always there. */
+@Composable private fun TakeOut(f: File, type: String, send: String, title: String, vm: BaseVm, done: () -> Unit = {}) { val c = LocalActivity.current
+    val keep = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { u -> if (u != null) vm.act { withContext(Dispatchers.IO) { (c.contentResolver.openOutputStream(u, "wt") ?: error("The file could not be saved on this phone.")).use { o -> f.inputStream().use { it.copyTo(o) } } }; android.widget.Toast.makeText(c, tr("Saved in the folder"), android.widget.Toast.LENGTH_LONG).show(); done() } }
+    Main(send, icon = R.drawable.ic_share, enabled = !vm.busy) { Slip.send(c, f, type, tr(title)); done() }; Second("Save it in a folder", icon = R.drawable.ic_backup, enabled = !vm.busy) { keep.launch(f.name) } }
+
 /** One locked file holds the whole khata with its photos. The owner keeps it wherever they like; Gaddi has no internet to do it alone. */
 @Composable fun BackupScreen(back: () -> Unit) {
     val vm: CarryVm = hiltViewModel(); val a = LocalActivity.current; val me = Mode.account(a); if (me?.staff == true) return Nope("Backup", back)
     var saved by remember { mutableStateOf(Mode.choice(a, "backup_key") != null) }; var one by remember { mutableStateOf("") }; var two by remember { mutableStateOf("") }; var change by remember { mutableStateOf(false) }; var made by remember { mutableStateOf<File?>(null) }; var line by remember { mutableStateOf(backupLine(a)) }
     fun done() { Mode.choose(a, "backup", "${System.currentTimeMillis()}"); line = backupLine(a) }
-    val keep = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ANY)) { u -> val f = made; if (u != null && f != null) vm.act { withContext(Dispatchers.IO) { (a.contentResolver.openOutputStream(u) ?: error("The file could not be saved on this phone.")).use { o -> f.inputStream().use { it.copyTo(o) } } }; done(); made = null } }
     Page("Backup", back, color = Ink.Navy, hero = { Text(line, color = androidx.compose.ui.graphics.Color.White, style = AmountStyle); Soft("If this phone is lost or broken, a backup brings your whole khata to a new one.", color = Ink.Mist) }) {
         if (me == null) { Panel { Text("The demo khata has nothing to back up.", style = MaterialTheme.typography.titleMedium); Soft("In your own khata, one tap makes a locked file. You keep it in Drive, WhatsApp or on a computer.") }; return@Page }
         if (!saved || change) { Heading(if (change) "New backup password" else "Choose a backup password"); Panel(edge = Ink.Hold) { Text("Write it down somewhere safe. Nobody can open a backup without it, not even us.", style = MaterialTheme.typography.titleSmall) }
@@ -58,7 +62,7 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
             TextButton({ vm.problem = null; change = true }) { Text("Change the backup password") }; Soft("Older backups keep opening with the older password.") }
     }
     made?.let { f -> Sheet("Backup is ready", { made = null }) { Fact("File", f.name); Fact("Size", "${(f.length() + 1_048_575) / 1_048_576} MB", true); Soft("Keep it somewhere other than this phone."); Problem(vm.problem)
-        Main("Send to Drive, WhatsApp or email", icon = R.drawable.ic_share) { Slip.send(a, f, ANY, tr("Save the backup")); done() }; Second("Save it in a folder", icon = R.drawable.ic_backup) { keep.launch(f.name) } } }
+        TakeOut(f, ANY, "Send to Drive, WhatsApp or email", "Save the backup", vm) { done(); made = null } } }
 }
 
 /** For the accountant or the shop's computer: the khata as an Excel file, and old parties brought in from one. */
@@ -66,19 +70,20 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
     val vm: CarryVm = hiltViewModel(); val a = LocalActivity.current; if (a.staff) return Nope("Computer and Excel", back)
     val t = today(); val year = t.withDayOfMonth(1).withMonth(4).let { if (it > t) it.minusYears(1) else it }
     val spans = listOf("This month" to (t.withDayOfMonth(1) to t), "Last month" to (t.minusMonths(1).withDayOfMonth(1) to t.withDayOfMonth(1).minusDays(1)), "This financial year" to (year to t), "Everything" to (java.time.LocalDate.of(2000, 1, 1) to t))
-    var span by remember { mutableStateOf(spans[0]) }; var list by remember { mutableStateOf<ContactList?>(null) }; var told by remember { mutableStateOf<String?>(null) }
+    var span by remember { mutableStateOf(spans[0]) }; var list by remember { mutableStateOf<ContactList?>(null) }; var told by remember { mutableStateOf<String?>(null) }; var ready by remember { mutableStateOf<File?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.act { told = null; list = withContext(Dispatchers.IO) { ContactReader.read(Sheets.read((a.contentResolver.openInputStream(u) ?: error("That file could not be opened. Try sharing it again.")).use { i -> i.readBytes().also { require(it.size < 20_000_000) { "That file is too large" } } })) } } }
     suspend fun excel(name: String, tables: List<Table>) = withContext(Dispatchers.IO) { File(File(a.cacheDir, "slips").apply { mkdirs() }, "$name.xlsx").also { f -> Sheets.write(f.outputStream(), tables) } }
     Page("Computer and Excel", back) { Problem(vm.problem)
         Heading("Khata in Excel"); Chips(spans, span, { it.first }) { span = it }
         Soft("Balances, deals, khata entries and invoices, each on its own sheet. The file is not locked, so send it only to someone you trust.")
-        Main("Make the Excel file", icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { val f = excel("Gaddi ${span.first} $t", vm.books.tables(span.second.first, span.second.second)); vm.repo.log("Khata taken out to Excel: ${span.first.lowercase()}"); Slip.send(a, f, EXCEL, tr("Send the Excel file")) } }
+        Main("Make the Excel file", icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { val f = excel("Gaddi ${span.first} $t", vm.books.tables(span.second.first, span.second.second)); vm.repo.log("Khata taken out to Excel: ${span.first.lowercase()}"); ready = f } }
         Heading("Bring your old parties in"); Soft("Take the list of parties and balances from your computer, in Excel or CSV. Gaddi adds each one with their opening balance. Nobody already in your khata is changed.")
         told?.let { Panel(edge = Ink.Pay) { Text(it, style = MaterialTheme.typography.titleMedium) } }
         Second("Choose the file", icon = R.drawable.ic_group, enabled = !vm.busy) { pick.launch(arrayOf(EXCEL, "text/csv", "text/comma-separated-values", "application/vnd.ms-excel", "text/plain", ANY)) }
-        TextButton({ vm.act { Slip.send(a, excel("Gaddi parties", listOf(Table("Parties", listOf("Name", "Type", "Phone", "Balance", "GSTIN", "Address"), listOf(listOf("Example Kirana", "Buyer", "9800000000", "12500 Dr", "", "Vashi"), listOf("Example Supplier", "Supplier", "", "8000 Cr", "", ""))))), EXCEL, tr("Send the Excel file")) } }, enabled = !vm.busy) { Text("Give me an empty list to fill in") }
+        TextButton({ vm.act { ready = excel("Gaddi parties", listOf(Table("Parties", listOf("Name", "Type", "Phone", "Balance", "GSTIN", "Address"), listOf(listOf("Example Kirana", "Buyer", "9800000000", "12500 Dr", "", "Vashi"), listOf("Example Supplier", "Supplier", "", "8000 Cr", "", ""))))) } }, enabled = !vm.busy) { Text("Give me an empty list to fill in") }
         Heading("Printing"); Soft("Open any deal slip, invoice or statement and tap the printer. It goes to any printer your phone can reach, by Wi-Fi or cable.")
     }
+    ready?.let { f -> Sheet("The Excel file is ready", { ready = null }) { Fact("File", f.name); Problem(vm.problem); TakeOut(f, EXCEL, "Send the Excel file", "Send the Excel file", vm) } }
     list?.let { l -> Sheet("Bring in ${l.people.size} ${if (l.people.size == 1) "party" else "parties"}?", { list = null }) { val owe = l.people.filter { it.balancePaise > 0 }.sumOf { it.balancePaise }; val give = -l.people.filter { it.balancePaise < 0 }.sumOf { it.balancePaise }
         Panel { Fact("They owe you", Money.format(owe), true, Ink.Pay); Fact("You owe them", Money.format(give), true); Soft("Check these two totals with your computer before you go on.") }
         Ledger(l.people.take(6)) { p -> Line(p.name, "${PartyType.valueOf(p.type).label}${p.phone?.let { ", $it" } ?: ""}", owes(p.balancePaise)) }; if (l.people.size > 6) Soft("and ${l.people.size - 6} more")
@@ -107,7 +112,7 @@ fun unseen(a: android.content.Context, log: List<AuditEntry>): List<AuditEntry> 
     Sheet(m.name, close) { Problem(vm.problem)
         val k = code; val f = file; val g = got
         if (g != null) { Came(g, m.name); Main("Done", onClick = close) }
-        else if (k != null && f != null) { Text("1. Send this file to ${m.name}", style = MaterialTheme.typography.titleMedium); Main("Send the file", icon = R.drawable.ic_share) { Slip.send(a, f, ANY, tr("Send the file")) }
+        else if (k != null && f != null) { Text("1. Send this file to ${m.name}", style = MaterialTheme.typography.titleMedium); TakeOut(f, ANY, "Send the file", "Send the file", vm)
             Text("2. Call them and read out this code", style = MaterialTheme.typography.titleMedium); Box(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(16.dp)).padding(18.dp), Alignment.Center) { androidx.compose.material3.Text(k, color = Ink.Thread, style = AmountStyle) }; Soft("Do not write the code in the same chat as the file. Gaddi will not show it again.")
             Text("3. On their phone", style = MaterialTheme.typography.titleMedium); Soft("Install Gaddi, tap “I have a Gaddi file”, choose this file and type the code. They sign in with the PIN you gave them.") }
         else if (now.link.isEmpty()) { Text("They can write on this phone with their own PIN. They can also have Gaddi on their own phone.", style = MaterialTheme.typography.bodyMedium); Soft("Both phones work without internet. They send you what they wrote as a locked file on WhatsApp, and you add it here. They can never approve a payment."); Main(if (vm.busy) "Making the file…" else "Set up their own phone", icon = R.drawable.ic_call, enabled = !vm.busy) { setUp() } }
@@ -143,8 +148,8 @@ private suspend fun renew(vm: CarryVm, a: MainActivity, u: Uri) { val p = try { 
             for (s in listOfNotNull(Locked.tidyCode(word), word.trim()).distinct()) try { p = Carry.open(a, a.contentResolver.openInputStream(uri!!) ?: error("That file could not be opened. Try sharing it again."), s); last = null; break } catch (e: Locked.WrongPassword) { last = e }
             last?.let { throw it }; p?.let { if (it.load == Load.ENTRIES) { it.drop(); p = null; error("This file has a munim's entries. The owner opens it after signing in.") }; size = Carry.count(it) } } }
         return }
-    Panel { Text(x.business, style = MaterialTheme.typography.titleLarge); Fact(if (x.load == Load.BACKUP) "Backup made" else "Copy made", stamp(x.at), true); Fact("Deals", "${size.first}"); Fact("People", "${size.second}"); Fact("For", x.people.first().name) }
-    if (here != null && !known) { Panel(edge = Ink.Warn) { Text("This khata is already on this phone. The file will take its place, and anything written after ${stamp(x.at)} will be missing.", style = MaterialTheme.typography.titleMedium) }
+    Panel { Text(x.business, style = MaterialTheme.typography.titleLarge); Soft("${if (x.load == Load.BACKUP) "Backup made" else "Copy made"} ${stamp(x.at)}, for ${x.people.first().name}. Deals: ${size.first}, people: ${size.second}.") }
+    if (here != null && !known) { Panel(edge = Ink.Warn) { Text("This khata is already on this phone. Anything written after ${stamp(x.at)} will be missing.", style = MaterialTheme.typography.titleSmall) }
         Pin(pin, shake, "Enter the PIN for ${here.name} to replace it", wait, vm.problem, vm.busy, null) { v -> pin = v; vm.problem = null; if (v.length == Accounts.PIN) vm.act { pin = ""; when (val r = book.check(here.id, v)) { SignIn.Ok -> known = true; is SignIn.Wait -> { wait = r.seconds; shake++ }; is SignIn.Wrong -> { shake++; error("Wrong PIN. Try again.") } } } }; return }
     Problem(vm.problem); Main(if (vm.busy) "Putting it in place…" else if (here != null) "Replace with this file" else "Use this khata", color = if (here != null) Ink.Warn else Ink.Navy, enabled = !vm.busy) { vm.act { val first = x.people.first(); Carry.install(a, x); p = null; vm.who = book.all.first { it.id == first.id }; vm.forgot = false; vm.go(Door.PIN) } }
     Soft("You sign in with the same PIN as before.")

@@ -1,4 +1,4 @@
-# Status of 0.5.0, 19 Dec 2026
+# Status of 0.6.0, 20 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -8,16 +8,32 @@
 | M2 Orders and demand | Orders, "Aaj kya kharidna hai" | Rule and database tests, emulator |
 | M3 Smart replies | Stock check, lower/keep/raise, 4 languages, text or voice | Tests, emulator. Voice output **not verified** |
 | M4 Prices | Supplier lists, own rates, rate per type of buyer | Tests, emulator |
-| M5 Deals and slips | Live slip, margin, credit, PDF + QR, buyer reply attached by owner | Tests, emulator, QR scanned in a device test |
+| M5 Deals and slips | Live slip, several goods on one slip, hamali and freight, margin, credit, PDF + QR, buyer reply attached by owner | Tests, emulator, QR scanned in a device test |
 | M6 Buying and quality | Supplier score, poor-quality warning | Tests, emulator |
 | M7 Stock and delivery | Stock from deals, delivery steps, returns, complaints | Tests, emulator |
 | M8 Khata and credit | Limits, scorecard | Tests, emulator |
 | M9 Collections | Day 0/3/7/15 reminders, owner sends each one | Tests, emulator; morning notification has a device test |
 | M10 Safe payments | PAY/HOLD/BLOCK, account check, weekly budget and cash warnings | Tests, emulator; photo to HOLD repeated on the release APK offline |
-| M11 Brokerage | Per deal, settled or not | Tests, emulator |
-| M12 Billing | Invoice with GST split | Tests; the no-tax invoice in the emulator |
-| M13 Munim mode | On the same phone: own number and PIN, writes records, cannot approve or change accounts and limits. **A second phone needs a server** | Tests on every blocked action, emulator |
+| M11 Brokerage | Percent, per bag or per quintal, a different rate for each side, dalali bill with GST | Tests, emulator |
+| M12 Billing | Invoice with many lines, HSN, its own GST rate per line, amount in words, bank details, printing | Tests; the no-tax invoice in the emulator |
+| M13 Munim mode | On the same phone, or on their own phone with no server: locked files go between the two phones by WhatsApp. Cannot approve or change accounts and limits | Tests on every blocked action; the two-phone round trip and a tampered phone in a device test |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
+
+## What 0.6.0 added: ready for every day
+| Need | Now | Proof |
+|---|---|---|
+| A lost phone meant a lost khata | One locked backup file with records and photos, kept wherever the owner likes. Restores on any phone with the same PIN | Device test and by hand in the emulator: made, khata changed, restored |
+| One kind of goods per deal | Up to 30 on one slip, with hamali, freight or packing. One khata line, one bill, one invoice | Repo tests, emulator |
+| Dalali only in percent | Percent, per bag or per quintal; buyer and seller may differ | Repo tests, emulator |
+| Trader or broker, never both | "I do both" at sign-up or in Settings | Repo test, emulator |
+| Munim only on the owner's phone | Their own phone, linked by a file and a code read out by phone | Device test of the whole round trip |
+| Munim's entries were not pointed out | "What the munim wrote" on the home page, money that lowers a due is marked | Test, emulator |
+| Typing a supplier's goods again | Goods lines are read from the bill. A line is taken only if quantity x rate makes the printed amount, and a person confirms | Rule tests, a drawn bill through the camera reader |
+| The shop's computer | Excel file of the khata, printing to any printer the phone reaches, old parties and balances brought in from Excel or CSV | Tests; the Excel file opened in a second program |
+
+**How the files are locked.** AES-256-GCM in numbered pieces, key from the password by PBKDF2 (310,000 rounds) with a new salt each time. Cut, changed or reordered files are refused. The munim's copy has no owner PIN in it, and from their entries the owner's phone drops limits, approvals, verified accounts and settings.
+
+Not done: live sync between phones (needs a paid server), direct export to Tally, credit notes, e-way bills and e-invoices, dalali slabs, a paid plan inside the app.
 
 ## What 0.5.0 added: Trader or Broker
 Sign-up now asks "What do you do in the mandi?". The choice can be changed in Settings; saved deals stay as they are. The two demo khatas can be switched from the demo bar.
@@ -32,7 +48,6 @@ Sign-up now asks "What do you do in the mandi?". The choice can be changed in Se
 
 Before this, a broker's deal put the whole price of the goods in the khata as money owed to the broker.
 A munim of a broker writes saude and follows payments but cannot see the dalali earned.
-Not done: dalali per bag or per quintal (only %), different rates for the two sides, someone who is both at once, GST on dalali.
 
 ## What 0.4.2 fixed
 On one printed bill the camera read "Twenty" as "Tventy". The amount in words then said 7,450, and Gaddi believed it over the printed 27,450 without asking. Now a printed line or sum that agrees with the total always wins, a number next to an unreadable word is ignored, and words alone can only suggest an amount for the owner to check. A test garbles every word of seven amounts and allows no wrong total to look certain.
@@ -74,7 +89,7 @@ Fingerprint, **real speech recognition** (the emulator has no speech service, so
 ## Not built, and why
 - Gemma and IndicConformer: need the test phone's specs. The reader is pattern based; voice uses the phone's own speech service.
 - SMS codes (OTP): the screens and steps are ready, but no SMS service is set up, so Gaddi says the number is not verified. Needs a Firebase project on the paid Blaze plan; see `Otp` in `Accounts.kt`.
-- A munim on a second phone, two-sided confirmation link: need a server account.
+- Live sync between two phones, two-sided confirmation link: need a server account.
 - Razorpay test mode: needs keys and internet, which the app does not have.
 - Automatic replies, automatic payments, automatic call-recording import: Gaddi never sends or pays by itself.
 
@@ -83,7 +98,9 @@ Fingerprint, **real speech recognition** (the emulator has no speech service, so
 - Turning a voice note into text needs Android 13 and a speech service that accepts files. On older phones the note can be played and typed.
 - Bill photos and voice notes sit in private app storage but are not inside the encrypted database.
 - "Called" means the dialler was opened. Gaddi cannot hear the call; the owner confirms the answer.
-- No backup yet: a lost phone means a lost khata. One kind of goods per deal. A cancelled deal with a bill or invoice needs that settled first.
+- The owner must make the backup; Gaddi has no internet, so it can only remind (home page and Monday mornings). A forgotten backup password cannot be recovered.
+- The Excel file is not locked. A munim removed from the app still has the last copy on their own phone.
+- If the owner and the munim write the same deal on both phones, both are kept; Gaddi cannot tell. A cancelled deal with a bill or invoice needs that settled first.
 - One bill per purchase. Hindi and Gujarati screens were written by Gaddi's makers and need a native speaker's review. Slips, invoices and the record stay in English.
 - GST rates and the split follow what the owner enters. Have an accountant check an invoice before real use.
 - Screenshots of real data are blocked on purpose; practice data can be captured.

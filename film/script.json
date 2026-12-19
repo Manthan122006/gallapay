@@ -116,13 +116,13 @@
  },
  {
   "id": "h1",
-  "hi": "सप्लायर की तुलना। आज की खरीद। दलाली। मुनाफ़ा। और हर ग्राहक का पूरा खाता।",
-  "en": "Compare suppliers. Today's buying. Dalali. Profit. And every buyer's full khata."
+  "hi": "एक पर्ची में कई माल। / मुनाफ़ा, और हर ग्राहक का पूरा खाता। / फ़ोन खो जाए, तो बैकअप तैयार। / और कंप्यूटर के लिए, एक्सेल भी।",
+  "en": "Several goods on one slip. Profit, and every buyer's khata. Lost your phone? The backup is ready. And Excel, for the computer."
  },
  {
   "id": "h2",
-  "hi": "मुनीम एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता।",
-  "en": "The munim can make entries, but cannot approve a payment."
+  "hi": "मुनीम अपने फ़ोन से भी एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता।",
+  "en": "The munim can make entries from their own phone too, but cannot approve a payment."
  },
  {
   "id": "i1",

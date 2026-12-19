@@ -76,6 +76,13 @@ class DeviceTest {
         val junk = File(c.cacheDir, "junk.jpg").apply { writeText("not a photo") }
         assertTrue(runCatching { Papers.import(c, android.net.Uri.fromFile(junk)) }.exceptionOrNull() is IllegalArgumentException); Unit
     }
+    /** A drawn bill with columns, through the real camera reader. Anything read must be exactly right; nothing may be made up. */
+    @Test fun goodsAreReadFromABillPicture() = runBlocking {
+        val goods = listOf(KnownName("m", "Moong Mogar A", listOf("moong mogar")), KnownName("s", "Masoor")); val want = setOf(listOf("m", 300_000L, 91_50L, 27_450_00L), listOf("s", 200_000L, 84_00L, 16_800_00L), listOf("Toor Dal", 500_000L, 102_00L, 51_000_00L))
+        for (tilt in listOf(0f, 1f, 2f, -3f, 4f)) { val f = File(c.cacheDir, "goods.jpg"); val b = Bitmap.createBitmap(1400, 1200, Bitmap.Config.ARGB_8888); val g = Canvas(b); g.drawColor(0xFFF4F1E8.toInt()); g.rotate(tilt, 700f, 600f); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 40f; color = 0xFF222222.toInt() }
+            val xs = listOf(80f, 160f, 620f, 860f, 1100f); listOf("Trader B", "Bill No: TB-101", "No|Item|Qty (kg)|Rate/kg|Amount", "1|Moong Mogar A|300|91.50|27,450", "2|Masoor|200|84|16,800", "3|Toor Dal|500|102|51,000", "|Total|||95,250").forEachIndexed { i, l -> l.split("|").forEachIndexed { k, t -> g.drawText(t, xs[k], 160f + i * 110, p) } }
+            f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }; val text = Papers.read(f); val got = MandiReader.readGoods(text, goods).map { listOf(it.item.value ?: it.name, it.qtyMilli, it.ratePaise, it.amountPaise) }.toSet(); android.util.Log.i("GoodsRead", "tilt $tilt: ${got.size} of 3"); assertTrue("$got", want.containsAll(got)); assertEquals("tilted by $tilt", want, got) }
+    }
     @Test fun slipPdfOpensAndItsQrScans() {
         val d = DealRow(Deal("1", "DS-0001", DealKind.SALE, "p", "i", 3000, MandiUnit.BORI, 92_00, MandiUnit.KG, 100_000, 27_600_00, null, null, System.currentTimeMillis(), "a"), "Shah Kirana", "Moong Mogar A")
         val f = Slip.pdf(c, listOf(d), "Rameshbhai Trading", true)

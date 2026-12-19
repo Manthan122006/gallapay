@@ -81,13 +81,13 @@ object Papers {
             val a = latin.process(image).await(); val b = hindi.process(image).await()
             val best = if (b.text.count { it in 'ऀ'..'ॿ' } > 10) b else a
             // Each line is placed as if the paper lay straight, or a slight tilt moves "Total" and its figure to different rows.
-            val found = best.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }; val tilt = Math.toRadians(found.map { it.angle.toDouble() }.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }); val cos = kotlin.math.cos(tilt); val sin = kotlin.math.sin(tilt)
-            class At(val l: com.google.mlkit.vision.text.Text.Line) { val box = l.boundingBox!!; val x = box.exactCenterX() * cos + box.exactCenterY() * sin; val y = box.exactCenterY() * cos - box.exactCenterX() * sin; val h = l.cornerPoints?.takeIf { it.size == 4 }?.let { kotlin.math.hypot((it[3].x - it[0].x).toDouble(), (it[3].y - it[0].y).toDouble()) } ?: box.height().toDouble() }
-            val lines = found.map(::At).sortedBy { it.y }; val rows = mutableListOf<MutableList<At>>()
-            for (l in lines) {
-                val row = rows.lastOrNull()
-                if (row != null && kotlin.math.abs(row.map { it.y }.average() - l.y) < l.h * 0.5) row += l else rows += mutableListOf(l)
-            }
+            val found = best.textBlocks.flatMap { it.lines }.filter { it.boundingBox != null }; val guess = found.map { it.angle.toDouble() }.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }
+            class At(val l: com.google.mlkit.vision.text.Text.Line, cos: Double, sin: Double) { val box = l.boundingBox!!; val x = box.exactCenterX() * cos + box.exactCenterY() * sin; val y = box.exactCenterY() * cos - box.exactCenterX() * sin; val h = l.cornerPoints?.takeIf { it.size == 4 }?.let { kotlin.math.hypot((it[3].x - it[0].x).toDouble(), (it[3].y - it[0].y).toDouble()) } ?: box.height().toDouble() }
+            fun lay(deg: Double): List<List<At>> { val t = Math.toRadians(deg); val rows = mutableListOf<MutableList<At>>()
+                for (l in found.map { At(it, kotlin.math.cos(t), kotlin.math.sin(t)) }.sortedBy { it.y }) { val row = rows.lastOrNull(); if (row != null && kotlin.math.abs(row.map { it.y }.average() - l.y) < l.h * 0.5) row += l else rows += mutableListOf(l) }
+                return rows }
+            // The reader judges the angle from each short word, which is rough. The right angle is the one where the words fall into the fewest rows; the closest wins a tie.
+            val rows = (0..12).flatMap { k -> if (k == 0) listOf(guess) else listOf(guess + k * .25, guess - k * .25) }.map(::lay).minBy { it.size }; val lines = rows.flatten().sortedBy { it.y }
             return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { it.l.text } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }, lines.take(lines.size / 2 + 1).sortedByDescending { it.h }.take(8).map { it.l.text }).also { scans.put(f.path, it) }
         } finally { latin.close(); hindi.close() }
     }

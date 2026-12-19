@@ -1116,3 +1116,227 @@ Ask the owner to set the dalali rate in Settings.	मालिक से कह�
 Buyers to pay sellers	खरीदारों को देना है	ખરીદદારે આપવાના
 Only the owner sees this	यह सिर्फ़ मालिक देख सकता है	આ ફક્ત માલિક જોઈ શકે
 You can still write saude, note orders and follow up payments.	आप सौदे लिख सकते हैं, ऑर्डर नोट कर सकते हैं और भुगतान पर नज़र रख सकते हैं।	તમે સોદા લખી શકો, ઑર્ડર નોંધી શકો અને ચુકવણી પર નજર રાખી શકો.
+# What 0.6.0 added
+Another account on this phone uses the same mobile number.	इस फ़ोन पर यही मोबाइल नंबर किसी और खाते का है।	આ ફોન પર આ જ મોબાઇલ નંબર બીજા ખાતાનો છે.
+The file could not be saved on this phone.	फ़ाइल इस फ़ोन पर सेव नहीं हो सकी।	ફાઇલ આ ફોન પર સેવ થઈ શકી નહીં.
+The demo khata has nothing to back up.	डेमो खाते में बैकअप लेने जैसा कुछ नहीं है।	ડેમો ખાતામાં બેકઅપ લેવા જેવું કંઈ નથી.
+There is nothing new to send.	भेजने के लिए कुछ नया नहीं है।	મોકલવા માટે કંઈ નવું નથી.
+No munim's phone is linked. Set one up in People first.	किसी मुनीम का फ़ोन नहीं जुड़ा है। पहले लोग में जाकर जोड़ें।	કોઈ મુનીમનો ફોન જોડાયેલો નથી. પહેલાં લોકોમાં જઈને જોડો.
+This is not a file of entries.	यह एंट्री की फ़ाइल नहीं है।	આ એન્ટ્રીની ફાઇલ નથી.
+This file is not from a munim's phone you linked.	यह फ़ाइल आपके जोड़े हुए मुनीम के फ़ोन की नहीं है।	આ ફાઇલ તમે જોડેલા મુનીમના ફોનની નથી.
+The two phones have different versions of Gaddi. Update both, then try again.	दोनों फ़ोन में गद्दी अलग-अलग वर्ज़न की है। दोनों को अपडेट करके फिर कोशिश करें।	બંને ફોનમાં ગદ્દી અલગ અલગ વર્ઝનની છે. બંનેને અપડેટ કરીને ફરી પ્રયાસ કરો.
+{} is now in your khata twice. {} added them too.	{} अब आपके खाते में दो बार है। {} ने भी जोड़ा था।	{} હવે તમારા ખાતામાં બે વાર છે. {} એ પણ ઉમેર્યું હતું.
+Slip {} is already used here. Set up {}'s phone again.	पर्ची {} यहाँ पहले से है। {} का फ़ोन फिर से सेट करें।	ચિઠ્ઠી {} અહીં પહેલેથી છે. {} નો ફોન ફરી સેટ કરો.
+A return was left out, because it is more than was sold. Check it with {}.	एक वापसी छोड़ दी गई, क्योंकि वह बिके माल से ज़्यादा है। {} से पूछ लें।	એક વળતર છોડી દીધું, કારણ કે તે વેચેલા માલથી વધારે છે. {} ને પૂછી લો.
+This file is for another phone.	यह फ़ाइल किसी और फ़ोन के लिए है।	આ ફાઇલ બીજા ફોન માટે છે.
+{} of your entries are not in this copy yet. Send your entries to the owner first, then ask for a new copy.	आपकी {} एंट्री अभी इस कॉपी में नहीं हैं। पहले अपनी एंट्री मालिक को भेजें, फिर नई कॉपी माँगें।	તમારી {} એન્ટ્રી હજી આ કૉપીમાં નથી. પહેલાં તમારી એન્ટ્રી માલિકને મોકલો, પછી નવી કૉપી માગો.
+This file is damaged or incomplete. Ask for it again.	यह फ़ाइल खराब या अधूरी है। दोबारा मँगवाएँ।	આ ફાઇલ ખરાબ અથવા અધૂરી છે. ફરી મંગાવો.
+That password or code does not open this file.	इस पासवर्ड या कोड से यह फ़ाइल नहीं खुलती।	આ પાસવર્ડ કે કોડથી આ ફાઇલ ખૂલતી નથી.
+This is not a Gaddi file.	यह गद्दी की फ़ाइल नहीं है।	આ ગદ્દીની ફાઇલ નથી.
+The khata in this file could not be opened.	इस फ़ाइल का खाता नहीं खुल सका।	આ ફાઇલનું ખાતું ખૂલી શક્યું નહીં.
+This is not a khata file.	यह खाते की फ़ाइल नहीं है।	આ ખાતાની ફાઇલ નથી.
+This file was made by a newer Gaddi. Update Gaddi on this phone first.	यह फ़ाइल नई गद्दी से बनी है। पहले इस फ़ोन की गद्दी अपडेट करें।	આ ફાઇલ નવી ગદ્દીથી બની છે. પહેલાં આ ફોનની ગદ્દી અપડેટ કરો.
+Another khata on this phone is in the way.	इस फ़ोन पर दूसरा खाता बीच में आ रहा है।	આ ફોન પરનું બીજું ખાતું વચ્ચે આવે છે.
+The khata could not be saved on this phone.	खाता इस फ़ोन पर सेव नहीं हो सका।	ખાતું આ ફોન પર સેવ થઈ શક્યું નહીં.
+All these goods came back, so there is nothing to invoice.	यह सारा माल वापस आ गया, इसलिए बिल बनाने को कुछ नहीं है।	આ બધો માલ પાછો આવ્યો, તેથી બિલ બનાવવા જેવું કંઈ નથી.
+There is no dalali left to bill.	बिल बनाने के लिए कोई दलाली बाकी नहीं है।	બિલ બનાવવા માટે કોઈ દલાલી બાકી નથી.
+Set the bag weight to work out the dalali	दलाली निकालने के लिए बोरी का वज़न भरें	દલાલી કાઢવા માટે બોરીનું વજન ભરો
+A dalali bill already covers this sauda, so it cannot be cancelled.	इस सौदे का दलाली बिल बन चुका है, इसलिए यह रद्द नहीं हो सकता।	આ સોદાનું દલાલી બિલ બની ગયું છે, તેથી તે રદ થઈ શકે નહીં.
+Charges cannot be less than zero	खर्च शून्य से कम नहीं हो सकता	ખર્ચ શૂન્યથી ઓછો ન હોઈ શકે
+One slip can hold 30 kinds of goods	एक पर्ची में 30 तरह का माल आ सकता है	એક ચિઠ્ઠીમાં 30 જાતનો માલ આવી શકે
+Back up your khata	अपने खाते का बैकअप लें	તમારા ખાતાનો બેકઅપ લો
+I do both	मैं दोनों करता/करती हूँ	હું બંને કરું છું
+Never backed up	अब तक बैकअप नहीं लिया	હજી સુધી બેકઅપ લીધો નથી
+Last backup today	आखिरी बैकअप आज	છેલ્લો બેકઅપ આજે
+Last backup yesterday	आखिरी बैकअप कल	છેલ્લો બેકઅપ ગઈકાલે
+Last backup {} days ago	आखिरी बैकअप {} दिन पहले	છેલ્લો બેકઅપ {} દિવસ પહેલાં
+Only the owner can do this	यह सिर्फ़ मालिक कर सकते हैं	આ ફક્ત માલિક કરી શકે
+Ask the owner to sign in.	मालिक से लॉगिन करने को कहें।	માલિકને લૉગિન કરવા કહો.
+Backup	बैकअप	બેકઅપ
+If this phone is lost or broken, a backup brings your whole khata to a new one.	फ़ोन खो जाए या टूट जाए, तो बैकअप से पूरा खाता नए फ़ोन में आ जाता है।	ફોન ખોવાય કે તૂટે, તો બેકઅપથી આખું ખાતું નવા ફોનમાં આવી જાય છે.
+In your own khata, one tap makes a locked file. You keep it in Drive, WhatsApp or on a computer.	आपके अपने खाते में, एक टैप से ताला लगी फ़ाइल बनती है। उसे Drive, WhatsApp या कंप्यूटर में रखें।	તમારા પોતાના ખાતામાં, એક ટૅપથી તાળાવાળી ફાઇલ બને છે. તેને Drive, WhatsApp કે કમ્પ્યુટરમાં રાખો.
+New backup password	नया बैकअप पासवर्ड	નવો બેકઅપ પાસવર્ડ
+Choose a backup password	बैकअप का पासवर्ड चुनें	બેકઅપનો પાસવર્ડ પસંદ કરો
+Write it down somewhere safe. Nobody can open a backup without it, not even us.	इसे सुरक्षित जगह लिख लें। इसके बिना बैकअप कोई नहीं खोल सकता, हम भी नहीं।	તેને સલામત જગ્યાએ લખી લો. તેના વગર બેકઅપ કોઈ ખોલી શકે નહીં, અમે પણ નહીં.
+Backup password	बैकअप पासवर्ड	બેકઅપ પાસવર્ડ
+At least 8 letters or numbers. Not your Gaddi PIN or UPI PIN.	कम से कम 8 अक्षर या अंक। गद्दी PIN या UPI PIN न डालें।	ઓછામાં ઓછા 8 અક્ષર કે અંક. ગદ્દી PIN કે UPI PIN ન નાખો.
+Use at least 8 letters or numbers	कम से कम 8 अक्षर या अंक डालें	ઓછામાં ઓછા 8 અક્ષર કે અંક નાખો
+That password is too easy to guess	यह पासवर्ड आसानी से पकड़ा जा सकता है	આ પાસવર્ડ સહેલાઈથી પકડાઈ શકે છે
+The same password again	वही पासवर्ड दोबारा	એ જ પાસવર્ડ ફરીથી
+Save password	पासवर्ड सेव करें	પાસવર્ડ સેવ કરો
+Set the backup password	बैकअप का पासवर्ड रखें	બેકઅપનો પાસવર્ડ રાખો
+Keep the old one	पुराना ही रखें	જૂનો જ રાખો
+Making the backup…	बैकअप बन रहा है…	બેકઅપ બની રહ્યો છે…
+Back up now	अभी बैकअप लें	હમણાં બેકઅપ લો
+The file has every deal, khata line, bill and photo, locked with your password.	फ़ाइल में हर सौदा, खाते की लाइन, बिल और फ़ोटो है, आपके पासवर्ड के ताले में।	ફાઇલમાં દરેક સોદો, ખાતાની લાઇન, બિલ અને ફોટો છે, તમારા પાસવર્ડના તાળામાં.
+To bring it back	वापस लाने के लिए	પાછું લાવવા માટે
+Install Gaddi on the new phone. On the first screen tap “I have a Gaddi file”, choose the backup and type this password. Your number and PIN stay the same.	नए फ़ोन में गद्दी डालें। पहली स्क्रीन पर “मेरे पास गद्दी की फ़ाइल है” दबाएँ, बैकअप चुनें और यही पासवर्ड डालें। नंबर और PIN वही रहेंगे।	નવા ફોનમાં ગદ્દી નાખો. પહેલી સ્ક્રીન પર “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો, બેકઅપ પસંદ કરો અને આ જ પાસવર્ડ નાખો. નંબર અને PIN એ જ રહેશે.
+Change the backup password	बैकअप का पासवर्ड बदलें	બેકઅપનો પાસવર્ડ બદલો
+Older backups keep opening with the older password.	पुराने बैकअप पुराने पासवर्ड से ही खुलेंगे।	જૂના બેકઅપ જૂના પાસવર્ડથી જ ખૂલશે.
+Backup is ready	बैकअप तैयार है	બેકઅપ તૈયાર છે
+File	फ़ाइल	ફાઇલ
+Size	साइज़	સાઇઝ
+Keep it somewhere other than this phone.	इसे इस फ़ोन के बाहर कहीं रखें।	તેને આ ફોનની બહાર ક્યાંક રાખો.
+Send to Drive, WhatsApp or email	Drive, WhatsApp या ईमेल पर भेजें	Drive, WhatsApp કે ઇમેઇલ પર મોકલો
+Save the backup	बैकअप सेव करें	બેકઅપ સેવ કરો
+Save it in a folder	फ़ोल्डर में सेव करें	ફોલ્ડરમાં સેવ કરો
+Computer and Excel	कंप्यूटर और Excel	કમ્પ્યુટર અને Excel
+This month	इस महीने	આ મહિને
+Last month	पिछले महीने	ગયા મહિને
+This financial year	यह वित्तीय वर्ष	આ નાણાકીય વર્ષ
+Everything	सब कुछ	બધું
+That file is too large	फ़ाइल बहुत बड़ी है	ફાઇલ ખૂબ મોટી છે
+Khata in Excel	Excel में खाता	Excel માં ખાતું
+Balances, deals, khata entries and invoices, each on its own sheet. The file is not locked, so send it only to someone you trust.	बाकी, सौदे, खाते की एंट्री और बिल, सब अलग शीट पर। इस फ़ाइल पर ताला नहीं है, इसलिए भरोसे वाले को ही भेजें।	બાકી, સોદા, ખાતાની એન્ટ્રી અને બિલ, બધું અલગ શીટ પર. આ ફાઇલ પર તાળું નથી, તેથી ભરોસાપાત્ર વ્યક્તિને જ મોકલો.
+Make the Excel file	Excel फ़ाइल बनाएँ	Excel ફાઇલ બનાવો
+Send the Excel file	Excel फ़ाइल भेजें	Excel ફાઇલ મોકલો
+Bring your old parties in	पुरानी पार्टियाँ लाएँ	જૂની પાર્ટીઓ લાવો
+Take the list of parties and balances from your computer, in Excel or CSV. Gaddi adds each one with their opening balance. Nobody already in your khata is changed.	कंप्यूटर से पार्टियों और बाकी की सूची Excel या CSV में लें। गद्दी हर एक को उनकी पुरानी बाकी के साथ जोड़ती है। जो पहले से खाते में हैं, वे नहीं बदलते।	કમ્પ્યુટરમાંથી પાર્ટીઓ અને બાકીની યાદી Excel કે CSV માં લો. ગદ્દી દરેકને તેમની જૂની બાકી સાથે ઉમેરે છે. જે પહેલેથી ખાતામાં છે તે બદલાતા નથી.
+Choose the file	फ़ाइल चुनें	ફાઇલ પસંદ કરો
+Address	पता	સરનામું
+Give me an empty list to fill in	भरने के लिए खाली सूची दें	ભરવા માટે ખાલી યાદી આપો
+Printing	प्रिंट	પ્રિન્ટ
+Open any deal slip, invoice or statement and tap the printer. It goes to any printer your phone can reach, by Wi-Fi or cable.	कोई भी पर्ची, बिल या स्टेटमेंट खोलें और प्रिंटर दबाएँ। Wi-Fi या तार से जुड़े किसी भी प्रिंटर पर छपेगा।	કોઈ પણ ચિઠ્ઠી, બિલ કે સ્ટેટમેન્ટ ખોલો અને પ્રિન્ટર દબાવો. Wi-Fi કે વાયરથી જોડાયેલા કોઈ પણ પ્રિન્ટર પર છપાશે.
+Bring in {} party?	{} पार्टी जोड़ें?	{} પાર્ટી ઉમેરવી?
+Bring in {} parties?	{} पार्टियाँ जोड़ें?	{} પાર્ટીઓ ઉમેરવી?
+Check these two totals with your computer before you go on.	आगे बढ़ने से पहले ये दोनों जोड़ कंप्यूटर से मिला लें।	આગળ વધતાં પહેલાં આ બંને સરવાળા કમ્પ્યુટર સાથે મેળવી લો.
+{} left out	{} छोड़ दिए	{} છોડી દીધા
+Add them to my khata	मेरे खाते में जोड़ें	મારા ખાતામાં ઉમેરો
+Bring in a list	सूची जोड़ें	યાદી ઉમેરો
+{} added to your khata.	{} आपके खाते में जुड़े।	{} તમારા ખાતામાં ઉમેરાયા.
+{} added to your khata. {} were already here and were left alone.	{} आपके खाते में जुड़े। {} पहले से थे, उन्हें नहीं बदला।	{} તમારા ખાતામાં ઉમેરાયા. {} પહેલેથી હતા, તેમને બદલ્યા નથી.
+I could not find a column called Name. The first row should say Name, Phone, Type and Balance.	Name नाम का कॉलम नहीं मिला। पहली लाइन में Name, Phone, Type और Balance लिखें।	Name નામની કૉલમ મળી નહીં. પહેલી લાઇનમાં Name, Phone, Type અને Balance લખો.
+This is an old Excel file. Open it on the computer and save it as .xlsx or CSV.	यह पुरानी Excel फ़ाइल है। कंप्यूटर पर खोलकर .xlsx या CSV में सेव करें।	આ જૂની Excel ફાઇલ છે. કમ્પ્યુટર પર ખોલીને .xlsx કે CSV માં સેવ કરો.
+What the munim wrote	मुनीम ने क्या लिखा	મુનીમે શું લખ્યું
+Nothing yet	अभी कुछ नहीं	હજી કંઈ નથી
+When a munim writes a deal or a payment, it shows here for you to look over.	मुनीम कोई सौदा या भुगतान लिखेंगे, तो आपके देखने के लिए यहाँ दिखेगा।	મુનીમ કોઈ સોદો કે ચુકવણી લખશે, તો તમારા જોવા માટે અહીં દેખાશે.
+I have checked these	मैंने देख लिया	મેં જોઈ લીધું
+This lowers what someone owes you. Did the money or goods reach you?	इससे किसी का बाकी कम होता है। क्या पैसे या माल आप तक पहुँचे?	આનાથી કોઈનું બાકી ઓછું થાય છે. શું પૈસા કે માલ તમારા સુધી પહોંચ્યા?
+Set up a munim's phone	मुनीम का फ़ोन सेट करें	મુનીમનો ફોન સેટ કરો
+1. Send this file to {}	1. यह फ़ाइल {} को भेजें	1. આ ફાઇલ {} ને મોકલો
+Send the file	फ़ाइल भेजें	ફાઇલ મોકલો
+2. Call them and read out this code	2. उन्हें फ़ोन करके यह कोड बताएँ	2. તેમને ફોન કરીને આ કોડ જણાવો
+Do not write the code in the same chat as the file. Gaddi will not show it again.	कोड को फ़ाइल वाली चैट में न लिखें। गद्दी इसे दोबारा नहीं दिखाएगी।	કોડને ફાઇલવાળી ચૅટમાં ન લખો. ગદ્દી તેને ફરી બતાવશે નહીં.
+3. On their phone	3. उनके फ़ोन पर	3. તેમના ફોન પર
+Install Gaddi, tap “I have a Gaddi file”, choose this file and type the code. They sign in with the PIN you gave them.	गद्दी डालें, “मेरे पास गद्दी की फ़ाइल है” दबाएँ, यह फ़ाइल चुनें और कोड डालें। वे आपके दिए PIN से लॉगिन करेंगे।	ગદ્દી નાખો, “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો, આ ફાઇલ પસંદ કરો અને કોડ નાખો. તેઓ તમે આપેલા PIN થી લૉગિન કરશે.
+They can write on this phone with their own PIN. They can also have Gaddi on their own phone.	वे अपने PIN से इसी फ़ोन पर लिख सकते हैं। उनके अपने फ़ोन पर भी गद्दी चल सकती है।	તેઓ પોતાના PIN થી આ જ ફોન પર લખી શકે. તેમના પોતાના ફોન પર પણ ગદ્દી ચાલી શકે.
+Both phones work without internet. They send you what they wrote as a locked file on WhatsApp, and you add it here. They can never approve a payment.	दोनों फ़ोन बिना इंटरनेट चलते हैं। वे अपना लिखा ताला लगी फ़ाइल में WhatsApp पर भेजते हैं, और आप यहाँ जोड़ते हैं। वे भुगतान कभी मंज़ूर नहीं कर सकते।	બંને ફોન ઇન્ટરનેટ વગર ચાલે છે. તેઓ પોતાનું લખેલું તાળાવાળી ફાઇલમાં WhatsApp પર મોકલે છે, અને તમે અહીં ઉમેરો છો. તેઓ ચુકવણી ક્યારેય મંજૂર કરી શકતા નથી.
+Making the file…	फ़ाइल बन रही है…	ફાઇલ બની રહી છે…
+Set up their own phone	उनका अपना फ़ोन सेट करें	તેમનો પોતાનો ફોન સેટ કરો
+Their phone is linked. Numbers made there carry {}.	उनका फ़ोन जुड़ा है। वहाँ बने नंबरों में {} आता है।	તેમનો ફોન જોડાયેલો છે. ત્યાં બનેલા નંબરોમાં {} આવે છે.
+Add entries they sent	उनकी भेजी एंट्री जोड़ें	તેમણે મોકલેલી એન્ટ્રી ઉમેરો
+Working…	काम चल रहा है…	કામ ચાલે છે…
+Send them a fresh copy	उन्हें नई कॉपी भेजें	તેમને નવી કૉપી મોકલો
+A fresh copy shows them your newest balances. Add their entries first.	नई कॉपी में उन्हें ताज़ा बाकी दिखेगी। पहले उनकी एंट्री जोड़ लें।	નવી કૉપીમાં તેમને તાજી બાકી દેખાશે. પહેલાં તેમની એન્ટ્રી ઉમેરી લો.
+New phone? Set it up again	नया फ़ोन? फिर से सेट करें	નવો ફોન? ફરી સેટ કરો
+Remove {}	{} को हटाएँ	{} ને કાઢો
+Everything in this file was already in your khata.	इस फ़ाइल का सब कुछ पहले से आपके खाते में था।	આ ફાઇલનું બધું પહેલેથી તમારા ખાતામાં હતું.
+Added from {}'s phone	{} के फ़ोन से जुड़ा	{} ના ફોનમાંથી ઉમેરાયું
+the munim	मुनीम	મુનીમ
+Payments	भुगतान	ચુકવણી
+Other entries	दूसरी एंट्री	બીજી એન્ટ્રી
+Your own phone	आपका अपना फ़ोन	તમારો પોતાનો ફોન
+The owner has everything you wrote	आपका लिखा सब मालिक के पास है	તમારું લખેલું બધું માલિક પાસે છે
+{} new lines since the owner's last copy	मालिक की पिछली कॉपी के बाद {} नई लाइनें	માલિકની છેલ્લી કૉપી પછી {} નવી લાઇનો
+Send them to the owner at the end of the day. Sending twice does no harm.	दिन के अंत में मालिक को भेज दें। दो बार भेजने से कोई नुकसान नहीं।	દિવસના અંતે માલિકને મોકલી દો. બે વાર મોકલવાથી કોઈ નુકસાન નથી.
+Send my entries to the owner	मेरी एंट्री मालिक को भेजें	મારી એન્ટ્રી માલિકને મોકલો
+Send to the owner	मालिक को भेजें	માલિકને મોકલો
+Open the owner's fresh copy	मालिक की नई कॉपी खोलें	માલિકની નવી કૉપી ખોલો
+Leave the demo first, then open the file again.	पहले डेमो से बाहर आएँ, फिर फ़ाइल दोबारा खोलें।	પહેલાં ડેમોમાંથી બહાર આવો, પછી ફાઇલ ફરી ખોલો.
+Gaddi file	गद्दी की फ़ाइल	ગદ્દીની ફાઇલ
+To bring back a backup, log out first. Then tap “I have a Gaddi file” on the first screen.	बैकअप वापस लाने के लिए पहले लॉग आउट करें। फिर पहली स्क्रीन पर “मेरे पास गद्दी की फ़ाइल है” दबाएँ।	બેકઅપ પાછો લાવવા પહેલાં લૉગ આઉટ કરો. પછી પહેલી સ્ક્રીન પર “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો.
+File chosen. Choose another	फ़ाइल चुन ली। दूसरी चुनें	ફાઇલ પસંદ થઈ. બીજી પસંદ કરો
+Backup password, or the code from the owner	बैकअप पासवर्ड, या मालिक का दिया कोड	બેકઅપ પાસવર્ડ, અથવા માલિકે આપેલો કોડ
+Opening…	खुल रही है…	ખૂલી રહી છે…
+Open it	खोलें	ખોલો
+This file has a munim's entries. The owner opens it after signing in.	इस फ़ाइल में मुनीम की एंट्री हैं। मालिक लॉगिन करके इसे खोलें।	આ ફાઇલમાં મુનીમની એન્ટ્રી છે. માલિક લૉગિન કરીને તેને ખોલે.
+Backup made	बैकअप बना	બેકઅપ બન્યો
+Copy made	कॉपी बनी	કૉપી બની
+For	किसके लिए	કોના માટે
+This khata is already on this phone. The file will take its place, and anything written after {} will be missing.	यह खाता इस फ़ोन पर पहले से है। फ़ाइल इसकी जगह ले लेगी, और {} के बाद लिखा कुछ नहीं रहेगा।	આ ખાતું આ ફોન પર પહેલેથી છે. ફાઇલ તેની જગ્યા લેશે, અને {} પછી લખેલું કંઈ રહેશે નહીં.
+Enter the PIN for {} to replace it	बदलने के लिए {} का PIN डालें	બદલવા માટે {} નો PIN નાખો
+Putting it in place…	खाता रखा जा रहा है…	ખાતું મુકાઈ રહ્યું છે…
+Replace with this file	इस फ़ाइल से बदलें	આ ફાઇલથી બદલો
+Use this khata	यही खाता चलाएँ	આ જ ખાતું વાપરો
+You sign in with the same PIN as before.	आप पहले वाले PIN से ही लॉगिन करेंगे।	તમે પહેલાંના PIN થી જ લૉગિન કરશો.
+Hamali	हमाली	હમાલી
+Freight	भाड़ा	ભાડું
+Packing	पैकिंग	પૅકિંગ
+Other charges	दूसरे खर्च	બીજા ખર્ચ
+Check the goods read from the bill.	बिल से पढ़ा माल जाँच लें।	બિલમાંથી વાંચેલો માલ ચકાસી લો.
+Check the charges.	खर्च जाँच लें।	ખર્ચ ચકાસી લો.
+Take this off the slip	इसे पर्ची से हटाएँ	આને ચિઠ્ઠીમાંથી કાઢો
+These match the bill	ये बिल से मिलते हैं	આ બિલ સાથે મળે છે
+Fill in this line	यह लाइन भरें	આ લાઇન ભરો
+On the bill, not on the slip yet. Tap to finish it.	बिल में है, पर्ची में अभी नहीं। पूरा करने के लिए दबाएँ।	બિલમાં છે, ચિઠ્ઠીમાં હજી નથી. પૂરું કરવા દબાવો.
+Add “{}” to your goods	“{}” को अपने माल में जोड़ें	“{}” ને તમારા માલમાં ઉમેરો
+Add another item	और माल जोड़ें	બીજો માલ ઉમેરો
+{} items	{} तरह का माल	{} જાતનો માલ
+{} +{} more	{} +{} और	{} +{} વધુ
+Charged by	दलाली का तरीका	દલાલીની રીત
+Percent	प्रतिशत	ટકા
+Per bag	प्रति बोरी	બોરી દીઠ
+From the buyer (%)	खरीदार से (%)	ખરીદનાર પાસેથી (%)
+From the buyer (₹ per bag)	खरीदार से (₹ प्रति बोरी)	ખરીદનાર પાસેથી (₹ બોરી દીઠ)
+From the buyer (₹ per quintal)	खरीदार से (₹ प्रति क्विंटल)	ખરીદનાર પાસેથી (₹ ક્વિન્ટલ દીઠ)
+From the seller (%)	बेचने वाले से (%)	વેચનાર પાસેથી (%)
+From the seller (₹ per bag)	बेचने वाले से (₹ प्रति बोरी)	વેચનાર પાસેથી (₹ બોરી દીઠ)
+From the seller (₹ per quintal)	बेचने वाले से (₹ प्रति क्विंटल)	વેચનાર પાસેથી (₹ ક્વિન્ટલ દીઠ)
+Dalali rate (₹ per bag)	दलाली दर (₹ प्रति बोरी)	દલાલી દર (₹ બોરી દીઠ)
+Dalali rate (₹ per quintal)	दलाली दर (₹ प्रति क्विंटल)	દલાલી દર (₹ ક્વિન્ટલ દીઠ)
+{} per bag × 2	{} प्रति बोरी × 2	{} બોરી દીઠ × 2
+{} per quintal × 2	{} प्रति क्विंटल × 2	{} ક્વિન્ટલ દીઠ × 2
+{} per bag	{} प्रति बोरी	{} બોરી દીઠ
+Same rate for both	दोनों की एक ही दर	બંનેનો એક જ દર
+The seller pays a different rate	बेचने वाले की दर अलग है	વેચનારનો દર અલગ છે
+Set the weight of one bag to work out the dalali.	दलाली निकालने के लिए एक बोरी का वज़न भरें।	દલાલી કાઢવા એક બોરીનું વજન ભરો.
+Your margin on {}	{} पर आपका मुनाफ़ा	{} પર તમારો નફો
+Add delivery day, payment day, charges, photo or broker	डिलीवरी, भुगतान का दिन, खर्च, फ़ोटो या दलाल जोड़ें	ડિલિવરી, ચુકવણીનો દિવસ, ખર્ચ, ફોટો કે દલાલ ઉમેરો
+Charges added to this slip	इस पर्ची में जुड़ने वाला खर्च	આ ચિઠ્ઠીમાં ઉમેરાતો ખર્ચ
+Charges	खर्च	ખર્ચ
+Charges (₹)	खर्च (₹)	ખર્ચ (₹)
+Leave empty if there are none	न हो तो खाली छोड़ें	ન હોય તો ખાલી રાખો
+Print this slip	यह पर्ची छापें	આ ચિઠ્ઠી છાપો
+Print	छापें	છાપો
+{}: GST will be added to the khata.	{}: GST खाते में जुड़ेगा।	{}: GST ખાતામાં ઉમેરાશે.
+Open a Gaddi file	गद्दी की फ़ाइल खोलें	ગદ્દીની ફાઇલ ખોલો
+A backup of your khata, or the file your owner sent you.	आपके खाते का बैकअप, या मालिक की भेजी फ़ाइल।	તમારા ખાતાનો બેકઅપ, અથવા માલિકે મોકલેલી ફાઇલ.
+I have a Gaddi file	मेरे पास गद्दी की फ़ाइल है	મારી પાસે ગદ્દીની ફાઇલ છે
+Look over the munim's work	मुनीम का काम देख लें	મુનીમનું કામ જોઈ લો
+{} new, {} lower what someone owes	{} नए, {} से किसी का बाकी कम होता है	{} નવા, {} થી કોઈનું બાકી ઓછું થાય છે
+{} new	{} नए	{} નવા
+Best seller today: {}	आज सबसे अच्छा बेचने वाला: {}	આજે સૌથી સારો વેચનાર: {}
+{} wants {}	{} को {} चाहिए	{} ને {} જોઈએ છે
+Balance from your old khata (₹)	पुराने खाते की बाकी (₹)	જૂના ખાતાની બાકી (₹)
+Leave empty if there is none	न हो तो खाली छोड़ें	ન હોય તો ખાલી રાખો
+They owe you	उनसे लेना है	તેમની પાસેથી લેવાના
+You owe them	उन्हें देना है	તેમને આપવાના
+Send statement	स्टेटमेंट भेजें	સ્ટેટમેન્ટ મોકલો
+Make dalali bill, {}	दलाली बिल बनाएँ, {}	દલાલી બિલ બનાવો, {}
+Dalali bills	दलाली बिल	દલાલી બિલ
+One deal, with a buyer and a seller	एक सौदा, खरीदार और बेचने वाले के साथ	એક સોદો, ખરીદનાર અને વેચનાર સાથે
+Sauda reports	सौदों की रिपोर्ट	સોદાની રિપોર્ટ
+Safe and on the computer	सुरक्षा और कंप्यूटर	સલામતી અને કમ્પ્યુટર
+Excel files, printing, and bringing old parties in	Excel फ़ाइल, प्रिंट, और पुरानी पार्टियाँ लाना	Excel ફાઇલ, પ્રિન્ટ, અને જૂની પાર્ટીઓ લાવવી
+Look over their deals and payments	उनके सौदे और भुगतान देखें	તેમના સોદા અને ચુકવણી જુઓ
+Gaddi {}. Gaddi itself has no internet access. Records are encrypted on this phone, and in every backup; bill photos are kept in the app's private storage.	गद्दी {}। गद्दी का अपना इंटरनेट नहीं है। रिकॉर्ड इस फ़ोन पर और हर बैकअप में ताले में रहते हैं; बिल की फ़ोटो ऐप की निजी जगह में रहती हैं।	ગદ્દી {}. ગદ્દીનું પોતાનું ઇન્ટરનેટ નથી. રેકૉર્ડ આ ફોન પર અને દરેક બેકઅપમાં તાળામાં રહે છે; બિલના ફોટા ઍપની ખાનગી જગ્યામાં રહે છે.
+Dalali is charged by	दलाली का तरीका	દલાલીની રીત
+GST on your dalali (%)	आपकी दलाली पर GST (%)	તમારી દલાલી પર GST (%)
+Added on your dalali bills. Leave empty if none, and ask your accountant.	दलाली बिल में जुड़ता है। न हो तो खाली छोड़ें, और अपने CA से पूछें।	દલાલી બિલમાં ઉમેરાય છે. ન હોય તો ખાલી રાખો, અને તમારા CA ને પૂછો.
+Business address	दुकान का पता	દુકાનનું સરનામું
+Printed on invoices	बिल पर छपता है	બિલ પર છપાય છે
+Bank details for payment	भुगतान के लिए बैंक की जानकारी	ચુકવણી માટે બૅન્કની માહિતી
+Printed on invoices, like: HDFC Vashi, A/c 501…, IFSC HDFC0…	बिल पर छपता है, जैसे: HDFC Vashi, A/c 501…, IFSC HDFC0…	બિલ પર છપાય છે, જેમ કે: HDFC Vashi, A/c 501…, IFSC HDFC0…
+Filled in on each sauda, and worked out on deals through other brokers	हर सौदे में भरती है, और दूसरे दलालों वाले सौदों पर निकलती है	દરેક સોદામાં ભરાય છે, અને બીજા દલાલો દ્વારા થયેલા સોદા પર ગણાય છે
+Record the purchase from this bill	इस बिल से खरीद लिखें	આ બિલમાંથી ખરીદી લખો
+Only if you agreed to buy these goods at these rates. Gaddi then checks the bill against what you record.	तभी, जब आपने यह माल इसी भाव पर लेना तय किया था। गद्दी फिर बिल को आपकी लिखी खरीद से मिलाती है।	ત્યારે જ, જ્યારે તમે આ માલ આ જ ભાવે લેવાનું નક્કી કર્યું હતું. ગદ્દી પછી બિલને તમારી લખેલી ખરીદી સાથે મેળવે છે.
+Let a munim make entries, here or on their own phone	मुनीम को एंट्री करने दें, यहाँ या उनके अपने फ़ोन पर	મુનીમને એન્ટ્રી કરવા દો, અહીં અથવા તેમના પોતાના ફોન પર
+{}, own phone linked	{}, अपना फ़ोन जुड़ा है	{}, પોતાનો ફોન જોડાયેલો છે
+They sign in on this phone, or on their own. Tap their name to set up their phone or add what they sent.	वे इस फ़ोन पर या अपने फ़ोन पर लॉगिन करते हैं। उनका फ़ोन सेट करने या उनकी भेजी एंट्री जोड़ने के लिए नाम दबाएँ।	તેઓ આ ફોન પર અથવા પોતાના ફોન પર લૉગિન કરે છે. તેમનો ફોન સેટ કરવા કે તેમણે મોકલેલી એન્ટ્રી ઉમેરવા નામ દબાવો.
+Their own phone still has the last copy you sent. Ask them to delete Gaddi from it.	उनके फ़ोन में आपकी भेजी आखिरी कॉपी अब भी है। उनसे कहें कि गद्दी हटा दें।	તેમના ફોનમાં તમે મોકલેલી છેલ્લી કૉપી હજી છે. તેમને કહો કે ગદ્દી કાઢી નાખે.
+Saved in the folder	फ़ोल्डर में सेव हो गया	ફોલ્ડરમાં સેવ થઈ ગયું
+The Excel file is ready	Excel फ़ाइल तैयार है	Excel ફાઇલ તૈયાર છે
+Without {}, because its cost is not known.	{} को छोड़कर, क्योंकि उसकी लागत पता नहीं।	{} સિવાય, કારણ કે તેની કિંમત ખબર નથી.
+Backup made {}, for {}. Deals: {}, people: {}.	बैकअप {} को बना, {} के लिए। सौदे: {}, लोग: {}।	બેકઅપ {} એ બન્યો, {} માટે. સોદા: {}, લોકો: {}.
+Copy made {}, for {}. Deals: {}, people: {}.	कॉपी {} को बनी, {} के लिए। सौदे: {}, लोग: {}।	કૉપી {} એ બની, {} માટે. સોદા: {}, લોકો: {}.
+This khata is already on this phone. Anything written after {} will be missing.	यह खाता इस फ़ोन पर पहले से है। {} के बाद लिखा कुछ नहीं रहेगा।	આ ખાતું આ ફોન પર પહેલેથી છે. {} પછી લખેલું કંઈ રહેશે નહીં.

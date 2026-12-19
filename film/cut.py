@@ -5,6 +5,7 @@ late=lambda t:round(t+(A if t>=26 else 0)+(B if t>=123.1 else 0),3)  # moves eve
 LEN=late(156); S0=19.9
 VO=dict(a1=1.2,a2=5.3,b1=10.3,b2=15.2,c1=20.5,d1=26.8,e1=33.4,e2=40.0,w1=48.0,f1=54.4,f2=61.6,f3=68.0,g1=75.0,g2=79.3,g3=85.0,g4=91.4,r1=97.9,note=102.9,r2=110.2,r3=117.3,h1=124.4,h2=134.6,i1=141.9,j1=149.3)
 T=lambda c,n=0:json.load(open(f"{H}/clips/{c}.json"))["taps"][n][0]
+M0=0
 VO={k:late(t) for k,t in VO.items()}; VO.update(ro=24.6,k1=129.3,k2=136.0,k3=141.4)
 # (film time, clip, from, to): plays at natural speed, then holds its last frame until the next cut.
 CUT=[(19.9,"login",0,.1),(26.3,"deal",0,.2),(29.9,"deal",.9,4.1),(33.2,"deal",4.1,5.0),(35.4,"deal",5.9,8.0),(39.7,"deal",8.2,9.8),(43.4,"deal",12.2,14.45),(46.9,"deal",14.45,16.2),(49.4,"sendslip",T("sendslip")-.4,T("sendslip")+.3),
@@ -13,7 +14,7 @@ CUT=[(19.9,"login",0,.1),(26.3,"deal",0,.2),(29.9,"deal",.9,4.1),(33.2,"deal",4.
 (97.4,"remind",T("remind")-.15,T("remind")+1.0),(99.8,"remind",T("remind",1)-.15,T("remind",1)+1.1),(102.2,"remind",T("remind",2)-.3,T("remind",2)+.8),(110.4,"remind",T("remind",3)-.3,T("remind",3)+.3),
 (112.75,"tongues",T("tongues")-.3,T("tongues")+.55),(113.65,"tongues",T("tongues",1)-.3,T("tongues",1)+.55),(114.7,"tongues",T("tongues",2)-.3,T("tongues",2)+.7),
 (117.0,"sendslip",T("sendslip")-.5,T("sendslip")+.3),(118.0,"invoice",T("invoice")-.3,T("invoice")+.4),(118.95,"rates",T("rates")-.25,T("rates")+1.2),
-(124.0,"compare",.8,2.2),(125.3,"stock",.8,2.1),(126.3,"dalali",.8,2.2),(127.1,"reports",.8,4.0),(128.2,"party",.8,4.4),(130.2,"audit",.8,3.9),(131.6,"langset",0,3.5),(134.3,"login",2.75,3.4)]
+(124.0,"many",M0,M0+1.9),(126.0,"reports",.8,4.0),(127.1,"party",.8,4.4),(128.7,"backup",0,2.2),(130.95,"excel",0,1.6),(132.7,"audit",.8,3.9),(133.5,"langset",0,3.5),(134.3,"login",2.75,3.4)]
 S1=late(140.4)
 CUT=sorted([(late(c[0]),*c[1:]) for c in CUT]+[(24.1,"role",.2,6.2),(128.5,"bsauda",0,.1),(129.6,"bsauda",.5,2.0),(130.6,"bsauda",2.6,4.6),(132.5,"bsauda",5.2,6.4),(135.2,"bmatch",.5,2.15),(140.9,"bremind",.3,1.9),(143.4,"bremind",2.0,3.55)])
 SFX=[(late(t),k) for t,k in [(19.5,"whoosh"),(45.2,"warn"),(50.9,"ping"),(57.1,"scan"),(65.0,"pay"),(69.9,"pay2"),(76.4,"block"),(80.0,"scan"),(88.2,"hold"),(111.6,"ping"),(117.9,"ping"),(118.7,"ping"),(119.8,"ping"),(149.2,"bell")]]+[(132.8,"pay2"),(137.0,"ping")]
