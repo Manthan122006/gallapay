@@ -43,6 +43,9 @@ import com.axiom.gaddi.rules.*
     card("Broker", "दलाल", R.drawable.ic_handshake, "I bring buyers and sellers together", "You earn the dalali", listOf("One sauda, with both buyer and seller", "Match who wants with who has", "Dalali and payments followed up"))
 }
 
+/** Someone who traded before becoming a broker is still owed for goods, and that must not be called dalali. */
+fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.SAUDA }) "Dalali to collect" else "To collect"
+
 /** The broker's day: no stock and no bills, only who to bring together and whose money to chase. */
 @Composable fun BrokerAaj(open: (String) -> Unit) {
     val vm: HomeVm = hiltViewModel(); val b by vm.business.collectAsStateWithLifecycle(null); val parties by vm.parties.collectAsStateWithLifecycle(null); val inbox by vm.inbox.collectAsStateWithLifecycle(emptyList()); val ledger by vm.ledger.collectAsStateWithLifecycle(emptyList()); val dues by vm.dues.collectAsStateWithLifecycle(emptyList())
@@ -52,7 +55,7 @@ import com.axiom.gaddi.rules.*
     Page(hello ?: "Aaj", color = Ink.Navy, hero = {
         Soft(listOf(b?.name.orEmpty(), today().format(dates("EEEE d MMMM"))).filter { it.isNotEmpty() }.joinToString(", "), color = Ink.Mist); Spacer(Modifier.height(4.dp)); Tarazu(1, 1, say = "Buyer and seller, balanced")
         Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f).tap("Open dalali to collect") { open("dues") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft("Dalali to collect", color = Ink.Mist); Rolling(get, AmountStyle, Ink.Mint) }
+            Column(Modifier.weight(1f).tap("Open dalali to collect") { open("dues") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft(toCollect(deals), color = Ink.Mist); Rolling(get, AmountStyle, Ink.Mint) }
             // What the broker earns is the owner's to see, like a trader's profit.
             if (a.staff) Column(Modifier.weight(1f).tap("Open payments to follow") { open("unsettled") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft("Buyers to pay sellers", color = Ink.Mist); Rolling(wait.sumOf { it.deal.amountPaise }, AmountStyle, Color.White) }
             else Column(Modifier.weight(1f).tap("Open dalali earned") { open("dalali") }, horizontalAlignment = Alignment.CenterHorizontally) { Soft("Earned this month", color = Ink.Mist); Rolling(earned, AmountStyle, Color.White) }
@@ -69,7 +72,7 @@ import com.axiom.gaddi.rules.*
         Heading("Needs you")
         val rows = late.take(5).map { d -> Todo("${d.partyName} has not paid ${d.sellerName}", "${d.deal.slipNo}, ${Money.format(d.deal.amountPaise)}, ${dayWord(d.deal.dueDay!!)}", R.drawable.ic_event, Ink.Warn, "deal/${d.deal.id}", Look("LATE", Ink.Warn, R.drawable.ic_warning)) } +
             fresh.take(5).map { i -> Todo(i.title, i.line, i.icon, Ink.Navy, "item/${i.id}") } +
-            listOfNotNull(if (ask.isEmpty()) null else Todo(if (ask.size == 1) "Remind ${ask[0].party.name}" else "Remind ${ask.size} people", "${Money.format(ask.sumOf { it.totalPaise })} dalali to collect", R.drawable.ic_notifications, Ink.Navy, "dues"))
+            listOfNotNull(if (ask.isEmpty()) null else Todo(if (ask.size == 1) "Remind ${ask[0].party.name}" else "Remind ${ask.size} people", "${Money.format(ask.sumOf { it.totalPaise })} to collect", R.drawable.ic_notifications, Ink.Navy, "dues"))
         if (rows.isEmpty()) Panel { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Column { Text("Nothing waiting", style = MaterialTheme.typography.titleMedium); Soft("New orders, rates and late payments will show here.") } } } else Ledger(rows) { t -> Line(t.title, t.sub, icon = t.icon, tint = t.tint, trailing = { if (t.look != null) StatusChip(t.look) else Ico(R.drawable.ic_chevron_right, null, Ink.Soft) }, onClick = { open(t.to) }) }
         Heading("Aaj ki dori", end = "Reports") { open("reports") }
         Panel { Row { Column(Modifier.weight(1f)) { Soft("Saude"); Rolling(t.saudaPaise, MaterialTheme.typography.titleLarge, Ink.Text) }; if (!a.staff) Column(Modifier.weight(1f)) { Soft("Dalali"); Rolling(t.dalaliPaise, MaterialTheme.typography.titleLarge, Ink.Pay) }; Column(Modifier.weight(1f)) { Soft("Money in"); Rolling(t.inPaise, MaterialTheme.typography.titleLarge, Ink.Text) } }
@@ -139,7 +142,7 @@ import com.axiom.gaddi.rules.*
         Panel { Soft("Dalali from ${deals.size} saude"); Amount(deals.sumOf { it.deal.allDalali }, Ink.Pay); Soft("${Money.format(deals.sumOf { it.deal.amountPaise })} of goods moved through you") }
         Heading("Where your dalali comes from"); Chips(listOf("Buyer", "Seller", "Goods"), by, { it }) { by = it }
         if (rows.isEmpty()) Soft("This fills in after your first sauda.") else Panel { val m = rows.maxOf { it.second }.coerceAtLeast(1); rows.take(8).forEach { (k, v, n) -> BarRow(k, v, m, "${Money.format(v)}, $n ${if (n == 1) "sauda" else "saude"}", Ink.Pay) } }
-        Heading("Still open"); Panel { val c = dues.sumOf { it.totalPaise }; val w = wait.sumOf { it.deal.amountPaise }; Fact("Dalali to collect", Money.format(c), true); Fact("Buyers still to pay sellers", Money.format(w), true); Soft("The second figure is not your money. It shows how much you are following up.") }
+        Heading("Still open"); Panel { val c = dues.sumOf { it.totalPaise }; val w = wait.sumOf { it.deal.amountPaise }; Fact(toCollect(all.orEmpty()), Money.format(c), true); Fact("Buyers still to pay sellers", Money.format(w), true); Soft("The second figure is not your money. It shows how much you are following up.") }
         if (dues.isNotEmpty()) Second("See who owes dalali") { open("dues") }
     }
 }

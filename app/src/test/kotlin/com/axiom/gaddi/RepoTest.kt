@@ -284,7 +284,7 @@ class RepoTest {
         deal(sauda(b, good, i).copy(orderId = o)); assertTrue("a made sauda closes the order", ops.matches().first().isEmpty())
     }
     @Test fun roleCanChangeButOldDealsStay() = runBlocking {
-        val b = buyer(null); val i = moong(); deal(form(b, i)); repo.setRole(true); assertEquals("Broker", db.dao().businessNow()!!.role); assertEquals(27_600_00L, owed(b)); fails { munim().setRole(false) }; repo.setRole(false); deal(form(b, i)); assertEquals(55_200_00L, owed(b))
+        val b = buyer(null); val i = moong(); deal(form(b, i)); repo.setRole(true); assertEquals("Broker", db.dao().businessNow()!!.role); assertEquals(27_600_00L, owed(b)); fails { munim().setRole(false) }; assertEquals("money for goods is not called dalali", "To collect", com.axiom.gaddi.ui.toCollect(db.dao().deals().first())); repo.setRole(false); deal(form(b, i)); assertEquals(55_200_00L, owed(b))
     }
     @Test fun brokerDemoAddsUp() = runBlocking {
         val x = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GaddiDb::class.java).allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build(); val r = Repo(x, x.dao()); Practice(x, x.dao(), r).fill(broker = true); val ops = Ops(x, x.dao(), r)
