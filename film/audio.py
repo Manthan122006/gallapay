@@ -50,7 +50,7 @@ def music():
     out=[]
     for n in("Vadodora","Vadodora Chill Mix"):
         r=subprocess.run([cut.FF,"-loglevel","error","-i",f"{H}/audio/music/{n}.mp3","-af",f"atempo={UP}","-ar",str(SR),"-ac","2","-f","f32le","-"],capture_output=True).stdout; x=np.frombuffer(r,np.float32).reshape(-1,2).astype(float)
-        bar=240/BPM/UP; t0=2.531/UP; a=int(t0*SR); b=int((t0+50*bar)*SR); c=int((t0+58*bar)*SR); f=int(.03*SR); h=x[a:b+f].copy(); g=x[c:].copy(); w=np.linspace(0,1,f)[:,None]
+        bar=240/BPM/UP; t0=2.531/UP; a=int(t0*SR); b=int((t0+50*bar)*SR); c=int((t0+54*bar)*SR); f=int(.03*SR); h=x[a:b+f].copy(); g=x[c:].copy(); w=np.linspace(0,1,f)[:,None]
         h[-f:]=h[-f:]*(1-w)+g[:f]*w; x=np.concatenate([h,g[f:]])[:N]; out.append(x/np.sqrt((x[:60*SR]**2).mean())*.13)
     return out
 def main():
@@ -70,6 +70,7 @@ def main():
         if x[0]>24: add(f,fx("soft" if len(x)>3 else "tap"),x[0],.55)
     for i,t in enumerate(CHAOS): add(f,fx("ping" if i%3 else "buzz"),t,.45+.03*i,R.uniform(-.7,.7))
     for t in(24.4,26.0,32.6,39.0,53.4,73.4,97.0,116.4,123.6,140.2,148.2): add(f,fx("whoosh"),cut.late(t)-.35,.42)
+    for t in(128.5,141.5): add(f,fx("whoosh"),t-.35,.42)
     f=verb(f,.14); v2=np.stack([v,v],1)+.035*np.stack([fftconvolve(v,ir[:,c])[:N] for c in(0,1)],1)
     def out(x,name): sf.write("/tmp/gaddi_mix.wav",np.tanh(x),SR); subprocess.run([cut.FF,"-y","-loglevel","error","-i","/tmp/gaddi_mix.wav","-af","loudnorm=I=-14:TP=-1.2:LRA=9","-ar","48000",H+"/assets/"+name],check=True)
     out(v2*1.25+m+a*(1-.4*talk)[:,None]+f*(1-.2*talk)[:,None],"mix.wav")

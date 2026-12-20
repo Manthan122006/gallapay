@@ -133,5 +133,10 @@
   "id": "j1",
   "hi": "गद्दी। बिज़नेस का भरोसा, एक नज़र में।",
   "en": "Gaddi. Business ka Bharosa, Ek Nazar Mein."
+ },
+ {
+  "id": "q1",
+  "hi": "और पैसे लेने हैं? बिल का क्यूआर दिखाइए। / रकम पहले से भरी है। ग्राहक अपने यूपीआई ऐप से स्कैन करे। / और पैसे आते ही, खाते में लिख लीजिए।",
+  "en": "Time to get paid? Show the QR on the bill. The amount is already in it, so the buyer scans it with their UPI app. When the money arrives, write it in the khata."
  }
 ]

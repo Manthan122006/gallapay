@@ -1,6 +1,6 @@
 # Gaddi film
 
-The product film, 2:59, narrated in Hinglish with English captions. The finished videos are in `../outputs`.
+The product film, 3:12, narrated in Hinglish with English captions. The finished videos are in `../outputs`.
 
 | File | What it is |
 |---|---|
@@ -43,10 +43,11 @@ Music: "Vadodora" and "Vadodora Chill Mix" by Kevin MacLeod (incompetech.com), l
 | 1:43.1 | किसी के पैसे बाकी हैं? अब गद्दी खुद बोलकर याद दिलाती है। | Someone owes you money? Now Gaddi speaks the reminder for you. |
 | 1:55.4 | यही आवाज़ सीधे वॉट्सऐप पर भेजिए। हिंदी, गुजराती, मराठी, या इंग्लिश में। | Send that voice straight to WhatsApp. In Hindi, Gujarati, Marathi or English. |
 | 2:02.5 | डील स्लिप, इनवॉइस, आज का भाव। सब कुछ वॉट्सऐप पर शेयर कीजिए। | Deal slips, invoices, today's rates. Share it all on WhatsApp. |
-| 2:09.3 | और अगर आप ब्रोकर हैं? एक सौदे में दोनों तरफ़, और दलाली का हिसाब अपने आप। | And if you are a broker? Both sides in one sauda, and the dalali worked out by itself. |
-| 2:16.0 | किसको माल चाहिए, और किसके पास है, गद्दी मिलान दिखाती है। | Who wants goods, and who has them: Gaddi shows the match. |
-| 2:21.4 | और खरीदार ने पैसे नहीं दिए, तो याद भी दिलाती है। | And if the buyer has not paid, it helps you remind them. |
-| 2:27.1 | एक पर्ची में कई माल। मुनाफ़ा, और हर ग्राहक का पूरा खाता। फ़ोन खो जाए, तो बैकअप तैयार। और कंप्यूटर के लिए, एक्सेल भी। | Several goods on one slip. Profit, and every buyer's khata. Lost your phone? The backup is ready. And Excel, for the computer. |
-| 2:37.3 | मुनीम अपने फ़ोन से भी एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता। | The munim can make entries from their own phone too, but cannot approve a payment. |
-| 2:44.6 | कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में। | Less confusion. Safer decisions. And full control, in your hands. |
-| 2:52.0 | गद्दी। बिज़नेस का भरोसा, एक नज़र में। | Gaddi. Business ka Bharosa, Ek Nazar Mein. |
+| 2:09.1 | और पैसे लेने हैं? बिल का क्यूआर दिखाइए। रकम पहले से भरी है। ग्राहक अपने यूपीआई ऐप से स्कैन करे। और पैसे आते ही, खाते में लिख लीजिए। | Time to get paid? Show the QR on the bill. The amount is already in it, so the buyer scans it with their UPI app. When the money arrives, write it in the khata. |
+| 2:22.3 | और अगर आप ब्रोकर हैं? एक सौदे में दोनों तरफ़, और दलाली का हिसाब अपने आप। | And if you are a broker? Both sides in one sauda, and the dalali worked out by itself. |
+| 2:29.0 | किसको माल चाहिए, और किसके पास है, गद्दी मिलान दिखाती है। | Who wants goods, and who has them: Gaddi shows the match. |
+| 2:34.4 | और खरीदार ने पैसे नहीं दिए, तो याद भी दिलाती है। | And if the buyer has not paid, it helps you remind them. |
+| 2:40.1 | एक पर्ची में कई माल। मुनाफ़ा, और हर ग्राहक का पूरा खाता। फ़ोन खो जाए, तो बैकअप तैयार। और कंप्यूटर के लिए, एक्सेल भी। | Several goods on one slip. Profit, and every buyer's khata. Lost your phone? The backup is ready. And Excel, for the computer. |
+| 2:50.3 | मुनीम अपने फ़ोन से भी एंट्री कर सकता है, लेकिन पेमेंट की मंज़ूरी नहीं दे सकता। | The munim can make entries from their own phone too, but cannot approve a payment. |
+| 2:57.6 | कम उलझन। सुरक्षित फ़ैसले। और पूरा कंट्रोल, आपके हाथ में। | Less confusion. Safer decisions. And full control, in your hands. |
+| 3:05.0 | गद्दी। बिज़नेस का भरोसा, एक नज़र में। | Gaddi. Business ka Bharosa, Ek Nazar Mein. |
