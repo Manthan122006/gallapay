@@ -292,8 +292,9 @@ data class OrderState(
     val log by remember(id) { dao.auditOf(id) }.collectAsStateWithLifecycle(emptyList()); var rated by remember { mutableStateOf<Quality?>(null) }; var sheet by remember { mutableStateOf<String?>(null) }; var first by remember { mutableStateOf(fresh) }; var bag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { rated = dao.ratingOf(id)?.rating }
     val all = goods?.ifEmpty { null } ?: return Loading(); val biz = b ?: return Loading(); val r = all[0]; val deal = r.deal; val sum = Slip.total(all); val whole = all.slips().firstOrNull() ?: r; val many = all.size > 1; val sale = deal.kind == DealKind.SALE; val sauda = deal.kind == DealKind.SAUDA; val done = events.map { it.step }.toSet()
-    val qr = remember(all, biz.name) { Slip.qr(Slip.qrText(all, biz.name), 480).asImageBitmap() }
-    fun file() = Slip.pdf(c, all, biz.name, Mode.isPractice(c))
+    val book by remember(deal.partyId) { dao.ledger(deal.partyId) }.collectAsStateWithLifecycle(emptyList()); val pay by produceState<PayMe?>(null, book, biz, all) { value = if (sale) vm.ops.payMe(deal.partyId, setOf(deal.id), deal.slipNo) else null }
+    val qr = remember(all, biz.name, pay) { Slip.qr(pay?.link ?: Slip.qrText(all, biz.name), 480).asImageBitmap() }
+    suspend fun file() = Slip.pdf(c, all, biz.name, Mode.isPractice(c), if (sale) vm.ops.payMe(deal.partyId, setOf(deal.id), deal.slipNo) else null)
     val reply = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.act { vm.ops.step(id, DealStep.REPLY, "", Papers.keep(c, u)) } }
     Page(if (sauda) "Sauda" else if (sale) "Deal slip" else "Purchase", back, color = Ink.Navy, actions = { if (deal.cancelledAt == null) IconButton({ vm.act { Slip.print(a, file()) } }) { Ico(R.drawable.ic_print, "Print this slip") } }, hero = {
         Printed(first) { Parchi {
@@ -303,7 +304,7 @@ data class OrderState(
             deal.chargesPaise?.let { Fact(deal.chargesNote ?: "Charges", Money.format(it), true) }
             deal.deliverDay?.let { Fact("Delivery by", LocalDate.ofEpochDay(it).format(dayFormat), true) }; deal.dueDay?.let { Fact("Payment by", LocalDate.ofEpochDay(it).format(dayFormat), true) }
             Perforation()
-            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Soft("Total"); Text(Money.format(sum), color = Ink.Navy, style = AmountStyle); Soft(if (many) "${all.size} items" else Trade.lineTotal(deal.qtyMilli, deal.unit, deal.ratePaise, deal.rateUnit, deal.bagGrams).explanation) }; Image(qr, "QR code with the details of this slip", Modifier.size(92.dp)) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Soft("Total"); Text(Money.format(sum), color = Ink.Navy, style = AmountStyle); Soft(if (many) "${all.size} items" else Trade.lineTotal(deal.qtyMilli, deal.unit, deal.ratePaise, deal.rateUnit, deal.bagGrams).explanation) }; if (pay == null) Image(qr, "QR code with the details of this slip", Modifier.size(92.dp)) else Column(Modifier.tap("Show the payment QR") { sheet = "pay" }, horizontalAlignment = Alignment.CenterHorizontally) { Image(qr, "Payment QR for any UPI app", Modifier.size(92.dp)); Text("Scan to pay", color = Ink.Navy, style = MaterialTheme.typography.labelSmall) } }
         } }
     }, bottom = {
         Problem(vm.problem)
@@ -313,6 +314,7 @@ data class OrderState(
         if (deal.cancelledAt != null) { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Look("CANCELLED", Ink.Block, R.drawable.ic_block)) }
             Panel(edge = Ink.Block) { Text("This deal no longer counts in the khata, stock or reports. It stays here for the record.", style = MaterialTheme.typography.titleMedium); Soft(stamp(deal.cancelledAt)); log.lastOrNull { "cancelled" in it.text }?.let { Text(it.text, style = MaterialTheme.typography.bodySmall) } }; return@Page }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_check_circle, null, Ink.Pay); Text(if (sauda) "Saved. Only your dalali is in the khata, not the price of the goods." else "Saved in khata. ${if (sale) "${r.partyName} owes" else "You owe ${r.partyName}"} ${Money.format(sum - returns.sumOf { it.amountPaise })} for this.") }
+        if (sale && biz.upiId == null && !a.staff) Panel(edge = Ink.Thread, onClick = { open("settings") }) { Text("Let buyers scan this bill and pay", style = MaterialTheme.typography.titleMedium); Soft("Add your UPI ID in Settings. The QR then opens GPay, PhonePe or any UPI app with the amount filled in.") }
         if (sauda) SaudaMoney(whole, events, vm)
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
         if (sale && !a.staff) all.filter { it.deal.costPaise != null }.takeIf { it.isNotEmpty() }?.let { k -> MarginRule.of(k.sumOf { it.deal.amountPaise }, k.sumOf { it.deal.costPaise!! }) }?.let { m -> val blind = all.filter { it.deal.costPaise == null }; Panel { if (blind.isNotEmpty()) Soft("Without ${blind.joinToString(", ") { it.itemName }}, because its cost is not known."); Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
@@ -335,12 +337,13 @@ data class OrderState(
             if (inv == null) taxed?.let { l -> Soft(if (l.all { it.gstBp == 0 }) "No GST rate is set for ${l.joinToString(", ") { it.name }}, so this will be a bill with no tax. If tax applies, set the rate in More, Goods list." else "${l.filter { it.gstBp > 0 }.joinToString(", ") { "${it.name} ${MarginRule.percent(it.gstBp.toLong())}" }}: GST will be added to the khata.") }
             suspend fun paper(): java.io.File { val v = vm.ops.invoice(id); val p = dao.partyNow(deal.partyId)!!
                 val lines = dao.invoiceLines(v.id).map { l -> Slip.BillLine(l.name, l.hsn?.let { "HSN $it" }.orEmpty(), l.qty, l.rate, l.taxablePaise, l.gstBp, l.cgstPaise + l.sgstPaise + l.igstPaise) }.ifEmpty { listOf(Slip.BillLine(r.itemName, "", "${Quantity.format(deal.qtyMilli)} ${deal.unit.label}", "${Money.format(deal.ratePaise)}/${deal.rateUnit.label}", v.taxablePaise, v.gstBp, v.cgstPaise + v.sgstPaise + v.igstPaise)) }
-                return Slip.bill(c, v.no, if (v.gstBp == 0) "Bill of supply" else "Tax invoice", v.at, biz, p, lines, v.cgstPaise, v.sgstPaise, v.igstPaise, "Against deal slip ${deal.slipNo}." + (deal.chargesPaise?.let { " ${deal.chargesNote ?: "Charges"} ${Money.format(it)} included." } ?: ""), Mode.isPractice(c)) }
+                return Slip.bill(c, v.no, if (v.gstBp == 0) "Bill of supply" else "Tax invoice", v.at, biz, p, lines, v.cgstPaise, v.sgstPaise, v.igstPaise, "Against deal slip ${deal.slipNo}." + (deal.chargesPaise?.let { " ${deal.chargesNote ?: "Charges"} ${Money.format(it)} included." } ?: ""), Mode.isPractice(c), vm.ops.payMe(deal.partyId, setOf(deal.id), v.no)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second(if (inv == null) "Make invoice" else "Share ${inv!!.no}", Modifier.weight(1f), icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { paper().let { Slip.share(c, it, "Invoice from ${biz.name}") } } }
                 if (inv != null) Second("Print", Modifier.weight(.6f), icon = R.drawable.ic_print, enabled = !vm.busy) { vm.act { Slip.print(a, paper()) } } } }
         if (fields.isNotEmpty()) { Heading("What was read"); Ledger(fields) { f -> Line(f.field, "“${f.source}”", if (f.corrected) "Corrected" else "Kept", if (f.corrected) Ink.Warn else Ink.Soft) } }
         if (!a.staff) TextButton({ vm.problem = null; sheet = "cancel" }, Modifier.align(Alignment.CenterHorizontally)) { Text("Wrong deal? Cancel it", color = Ink.Block) }
     }
+    pay?.let { p -> if (sheet == "pay") PaySheet(p, { sheet = null }) { sheet = null; open("party/${deal.partyId}") } }
     when (sheet) {
         "cancel" -> Sheet("Cancel this deal?", { sheet = null }) { var t by remember { mutableStateOf("") }
             Text("${r.partyName}, ${Money.format(sum)}", style = MaterialTheme.typography.titleMedium); Soft("It comes out of the khata, stock and reports. The deal and your reason stay in the record. Money already received stays as an advance.")
@@ -357,3 +360,10 @@ data class OrderState(
 
 /** "1%" or "₹20 per bag". */
 fun dalaliText(per: DalaliPer, v: Long) = when (per) { DalaliPer.PERCENT -> MarginRule.percent(v); DalaliPer.BAG -> "${Money.format(v)} per bag"; DalaliPer.QUINTAL -> "${Money.format(v)} per quintal" }
+
+/** Held up for the buyer to scan. Gaddi cannot see the bank, so the owner still says when the money has come. */
+@Composable fun PaySheet(p: PayMe, close: () -> Unit, paid: () -> Unit) = Sheet(if (p.fixed) "Scan to pay ${Money.format(p.paise)}" else "Scan to pay", close) { val qr = remember(p) { Slip.qr(p.link, 900).asImageBitmap() }; val demo = Mode.isPractice(LocalContext.current)
+    Box(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(12.dp), Alignment.Center) { Image(qr, "Payment QR for any UPI app", Modifier.size(280.dp)) }
+    Text(if (p.fixed) "GPay, PhonePe, Paytm or any UPI app" else "${Money.format(p.paise)} is due. UPI usually stops at ₹1 lakh a day, so they type the amount.", style = MaterialTheme.typography.titleMedium); Fact("UPI ID", p.upi, true)
+    if (demo) Panel(edge = Ink.Warn) { Text("Test code. This ID does not exist, so no money can move.") }
+    Soft("Gaddi cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen."); Main("They paid me", icon = R.drawable.ic_account_balance_wallet, onClick = paid) }

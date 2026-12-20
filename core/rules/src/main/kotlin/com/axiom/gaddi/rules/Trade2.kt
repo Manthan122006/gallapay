@@ -115,6 +115,15 @@ object GstRule {
     }
 }
 
+/** A request to be paid that GPay, PhonePe, Paytm and every other UPI app can open. It moves nothing: the buyer checks it and enters their own UPI PIN. */
+data class PayMe(val upi: String, val name: String, val paise: Long, val note: String) {
+    /** Ordinary UPI stops near one lakh rupees a day. A bigger sum filled in would only fail, so the buyer types what they can send. */
+    val fixed get() = paise in 1..MOST
+    val link get() = "upi://pay?pa=$upi&pn=${enc(name.take(50))}" + (if (fixed) "&am=${java.math.BigDecimal(paise).movePointLeft(2).setScale(2).toPlainString()}" else "") + "&cu=INR&tn=${enc(note.take(40))}"
+    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+    companion object { const val MOST = 1_00_000_00L; private val shape = Regex("[\\w.-]{2,}@[A-Za-z][A-Za-z0-9]+"); fun valid(id: String) = shape.matches(id) }
+}
+
 enum class Tongue(val label: String, val tag: String) { HI("हिन्दी", "hi-IN"), GU("ગુજરાતી", "gu-IN"), MR("मराठी", "mr-IN"), EN("English", "en-IN") }
 
 /** Messages the owner sends. Fixed sentences filled with checked numbers, so a reply can never promise something the owner did not choose. */

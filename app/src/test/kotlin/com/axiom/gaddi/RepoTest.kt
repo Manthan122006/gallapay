@@ -352,4 +352,11 @@ class RepoTest {
         assertEquals(2 to listOf("Shah Kirana"), books.bring(list)); assertEquals(0, books.bring(list).first); val p = db.dao().parties().first().associateBy { it.party.name }; assertEquals(listOf(0L, 12_500_00L, -8_000_00L), listOf("Shah Kirana", "Ganesh Stores", "New Mills").map { p.getValue(it).balancePaise }); fails { Books(db, db.dao(), munim()).bring(list) }
     }
     @Test fun onlyTheMunimsNewWorkIsShownAndMoneyIsMarked() { assertTrue(com.axiom.gaddi.ui.lowers("₹5,000 received from Shah Kirana")); assertTrue(com.axiom.gaddi.ui.lowers("1 bori returned on DS-0001, ₹9,200. Damp")); assertFalse(com.axiom.gaddi.ui.lowers("Sale DS-0001 confirmed: Shah Kirana, ₹27,600")) }
+
+    @Test fun theQrAsksOnlyForWhatIsStillOwedOnThatBill() = runBlocking {
+        val ops = Ops(db, db.dao(), repo); val b = buyer(null); val i = moong(); val one = deal(form(b, i)); suspend fun ask(d: String) = ops.payMe(b, setOf(d), "x")?.paise
+        assertNull("no UPI ID, no payment code", ask(one)); ops.settings(db.dao().businessNow()!!.copy(upiId = "ramesh@okhdfc", gstin = "27ABCDE1234F1Z5"), "upi"); assertEquals(27_600_00L, ask(one)); fails { ops.settings(db.dao().businessNow()!!.copy(upiId = "ramesh@ok&am=1"), "upi") }
+        Thread.sleep(3); val two = deal(form(b, repo.saveItem(null, "Besan", "", 100_000, gstBp = 500))); ops.invoice(two); assertEquals("with its GST", 28_980_00L, ask(two)); repo.recordMoney(newId(), b, 30_000_00, true, ""); assertNull("the older bill is paid, so it never asks again", ask(one)); assertEquals(26_580_00L, ask(two)); ops.returnGoods(newId(), two, 1000, ""); assertEquals(17_380_00L, ask(two))
+    }
+    @Test fun dalaliBillAsksForItsDalaliAndTax() = runBlocking { val ops = Ops(db, db.dao(), repo); ops.settings(db.dao().businessNow()!!.copy(upiId = "c@ybl1".replace("c@", "cc@"), dalaliGstBp = 1800, gstin = "27ABCDE1234F1Z5"), "x"); val b = buyer(null); val s = supplier(); deal(sauda(b, s, moong())); val (bill, _) = ops.dalaliBill(b); assertEquals(276_00L + 49_68L, ops.payMe(b, bill.deals.toSet() + bill.id, bill.no)!!.paise) }
 }

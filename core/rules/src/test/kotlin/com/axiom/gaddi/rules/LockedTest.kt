@@ -36,4 +36,9 @@ class LockedTest {
     @Test fun dalaliEachWay() {
         fun d(p: DalaliPer, v: Long?, u: MandiUnit, q: Long, bag: Long?) = Dalali.of(p, v, 27_600_00, q, u, bag)
         assertEquals(276_00L, d(DalaliPer.PERCENT, 100, MandiUnit.BORI, 3000, 100_000)); assertEquals(60_00L, d(DalaliPer.BAG, 20_00, MandiUnit.BORI, 3000, null)); assertEquals(15_00L, d(DalaliPer.QUINTAL, 10_00, MandiUnit.BORI, 3000, 50_000)); assertEquals(120_00L, d(DalaliPer.BAG, 20_00, MandiUnit.QUINTAL, 3000, 50_000)); assertNull(d(DalaliPer.BAG, 20_00, MandiUnit.KG, 3000, null)); assertNull(d(DalaliPer.PERCENT, null, MandiUnit.KG, 3000, null)) }
+    @Test fun payLinkIsWhatUpiAppsExpect() {
+        assertEquals("upi://pay?pa=ramesh@okhdfc&pn=Ramesh%20%26%20Sons&am=27600.50&cu=INR&tn=DS-0001", PayMe("ramesh@okhdfc", "Ramesh & Sons", 27_600_50, "DS-0001").link); assertTrue("am=100000.00&" in PayMe("a.b@ybl", "x", 1_00_000_00, "n").link)
+        assertFalse("too much for UPI, so the buyer types it", "am=" in PayMe("a.b@ybl", "x", 1_00_000_01, "n").link); assertTrue("pn=%E0%A4%B0" in PayMe("a.b@ybl", "रमेश", 100, "n").link)
+        for (bad in listOf("ramesh", "a@b", "x y@ybl", "a@ybl&am=1", "name@ok.hdfc", "@ybl")) assertFalse(bad, PayMe.valid(bad)); for (ok in listOf("98200.12345@ybl", "gaddi-1@okicici")) assertTrue(ok, PayMe.valid(ok))
+    }
 }

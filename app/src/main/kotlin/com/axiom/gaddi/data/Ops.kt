@@ -91,6 +91,10 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
             DueRow(p.party, open, p.balancePaise, past, ReminderRule.next(past, mine.map { it.step }.toSet()), mine.firstOrNull())
         }.sortedByDescending { it.daysPast }
     }
+    /** What is still owed for these slips or bills, after everything already paid. A payment settles the oldest first. */
+    suspend fun stillOwed(partyId: String, refs: Set<String>): Long = Settlement.open(moves(dao.ledgerNow(partyId), emptyMap())).filter { it.id in refs }.sumOf { it.leftPaise }
+    /** Null when no UPI ID is saved or nothing is owed, so a paid bill never asks for money again. */
+    suspend fun payMe(partyId: String, refs: Set<String>, note: String): PayMe? { val b = dao.businessNow() ?: return null; val upi = b.upiId ?: return null; return stillOwed(partyId, refs).takeIf { it > 0 }?.let { PayMe(upi, b.name, it, note) } }
     suspend fun reminded(d: DueRow, step: ReminderStep, channel: String) = db.withTransaction { dao.add(ReminderLog(newId(), d.party.id, step, d.totalPaise, d.open.firstOrNull()?.id.orEmpty(), channel, now())); repo.log("${step.label} reminder opened to share with ${d.party.name} for ${Money.format(d.totalPaise)} ($channel)", d.party.id) }
     suspend fun score(partyId: String): Score { val by = dao.deals().first().associate { it.deal.id to it.deal }; return ScoreRule.of(moves(dao.ledgerNow(partyId), by), today()) }
 
@@ -142,7 +146,7 @@ class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, privat
         if (t.taxPaise > 0) dao.add(LedgerEntry(newId(), partyId, t.taxPaise, "GST on ${bill.no}", bill.id, bill.at, "dalaligst:${bill.id}"))
         repo.log("Dalali bill ${bill.no} made for ${p.name}, ${Money.format(t.totalPaise)}", partyId); bill to rows
     }
-    suspend fun settings(b: Business, what: String) = db.withTransaction { repo.ownerOnly("change settings"); require(b.gstin == null || GstRule.valid(b.gstin)) { "That GSTIN does not look right. It has 15 characters." }; require(b.upiId == null || Regex("[\\w.-]{2,}@[A-Za-z][A-Za-z0-9]+").matches(b.upiId)) { "That UPI ID does not look right. Example: name@bank" }; require(b.dalaliGstBp in 0..2800) { "GST must be between 0 and 28%" }; require(b.name.isNotBlank()) { "Enter a name" }; dao.save(b); repo.log("Settings changed: $what") }
+    suspend fun settings(b: Business, what: String) = db.withTransaction { repo.ownerOnly("change settings"); require(b.gstin == null || GstRule.valid(b.gstin)) { "That GSTIN does not look right. It has 15 characters." }; require(b.upiId == null || PayMe.valid(b.upiId)) { "That UPI ID does not look right. Example: name@bank" }; require(b.dalaliGstBp in 0..2800) { "GST must be between 0 and 28%" }; require(b.name.isNotBlank()) { "Enter a name" }; dao.save(b); repo.log("Settings changed: $what") }
 
     companion object {
         /** Splits [whole] by weight of [parts] without losing a paisa. */

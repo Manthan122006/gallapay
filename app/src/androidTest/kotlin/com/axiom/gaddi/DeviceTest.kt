@@ -100,6 +100,14 @@ class DeviceTest {
         val biz = Business(name = "Rameshbhai Trading", owner = "R", role = "Trader", gstin = "27ABCDE1234F1Z5", address = "Shop F-12, APMC Market 2, Sector 19, Vashi, Navi Mumbai 400703", bank = "HDFC Bank Vashi, A/c 50100000001111, IFSC HDFC0000123", upiId = "ramesh@okhdfc"); val to = Party("p", "Shah Kirana and General Stores", PartyType.BUYER, "9812345678", null, createdAt = 0, gstin = "27AAAAA1234A1Z5", address = "12 Station Road, Thane West 400601")
         for ((n, pages) in listOf(2 to 1, 45 to 2)) { val lines = (1..n).map { Slip.BillLine("Moong Mogar number $it", "HSN 0713", "3 bori", "₹92/kg", 27_600_00, 500, 1_380_00) }; val (got, _) = draw(Slip.bill(c, "INV-0007", "Tax invoice", now, biz, to, lines, 690_00L * n, 690_00L * n, 0, "Against deal slip DS-0009. Hamali ₹450 included.", true), "invoice$n"); assertTrue("$n lines on $got pages", got >= pages) }
     }
+    /** The code a buyer's phone reads off the paper must be the exact payment link, on the slip and on the invoice. */
+    @Test fun paymentQrScansOffTheSlipAndTheInvoice() {
+        fun scan(b: Bitmap): String { val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }; return MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(b.width, b.height, px))), mapOf(DecodeHintType.TRY_HARDER to true)).text }
+        val now = System.currentTimeMillis(); val d = DealRow(Deal("1", "DS-0001", DealKind.SALE, "p", "i", 3000, MandiUnit.BORI, 92_00, MandiUnit.KG, 100_000, 27_600_00, null, null, now, "a"), "Shah Kirana", "Moong Mogar A")
+        val biz = Business(name = "रमेशभाई Trading & Sons", owner = "R", role = "Trader", gstin = "27ABCDE1234F1Z5", address = "Vashi", bank = "HDFC Bank Vashi, A/c 50100000001111", upiId = "ramesh@okhdfc"); val to = Party("p", "Shah Kirana", PartyType.BUYER, null, null, createdAt = 0)
+        for ((paise, n) in listOf(27_600_00L to "pay", 3_00_000_00L to "paybig")) { val pay = PayMe(biz.upiId!!, biz.name, paise, "DS-0001"); assertEquals(pay.link, scan(draw(Slip.pdf(c, listOf(d), biz.name, false, pay), "${n}slip").second))
+            for (k in listOf(2, 7)) { val (pages, b) = draw(Slip.bill(c, "INV-0001", "Tax invoice", now, biz, to, (1..k).map { Slip.BillLine("Moong $it", "HSN 0713", "3 bori", "₹92/kg", 27_600_00, 500, 1_380_00) }, 690_00L * k, 690_00L * k, 0, "Against deal slip DS-0001.", false, pay), "${n}invoice$k"); assertEquals(1, pages); assertEquals("$k lines", pay.link, scan(b)) } }
+    }
     @Test fun databaseFileIsUnreadableWithoutTheKey() = runBlocking {
         System.loadLibrary("sqlcipher"); c.deleteDatabase("enc.db")
         fun open(k: String) = Room.databaseBuilder(c, GaddiDb::class.java, "enc.db").openHelperFactory(SupportOpenHelperFactory(k.toByteArray())).build()

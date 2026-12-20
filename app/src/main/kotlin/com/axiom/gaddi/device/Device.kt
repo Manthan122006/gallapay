@@ -14,6 +14,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.rules.Money
+import com.axiom.gaddi.rules.PayMe
 import com.axiom.gaddi.rules.Quantity
 import com.axiom.gaddi.rules.Trade
 import com.google.mlkit.vision.common.InputImage
@@ -108,7 +109,7 @@ object Slip {
     private fun line(c: Long) = Paint().apply { color = c.toInt() }
 
     /** One A5 page the buyer can open anywhere. It grows taller when the slip has many goods. */
-    fun pdf(c: Context, all: List<DealRow>, business: String, practice: Boolean): File { val d = all[0]; val tall = ((all.size - 4).coerceAtLeast(0)) * 34f + if (all.size > 1) 30f else 0f
+    fun pdf(c: Context, all: List<DealRow>, business: String, practice: Boolean, pay: PayMe? = null): File { val d = all[0]; val tall = ((all.size - 4).coerceAtLeast(0)) * 34f + if (all.size > 1) 30f else 0f
         val doc = PdfDocument(); val page = doc.startPage(PdfDocument.PageInfo.Builder(420, 595 + tall.toInt(), 1).create()); val g = page.canvas; val pen = Pen(c)
         g.drawRect(0f, 0f, 420f, 84f, line(0xFF1B2A4A))
         val white = pen.p(20f, 0xFFFFFFFF, true)
@@ -125,17 +126,22 @@ object Slip {
         y += 6f; g.drawText("Total", 28f, y + 12f, pen.p(13f, bold = true)); g.drawText(Money.format(total(all)), 392f, y + 14f, pen.p(26f, 0xFF1B2A4A, true, true)); y += 36f
         if (all.size == 1) g.drawText(pen.fit(how(d.deal), small, 364f), 28f, y, small)
         val low = maxOf(y + 16f, 432f + tall); val foot = minOf(low, 595f + tall - 136f)
-        g.drawBitmap(qr(qrText(all, business), 480), null, RectF(28f, foot, 148f, foot + 120f), Paint(Paint.FILTER_BITMAP_FLAG))
-        g.drawText("Scan to read this slip.", 164f, foot + 32f, pen.p(10f, 0xFF5A6170)); g.drawText("Reply OK to confirm, or tell us today.", 164f, foot + 48f, pen.p(10f, 0xFF5A6170))
-        if (practice) g.drawText("ILLUSTRATIVE TEST DATA", 164f, foot + 80f, pen.p(11f, 0xFFB3261E, true))
+        g.drawBitmap(qr(pay?.link ?: qrText(all, business), 480), null, RectF(28f, foot, 148f, foot + 120f), Paint(Paint.FILTER_BITMAP_FLAG))
+        if (pay != null) payWords(g, pen, pay, 164f, foot + 22f, practice) else g.drawText("Scan to read this slip.", 164f, foot + 32f, pen.p(10f, 0xFF5A6170))
+        g.drawText("Reply OK to confirm, or tell us today.", 164f, foot + if (pay != null) 98f else 48f, pen.p(10f, 0xFF5A6170))
+        if (practice) g.drawText("ILLUSTRATIVE TEST DATA", 164f, foot + if (pay != null) 114f else 80f, pen.p(11f, 0xFFB3261E, true))
         doc.finishPage(page); return save(c, doc, d.deal.slipNo)
     }
+    /** Beside the code: how much, with what, and the ID in letters for anyone who cannot scan. */
+    private fun payWords(g: Canvas, pen: Pen, pay: PayMe, x: Float, y: Float, practice: Boolean) { val grey = pen.p(10f, 0xFF5A6170)
+        g.drawText(if (pay.fixed) "Scan to pay ${Money.format(pay.paise)}" else "Scan to pay", x, y, pen.p(15f, 0xFF1B2A4A, true)); g.drawText(if (pay.fixed) "GPay, PhonePe, Paytm or any UPI app" else "${Money.format(pay.paise)} due. Type what you are paying.", x, y + 17f, grey)
+        g.drawText(pen.fit("UPI: ${pay.upi}", pen.p(10f, bold = true), 228f), x, y + 33f, pen.p(10f, bold = true)); g.drawText(if (practice) "Test code. This ID does not exist." else "Check the name before you pay.", x, y + 49f, grey) }
     private fun how(d: Deal) = Trade.lineTotal(d.qtyMilli, d.unit, d.ratePaise, d.rateUnit, d.bagGrams).explanation
     private fun save(c: Context, doc: PdfDocument, name: String) = File(File(c.cacheDir, "slips").apply { mkdirs() }, "${name.replace('/', '-')}.pdf").also { f -> f.outputStream().use(doc::writeTo); doc.close() }
 
     /** What a tax invoice, a bill of supply and a dalali bill share: who, what, tax by line, the sum in words, and where to pay. */
     class BillLine(val name: String, val sub: String, val qty: String, val rate: String, val taxable: Long, val gstBp: Int, val tax: Long)
-    fun bill(c: Context, no: String, title: String, at: Long, biz: Business, to: Party, goods: List<BillLine>, cgst: Long, sgst: Long, igst: Long, note: String, practice: Boolean): File {
+    fun bill(c: Context, no: String, title: String, at: Long, biz: Business, to: Party, goods: List<BillLine>, cgst: Long, sgst: Long, igst: Long, note: String, practice: Boolean, pay: PayMe? = null): File {
         val doc = PdfDocument(); val pen = Pen(c); val grey = 0xFF5A6170; var n = 0; var page: PdfDocument.Page? = null; var y = 0f
         val xs = floatArrayOf(36f, 60f, 300f, 372f, 440f, 486f, 559f)
         fun g() = page!!.canvas
@@ -147,12 +153,13 @@ object Slip {
         val left = run { var v = wrap(biz.name, pen.p(12f, bold = true), 36f, 250f); for (t in listOfNotNull(biz.address, biz.gstin?.let { "GSTIN $it" })) { y = v; v = wrap(t, small, 36f, 250f) }; v }; y = start
         val right = run { var v = wrap(to.name, pen.p(12f, bold = true), 310f, 249f); for (t in listOfNotNull(to.address, to.phone, to.gstin?.let { "GSTIN $it" })) { y = v; v = wrap(t, small, 310f, 249f) }; v }; y = maxOf(left, right, top) + 16f; heads()
         goods.forEachIndexed { i, l -> if (y > 740f) { next(); heads() }; val r = pen.p(10f, right = true); g().drawText("${i + 1}", xs[0], y, small); val name = pen.p(11f, bold = true); g().drawText(pen.fit(l.name, name, 170f), xs[1], y, name); for ((t, k) in listOf(l.qty to 2, l.rate to 3, plain(l.taxable) to 4, com.axiom.gaddi.rules.MarginRule.percent(l.gstBp.toLong()) to 5, plain(l.taxable + l.tax) to 6)) g().drawText(t, xs[k], y, r); if (l.sub.isNotEmpty()) { y += 12f; g().drawText(pen.fit(l.sub, label, 200f), xs[1], y, label) }; y += 8f; g().drawLine(36f, y, 559f, y, line(0xFFE6DFD0)); y += 16f }
-        if (y > 610f) next(); y += 4f; val taxable = goods.sumOf { it.taxable }; val sum = taxable + cgst + sgst + igst
+        if (y > if (pay != null) 500f else 610f) next(); y += 4f; val taxable = goods.sumOf { it.taxable }; val sum = taxable + cgst + sgst + igst
         fun end(k: String, v: Long, strong: Boolean = false) { g().drawText(k, 400f, y, pen.p(if (strong) 13f else 10f, if (strong) 0xFF1A1D23 else grey, strong)); g().drawText(Money.format(v), 559f, y, pen.p(if (strong) 18f else 11f, 0xFF1B2A4A, true, true)); y += if (strong) 24f else 17f }
         end("Taxable value", taxable); if (cgst + sgst > 0) { end("CGST", cgst); end("SGST", sgst) }; if (igst > 0) end("IGST", igst); y += 5f; end("Total", sum, true)
         y = wrap(com.axiom.gaddi.rules.AmountWords.of(sum), pen.p(11f, bold = true), 36f, 520f) + 14f
-        val pay = listOfNotNull(biz.bank?.let { "Pay to: $it" }, biz.upiId?.let { "UPI: $it" }); pay.forEach { y = wrap(it, small, 36f, 340f) }; y = wrap(note, label, 36f, 340f)
+        val where = listOfNotNull(biz.bank?.let { "Pay to: $it" }, biz.upiId?.takeIf { pay == null }?.let { "UPI: $it" }); where.forEach { y = wrap(it, small, 36f, 340f) }; y = wrap(note, label, 36f, 340f)
         g().drawText("For ${pen.fit(biz.name, small, 150f)}", 559f, y + 6f, pen.p(10f, right = true)); g().drawText("Authorised signatory", 559f, y + 52f, pen.p(9f, grey, right = true))
+        if (pay != null) { y += 4f; g().drawBitmap(qr(pay.link, 480), null, RectF(30f, y, 142f, y + 112f), Paint(Paint.FILTER_BITMAP_FLAG)); payWords(g(), pen, pay, 152f, y + 36f, practice) }
         doc.finishPage(page); return save(c, doc, no)
     }
     private fun plain(p: Long) = Money.format(p).removePrefix("₹")

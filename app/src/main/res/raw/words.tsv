@@ -1341,3 +1341,17 @@ Backup made {}, for {}. Deals: {}, people: {}.	बैकअप {} को बन�
 Copy made {}, for {}. Deals: {}, people: {}.	कॉपी {} को बनी, {} के लिए। सौदे: {}, लोग: {}।	કૉપી {} એ બની, {} માટે. સોદા: {}, લોકો: {}.
 This khata is already on this phone. Anything written after {} will be missing.	यह खाता इस फ़ोन पर पहले से है। {} के बाद लिखा कुछ नहीं रहेगा।	આ ખાતું આ ફોન પર પહેલેથી છે. {} પછી લખેલું કંઈ રહેશે નહીં.
 This phone cannot print by itself. Send the PDF to a computer and print it there.	यह फ़ोन खुद प्रिंट नहीं कर सकता। PDF कंप्यूटर पर भेजकर वहाँ छापें।	આ ફોન જાતે પ્રિન્ટ કરી શકતો નથી. PDF કમ્પ્યુટર પર મોકલીને ત્યાં છાપો.
+Scan to pay	स्कैन करके भुगतान करें	સ્કૅન કરીને ચૂકવો
+Scan to pay {}	स्कैन करके {} चुकाएँ	સ્કૅન કરીને {} ચૂકવો
+Show the payment QR	भुगतान का QR दिखाएँ	ચુકવણીનો QR બતાવો
+Show payment QR, {}	भुगतान का QR दिखाएँ, {}	ચુકવણીનો QR બતાવો, {}
+Payment QR for any UPI app	किसी भी UPI ऐप के लिए भुगतान QR	કોઈ પણ UPI ઍપ માટે ચુકવણી QR
+Let buyers scan this bill and pay	खरीदार इस बिल को स्कैन करके भुगतान कर सकें	ખરીદનાર આ બિલ સ્કૅન કરીને ચૂકવી શકે
+Add your UPI ID in Settings. The QR then opens GPay, PhonePe or any UPI app with the amount filled in.	सेटिंग में अपनी UPI ID भरें। फिर QR से GPay, PhonePe या कोई भी UPI ऐप रकम के साथ खुलेगा।	સેટિંગમાં તમારી UPI ID ભરો. પછી QR થી GPay, PhonePe કે કોઈ પણ UPI ઍપ રકમ સાથે ખૂલશે.
+GPay, PhonePe, Paytm or any UPI app	GPay, PhonePe, Paytm या कोई भी UPI ऐप	GPay, PhonePe, Paytm કે કોઈ પણ UPI ઍપ
+{} is due. UPI usually stops at ₹1 lakh a day, so they type the amount.	{} बाकी है। UPI आम तौर पर दिन में ₹1 लाख तक ही चलता है, इसलिए रकम वे खुद भरेंगे।	{} બાકી છે. UPI સામાન્ય રીતે દિવસના ₹1 લાખ સુધી જ ચાલે છે, તેથી રકમ તેઓ જાતે ભરશે.
+UPI ID	UPI ID	UPI ID
+Test code. This ID does not exist, so no money can move.	टेस्ट कोड। यह ID है ही नहीं, इसलिए पैसा नहीं जा सकता।	ટેસ્ટ કોડ. આ ID છે જ નહીં, તેથી પૈસા જઈ શકે નહીં.
+Gaddi cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen.	गद्दी आपका बैंक नहीं देख सकती। पैसा अपने UPI ऐप में दिखे, तभी लिखें, खरीदार की स्क्रीन देखकर नहीं।	ગદ્દી તમારી બૅન્ક જોઈ શકતી નથી. પૈસા તમારી પોતાની UPI ઍપમાં દેખાય ત્યારે જ લખો, ખરીદનારની સ્ક્રીન જોઈને નહીં.
+Buyers scan your bills and pay to this ID. Check it letter by letter, then scan one bill yourself and see that the name on your bank account comes up.	खरीदार आपके बिल स्कैन करके इसी ID पर पैसे देंगे। हर अक्षर जाँचें, फिर एक बिल खुद स्कैन करके देखें कि आपके बैंक खाते वाला नाम आए।	ખરીદનાર તમારા બિલ સ્કૅન કરીને આ જ ID પર પૈસા આપશે. દરેક અક્ષર ચકાસો, પછી એક બિલ જાતે સ્કૅન કરીને જુઓ કે તમારા બૅન્ક ખાતાનું નામ આવે.
+Gaddi never moves money. Buyers pay you from their own UPI app. Paying a supplier by UPI is still in test mode.	गद्दी कभी पैसा नहीं भेजती। खरीदार अपने UPI ऐप से आपको देते हैं। सप्लायर को UPI से भुगतान अभी टेस्ट मोड में है।	ગદ્દી ક્યારેય પૈસા મોકલતી નથી. ખરીદનાર પોતાની UPI ઍપથી તમને ચૂકવે છે. સપ્લાયરને UPI થી ચુકવણી હજી ટેસ્ટ મોડમાં છે.

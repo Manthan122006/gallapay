@@ -1,4 +1,4 @@
-# Status of 0.6.0, 20 Dec 2026
+# Status of 0.6.1, 20 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -18,6 +18,10 @@
 | M12 Billing | Invoice with many lines, HSN, its own GST rate per line, amount in words, bank details, printing | Tests; the no-tax invoice in the emulator |
 | M13 Munim mode | On the same phone, or on their own phone with no server: locked files go between the two phones by WhatsApp. Cannot approve or change accounts and limits | Tests on every blocked action; the two-phone round trip and a tampered phone in a device test |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
+
+## What 0.6.1 added: scan the bill and pay
+The QR on sale slips, invoices and dalali bills is now a UPI payment code (`upi://pay`) with the owner's UPI ID, name, bill number and what is still owed on that bill. Any UPI app opens it. A paid bill goes back to the plain details code. Above 1 lakh rupees the amount is left for the buyer to type. The party page shows the same for the whole balance. Changing the UPI ID always needs the owner's PIN.
+Proof: the link is decoded back from the drawn slip and invoice in a device test; amounts after part payments, GST and returns have tests. **No real payment has been made, and no UPI app has scanned it yet.** Gaddi cannot see that money arrived; the owner writes it down.
 
 ## What 0.6.0 added: ready for every day
 | Need | Now | Proof |
@@ -80,11 +84,11 @@ Scanner, 14 damaged test invoices: 11 read fully (was 8), none wrong without ask
 | Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
 | No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
 
-Tests: 177 on the computer, 20 in the emulator, all passing. Lint has no errors.
+Tests: 180 on the computer, 21 in the emulator, all passing. Lint has no errors.
 Upgrade: a khata made in the 0.5.0 release opened in the 0.6.0 release, offline, with the same balance. Printing reached Android's print screen, but the emulator has no print app, so no page has been printed.
 
 ## Not verified, needs a phone
-Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, printing, files going over WhatsApp between two real phones, calling the saved number, a real UPI app, placing the widget, speed and battery.
+Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, printing, a UPI app scanning the payment QR, files going over WhatsApp between two real phones, calling the saved number, a real UPI app, placing the widget, speed and battery.
 
 ## Not built, and why
 - Gemma and IndicConformer: need the test phone's specs. The reader is pattern based; voice uses the phone's own speech service.
