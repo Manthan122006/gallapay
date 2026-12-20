@@ -177,17 +177,21 @@ object Slip {
         wrap(foot, lead, 520f).forEach { if (y > 790f) next(); page!!.canvas.drawText(it, 36f, y + 8f, lead); y += 14f }
         doc.finishPage(page); return File(File(c.cacheDir, "slips").apply { mkdirs() }, "$name.pdf").also { f -> f.outputStream().use(doc::writeTo); doc.close() }
     }
-    fun words(c: Context, text: String): Boolean = try { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send message")); true } catch (_: ActivityNotFoundException) { false }
-    fun sound(c: Context, f: File) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Send voice message"))
-    /** Any file, to whichever app the owner picks: Drive, WhatsApp, email. */
-    fun send(c: Context, f: File, type: String, title: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), title))
+    fun words(c: Context, text: String, to: ChatTo? = null): Boolean { if (to != null) try { c.startActivity(WhatsApp.text(text, to)); return true } catch (_: ActivityNotFoundException) { /* removed since; offer the other apps */ }
+        return try { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send message")); true } catch (_: ActivityNotFoundException) { false } }
+    fun sound(c: Context, f: File, to: ChatTo? = null) = send(c, f, "audio/wav", "Send voice message", to)
+    /** Any file: straight to one person's chat, or to whichever app the owner picks. */
+    fun send(c: Context, f: File, type: String, title: String, to: ChatTo? = null, text: String? = null) { val u = FileProvider.getUriForFile(c, "${c.packageName}.files", f)
+        if (to != null) try { c.startActivity(WhatsApp.file(u, type, text, to)); return } catch (_: ActivityNotFoundException) { /* removed since; offer the other apps */ }
+        c.startActivity(Intent.createChooser(WhatsApp.parcel(u, type, text), title)) }
+    /** A photo from Gaddi's private storage. Only a copy of it leaves. */
+    fun photo(c: Context, path: String, text: String, to: ChatTo?) = send(c, File(path).copyTo(File(File(c.cacheDir, "slips").apply { mkdirs() }, "Goods.jpg"), overwrite = true), "image/jpeg", "Send photo", to, text)
     /** The phone's own print screen: any printer it can reach, or a PDF. */
     fun print(c: Context, f: File) = try { c.getSystemService(android.print.PrintManager::class.java)!!.print(f.name, object : android.print.PrintDocumentAdapter() {
         override fun onLayout(was: android.print.PrintAttributes?, now: android.print.PrintAttributes?, stop: android.os.CancellationSignal?, done: LayoutResultCallback, x: android.os.Bundle?) = if (stop?.isCanceled == true) done.onLayoutCancelled() else done.onLayoutFinished(android.print.PrintDocumentInfo.Builder(f.name).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), was != now)
         override fun onWrite(pages: Array<out android.print.PageRange>?, to: ParcelFileDescriptor, stop: android.os.CancellationSignal?, done: WriteResultCallback) = try { f.inputStream().use { i -> ParcelFileDescriptor.AutoCloseOutputStream(to).use { i.copyTo(it) } }; done.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES)) } catch (e: java.io.IOException) { done.onWriteFailed(e.message) }
     }, null) } catch (_: ActivityNotFoundException) { error("This phone cannot print by itself. Send the PDF to a computer and print it there.") }
-    fun share(c: Context, f: File, text: String) = c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
-        .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(c, "${c.packageName}.files", f)).putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Send deal slip"))
+    fun share(c: Context, f: File, text: String, to: ChatTo? = null) = send(c, f, "application/pdf", "Send deal slip", to, text)
 }
 
 object Hops {

@@ -64,6 +64,9 @@ class Repo @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, val w
     suspend fun knownSuppliers() = dao.partiesNow().filter { it.type == PartyType.SUPPLIER }.map { p -> known(p.id, p.name, p.aliases).let { it.copy(aliases = it.aliases + listOfNotNull(p.gstin)) } }
     suspend fun knownItems() = dao.itemsNow().map { i -> known(i.id, i.name, i.aliases).let { it.copy(aliases = it.aliases + GoodsNames.also(i.name)) } }
 
+    /** Only the number changes, under the same rules as any other edit. */
+    suspend fun savePhone(id: String, phone: String) = dao.partyNow(id)!!.let { p -> saveParty(id, p.name, p.type, phone, p.creditLimitPaise, p.aliases, p.lang, p.gstin) }
+
     suspend fun saveParty(id: String?, name: String, type: PartyType, phone: String?, limitPaise: Long?, aliases: String, lang: Tongue? = null, gstin: String? = null, address: String? = null, /** What they owed, or were owed, before Gaddi. Positive: they owe. */ openingPaise: Long = 0): String = db.withTransaction {
         require(name.isNotBlank()) { "Enter a name" }
         val others = dao.partiesNow().filter { it.id != id }

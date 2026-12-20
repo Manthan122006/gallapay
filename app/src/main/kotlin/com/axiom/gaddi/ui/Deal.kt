@@ -293,6 +293,7 @@ data class OrderState(
     LaunchedEffect(id) { rated = dao.ratingOf(id)?.rating }
     val all = goods?.ifEmpty { null } ?: return Loading(); val biz = b ?: return Loading(); val r = all[0]; val deal = r.deal; val sum = Slip.total(all); val whole = all.slips().firstOrNull() ?: r; val many = all.size > 1; val sale = deal.kind == DealKind.SALE; val sauda = deal.kind == DealKind.SAUDA; val done = events.map { it.step }.toSet()
     val book by remember(deal.partyId) { dao.ledger(deal.partyId) }.collectAsStateWithLifecycle(emptyList()); val pay by produceState<PayMe?>(null, book, biz, all) { value = if (sale) vm.ops.payMe(deal.partyId, setOf(deal.id), deal.slipNo) else null }
+    val chat = rememberChat(vm, vm.repo)
     val qr = remember(all, biz.name, pay) { Slip.qr(pay?.link ?: Slip.qrText(all, biz.name), 480).asImageBitmap() }
     suspend fun file() = Slip.pdf(c, all, biz.name, Mode.isPractice(c), if (sale) vm.ops.payMe(deal.partyId, setOf(deal.id), deal.slipNo) else null)
     val reply = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.act { vm.ops.step(id, DealStep.REPLY, "", Papers.keep(c, u)) } }
@@ -309,7 +310,9 @@ data class OrderState(
     }, bottom = {
         Problem(vm.problem)
         if (deal.cancelledAt != null) Main("Write it again, corrected", icon = R.drawable.ic_edit_note) { open("order?kind=${deal.kind.name}&party=${deal.partyId}&item=${deal.itemId}&rate=${plain(deal.ratePaise)}&unit=${deal.rateUnit.name}" + (deal.sellerId?.let { "&seller=$it" } ?: "")) }
-        else Main(if (sauda) "Send slip to both" else if (sale) "Send slip to ${r.partyName}" else "Share slip", icon = R.drawable.ic_share) { first = false; vm.act { Slip.share(c, file(), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.") } }
+        else { suspend fun slip(to: ChatTo?) { first = false; Slip.share(c, file(), "Deal slip ${deal.slipNo} from ${biz.name}. Please reply OK to confirm.", to) }
+            if (sauda) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ToPerson("Send to ${r.partyName}", deal.partyId, chat, Modifier.weight(1f), first = false, ::slip); ToPerson("Send to ${r.sellerName.orEmpty()}", deal.sellerId!!, chat, Modifier.weight(1f), first = false, ::slip) } else ToPerson("Send slip to ${r.partyName}", deal.partyId, chat, send = ::slip)
+            OtherWay(vm, Modifier.align(Alignment.CenterHorizontally)) { slip(null) } }
     }) {
         if (deal.cancelledAt != null) { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { Stamp(Look("CANCELLED", Ink.Block, R.drawable.ic_block)) }
             Panel(edge = Ink.Block) { Text("This deal no longer counts in the khata, stock or reports. It stays here for the record.", style = MaterialTheme.typography.titleMedium); Soft(stamp(deal.cancelledAt)); log.lastOrNull { "cancelled" in it.text }?.let { Text(it.text, style = MaterialTheme.typography.bodySmall) } }; return@Page }
@@ -318,7 +321,7 @@ data class OrderState(
         if (sauda) SaudaMoney(whole, events, vm)
         deal.creditNote?.let { Panel(edge = Ink.Warn) { StatusChip(Decision.WARN.look); Text(it); Soft("You chose to go ahead.") } }
         if (sale && !a.staff) all.filter { it.deal.costPaise != null }.takeIf { it.isNotEmpty() }?.let { k -> MarginRule.of(k.sumOf { it.deal.amountPaise }, k.sumOf { it.deal.costPaise!! }) }?.let { m -> val blind = all.filter { it.deal.costPaise == null }; Panel { if (blind.isNotEmpty()) Soft("Without ${blind.joinToString(", ") { it.itemName }}, because its cost is not known."); Fact("Your margin, not shown on the slip", "${Money.format(m.profitPaise)}, ${MarginRule.percent(m.bp)}", true, if (m.profitPaise < 0) Ink.Block else Ink.Pay) } }
-        deal.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) } }
+        deal.photo?.let { p -> rememberPhoto(p)?.let { Image(it, "Sample photo", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop) }; ToPerson("Send this photo to ${r.partyName}", deal.partyId, chat, first = false) { Slip.photo(c, p, "${r.itemName}, ${deal.slipNo}", it) } }
 
         Heading("Delivery"); fun at(s: DealStep) = events.firstOrNull { it.step == s }?.let { stamp(it.at) }
         Panel {
@@ -338,8 +341,9 @@ data class OrderState(
             suspend fun paper(): java.io.File { val v = vm.ops.invoice(id); val p = dao.partyNow(deal.partyId)!!
                 val lines = dao.invoiceLines(v.id).map { l -> Slip.BillLine(l.name, l.hsn?.let { "HSN $it" }.orEmpty(), l.qty, l.rate, l.taxablePaise, l.gstBp, l.cgstPaise + l.sgstPaise + l.igstPaise) }.ifEmpty { listOf(Slip.BillLine(r.itemName, "", "${Quantity.format(deal.qtyMilli)} ${deal.unit.label}", "${Money.format(deal.ratePaise)}/${deal.rateUnit.label}", v.taxablePaise, v.gstBp, v.cgstPaise + v.sgstPaise + v.igstPaise)) }
                 return Slip.bill(c, v.no, if (v.gstBp == 0) "Bill of supply" else "Tax invoice", v.at, biz, p, lines, v.cgstPaise, v.sgstPaise, v.igstPaise, "Against deal slip ${deal.slipNo}." + (deal.chargesPaise?.let { " ${deal.chargesNote ?: "Charges"} ${Money.format(it)} included." } ?: ""), Mode.isPractice(c), vm.ops.payMe(deal.partyId, setOf(deal.id), v.no)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second(if (inv == null) "Make invoice" else "Share ${inv!!.no}", Modifier.weight(1f), icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { paper().let { Slip.share(c, it, "Invoice from ${biz.name}") } } }
-                if (inv != null) Second("Print", Modifier.weight(.6f), icon = R.drawable.ic_print, enabled = !vm.busy) { vm.act { Slip.print(a, paper()) } } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ToPerson(if (inv == null) "Make invoice" else "Send ${inv!!.no}", deal.partyId, chat, Modifier.weight(1f), first = false) { Slip.share(c, paper(), "Invoice from ${biz.name}", it) }
+                if (inv != null) Second("Print", Modifier.weight(.6f), icon = R.drawable.ic_print, enabled = !vm.busy) { vm.act { Slip.print(a, paper()) } } }
+            OtherWay(vm) { Slip.share(c, paper(), "Invoice from ${biz.name}") } }
         if (fields.isNotEmpty()) { Heading("What was read"); Ledger(fields) { f -> Line(f.field, "“${f.source}”", if (f.corrected) "Corrected" else "Kept", if (f.corrected) Ink.Warn else Ink.Soft) } }
         if (!a.staff) TextButton({ vm.problem = null; sheet = "cancel" }, Modifier.align(Alignment.CenterHorizontally)) { Text("Wrong deal? Cancel it", color = Ink.Block) }
     }

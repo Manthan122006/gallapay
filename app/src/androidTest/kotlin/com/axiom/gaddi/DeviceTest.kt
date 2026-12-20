@@ -179,4 +179,12 @@ class DeviceTest {
         open(names[0], names[0]).apply { assertEquals("Moong", dao().itemsNow().single().name); close() }; names.forEach { c.deleteDatabase(it); c.getSharedPreferences("gaddi_key", 0).edit().remove("k_$it").commit() }
     }
     @Test fun sealedSecretsComeBackWhole() { val b = "Ahmed 9876543210 ₹".toByteArray(); val s = Vault.seal(b); assertFalse(s.contains("9876543210")); assertArrayEquals(b, Vault.open(s)); assertNotEquals("never sealed the same way twice", s, Vault.seal(b)) }
+    /** A photo lives in private storage and a voice note in the cache: both must reach one person's chat as files that really open. */
+    @Test fun aPhotoAndAVoiceNoteGoToOnePerson() {
+        val sent = mutableListOf<android.content.Intent>(); val w = object : android.content.ContextWrapper(c) { override fun startActivity(i: android.content.Intent) { sent += i } }; val to = ChatTo("com.whatsapp", "919876543210")
+        val photo = page("Moong Mogar A").copyTo(Papers.newPhoto(c), overwrite = true); val voice = File(File(c.cacheDir, "slips").apply { mkdirs() }, "note.wav").apply { writeBytes(ByteArray(64) { it.toByte() }) }
+        Slip.photo(w, photo.path, "Moong Mogar A, DS-0001", to); Slip.sound(w, voice, to)
+        for ((i, f) in sent.zip(listOf(photo, voice))) { assertEquals(listOf("com.whatsapp", "919876543210@s.whatsapp.net"), listOf(i.`package`, i.getStringExtra("jid"))); val u = i.clipData!!.getItemAt(0).uri; assertArrayEquals(f.readBytes(), c.contentResolver.openInputStream(u)!!.use { it.readBytes() }) }
+        assertEquals(listOf("image/jpeg", "audio/wav"), sent.map { it.type }); photo.delete()
+    }
 }

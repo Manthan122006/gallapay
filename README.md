@@ -4,7 +4,7 @@ A native Android app for mandi traders. **Gaddi reads. Fixed rules decide. The o
 Team AXIOM, iQOO Builders Cup India Edition, FinTech & Commerce.
 
 ## Run it
-- **Phone:** install `outputs/Gaddi-0.6.1.apk` (Android 9+, 64-bit ARM). Sign up with a mobile number and a 6-digit PIN, or choose the demo. A khata from an older version is kept: add a login to it.
+- **Phone:** install `outputs/Gaddi-0.7.0.apk` (Android 9+, 64-bit ARM). Sign up with a mobile number and a 6-digit PIN, or choose the demo. A khata from an older version is kept: add a login to it.
 - **Build:** put `sdk.dir=/path/to/Android/sdk` in `local.properties`, then `./gradlew :app:assembleRelease`. Needs JDK 17+, Android platform 37.2.
 - **Test:** `./gradlew :core:rules:test :app:testDebugUnitTest`, and with a device `:app:connectedDebugAndroidTest`.
 

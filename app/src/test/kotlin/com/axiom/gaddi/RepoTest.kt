@@ -37,6 +37,11 @@ class RepoTest {
         Bill(newId(), s, no, 27_600_00, today().toEpochDay(), account, null, deal, photo = null, inboxId = inbox, status = BillStatus.OPEN, createdAt = System.currentTimeMillis(), actionId = newId())
     private suspend fun verdict(id: String) = repo.billView(id).first()!!.verdict
 
+    /** Adding a number while sending must change nothing else, and must not be able to prove an account change that came first. */
+    @Test fun aNumberSavedWhileSendingChangesNothingElse() = runBlocking {
+        val id = repo.saveParty(null, "Shah Kirana", PartyType.BUYER, null, 50_000_00, "shah", Tongue.GU, "27AAPFU0939F1ZV", "Vashi"); val was = db.dao().partyNow(id)!!
+        repo.savePhone(id, "98765 43210"); val now = db.dao().partyNow(id)!!; assertEquals("98765 43210", now.phone); assertNotNull(now.phoneSavedAt); assertEquals(was, now.copy(phone = null, phoneSavedAt = null)); fails { repo.savePhone(id, "123") }
+    }
     @Test fun overLimitSaleIsSavedOnlyAfterTheOwnerAcceptsThatExactWarning() = runBlocking {
         val b = buyer(50_000_00); val i = moong(); deal(form(b, i))
         val second = form(b, i); val asked = repo.saveDeal(second) as SaveDeal.NeedsOwner

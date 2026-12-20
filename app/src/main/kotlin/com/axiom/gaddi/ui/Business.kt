@@ -36,16 +36,17 @@ import kotlinx.coroutines.launch
     val own = repo.dao.ownRates(today().toEpochDay()); val matches = ops.matches(); val unsettled = ops.unsettled()
 }
 
-/** Sends as words or as a spoken message. Gaddi opens the share screen; the owner picks the person and sends. */
-@Composable internal fun SendBox(text: String, lang: Tongue, vm: BaseVm, sent: suspend (String) -> Unit) {
-    val c = LocalContext.current; val sp = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { sp.close() } }
+/** Sends as words or as a spoken message, straight to that person's chat. The owner presses send in WhatsApp. */
+@Composable internal fun SendBox(text: String, lang: Tongue, vm: BaseVm, repo: Repo, to: String, sent: suspend (String) -> Unit) {
+    val c = LocalContext.current; val chat = rememberChat(vm, repo); val sp = remember { Speaker(c) }; DisposableEffect(Unit) { onDispose { sp.close() } }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(Color(0xFFE3F1E4)).padding(16.dp)) { Text(text) }
     Problem(sp.problem ?: vm.problem)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Second("Listen", Modifier.weight(1f), icon = R.drawable.ic_volume_up) { sp.problem = null; sp.say(text, lang) }
-        Second("Send as voice", Modifier.weight(1f), enabled = !vm.busy, icon = R.drawable.ic_mic) { sp.problem = null; vm.act { sp.file(text, lang)?.let { f -> Slip.sound(c, f); sent("voice") } } }
+        Second("Send as voice", Modifier.weight(1f), enabled = !vm.busy, icon = R.drawable.ic_mic) { sp.problem = null; chat.to(to) { p -> sp.file(text, lang)?.let { f -> Slip.sound(c, f, p); sent("voice") } } }
     }
-    Main("Send as text", enabled = !vm.busy, icon = R.drawable.ic_share) { vm.act { if (Slip.words(c, text)) sent("text") } }
+    ToPerson("Send as text", to, chat) { p -> if (Slip.words(c, text, p)) sent("text") }
+    Box(Modifier.fillMaxWidth(), Alignment.Center) { OtherWay(vm) { if (Slip.words(c, text)) sent("text") } }
 }
 
 // ---- Smart reply ----
@@ -86,7 +87,7 @@ import kotlinx.coroutines.launch
             }
             if (base == null || choice == RateChoice.TYPED) { Entry("Rate (₹)", typed, { typed = it; choice = RateChoice.TYPED }, number = true); Chips(MandiUnit.entries, unit, { it.label }) { unit = it } }
             if (rate != null) { Heading("Your message"); Chips(Tongue.entries, lang, { it.label }) { lang = it }
-                SendBox(Words.reply(lang, p.name, i.name, vm.read?.qtyMilli?.value?.let(Quantity::format), vm.read?.unit?.value, rate, rateUnit, enough), lang, vm) { vm.ops.replied(vm.inboxId, p.id, it, rate, choice!!, it) }
+                SendBox(Words.reply(lang, p.name, i.name, vm.read?.qtyMilli?.value?.let(Quantity::format), vm.read?.unit?.value, rate, rateUnit, enough), lang, vm, vm.repo, p.id) { vm.ops.replied(vm.inboxId, p.id, it, rate, choice!!, it) }
                 Second("Make the deal slip at this rate") { open("order?kind=SALE&inbox=${vm.inboxId.orEmpty()}&party=${p.id}&item=${i.id}&rate=${plain(rate)}&unit=${rateUnit.name}") } }
             else Soft("Nothing goes out until you choose a rate.")
         }
@@ -148,7 +149,7 @@ import kotlinx.coroutines.launch
     }
     to?.let { p -> Sheet("Rates for ${p.name}", { to = null }) { var t by remember { mutableStateOf(p.lang) }
         val lines by produceState<List<String>>(emptyList(), p, t, saved, biz) { value = biz?.let { b -> saved.map { r -> "${items.firstOrNull { it.id == r.itemId }?.name}: ${Money.format(vm.ops.tierRate(p.id, r, b))}/${Words.unit(r.unit, t)}" } }.orEmpty() }
-        Chips(Tongue.entries, t, { it.label }) { t = it }; if (lines.isNotEmpty()) SendBox(Words.rates(t, biz?.name.orEmpty(), lines), t, vm) { ch -> vm.repo.log("Today's rates opened to share with ${p.name} ($ch)", p.id) } } }
+        Chips(Tongue.entries, t, { it.label }) { t = it }; if (lines.isNotEmpty()) SendBox(Words.rates(t, biz?.name.orEmpty(), lines), t, vm, vm.repo, p.id) { ch -> vm.repo.log("Today's rates opened to share with ${p.name} ($ch)", p.id) } } }
 }
 
 // ---- Dues and reminders ----
@@ -170,7 +171,7 @@ import kotlinx.coroutines.launch
     val payer = remember(paid) { people.firstOrNull { it.party.id == paid } }; payer?.let { MoneySheet(it, true) { paid = null } }
     at?.let { d -> Sheet("Remind ${d.party.name}", { at = null }) { val step = d.next?.takeIf { it != ReminderStep.CALL } ?: if (d.daysPast >= 7) ReminderStep.FIRM else ReminderStep.POLITE; var tone by remember { mutableStateOf(step) }; var t by remember { mutableStateOf(d.party.lang) }
         Chips(listOf(ReminderStep.POLITE, ReminderStep.FIRM), if (tone == ReminderStep.REMINDER) ReminderStep.POLITE else tone, { it.label }) { tone = it }; Chips(Tongue.entries, t, { it.label }) { t = it }
-        SendBox(Words.reminder(t, tone, d.party.name, d.totalPaise) + (biz?.upiId?.let { "\nUPI: $it" } ?: ""), t, vm) { ch -> vm.ops.reminded(d, step, ch) }
+        SendBox(Words.reminder(t, tone, d.party.name, d.totalPaise) + (biz?.upiId?.let { "\nUPI: $it" } ?: ""), t, vm, vm.repo, d.party.id) { ch -> vm.ops.reminded(d, step, ch) }
         if (biz?.upiId == null) Soft("Add your UPI ID in Settings to include it here.") } }
 }
 

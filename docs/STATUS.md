@@ -1,4 +1,4 @@
-# Status of 0.6.1, 20 Dec 2026
+# Status of 0.7.0, 20 Dec 2026
 
 "Emulator" means BlueStacks, Android 13. Nothing has been checked on a physical phone yet.
 
@@ -18,6 +18,14 @@
 | M12 Billing | Invoice with many lines, HSN, its own GST rate per line, amount in words, bank details, printing | Tests; the no-tax invoice in the emulator |
 | M13 Munim mode | On the same phone, or on their own phone with no server: locked files go between the two phones by WhatsApp. Cannot approve or change accounts and limits | Tests on every blocked action; the two-phone round trip and a tampered phone in a device test |
 | M14 Reports, record, widget | Profit, today, cash ahead, record PDF, widget | Emulator; the widget's layout has a device test |
+
+## What 0.7.0 added: straight to the person's WhatsApp
+Deal slips, invoices, statements, dalali bills, replies, rates, reminders (text or voice) and the goods photo open that person's own chat, ready to send. The owner presses send in WhatsApp; Gaddi never does. A sauda has one button for the buyer and one for the seller. The number is shown under each button, and "Send another way" still offers every app.
+- No mobile number saved, or a demo number: Gaddi asks once and keeps it. Landlines and doubtful numbers never open a chat. Replacing a saved number, or adding a supplier's, needs the owner, because that number also proves a bank account change.
+- WhatsApp and WhatsApp Business both work. If both are on the phone Gaddi asks once; Settings can change it.
+- Text uses WhatsApp's documented `wa.me` link. Files use the undocumented `jid` extra: if an update stops reading it, WhatsApp shows its own contact list with the file attached.
+
+Proof: tests, and in the emulator a stand-in app that showed the right number and opened the slip, invoice and statement PDFs. **Not tried with the real WhatsApp, and the voice note was not tried end to end** (the emulator has neither).
 
 ## What 0.6.1 added: scan the bill and pay
 The QR on sale slips, invoices and dalali bills is now a UPI payment code (`upi://pay`) with the owner's UPI ID, name, bill number and what is still owed on that bill. Any UPI app opens it. A paid bill goes back to the plain details code. Above 1 lakh rupees the amount is left for the buyer to type. The party page shows the same for the whole balance. Changing the UPI ID always needs the owner's PIN.
@@ -84,11 +92,11 @@ Scanner, 14 damaged test invoices: 11 read fully (was 8), none wrong without ask
 | Hindi and Gujarati "not downloaded" | Gaddi insisted on offline-only recognition | Online-capable service first, then each other service by itself, then the phone's voice window, then typing. A silent service is dropped after 6 seconds |
 | No login | None existed | Number and PIN per account, hashed, slowed after 5 wrong tries, own encrypted file. Logout, switching, munim |
 
-Tests: 180 on the computer, 21 in the emulator, all passing. Lint has no errors.
+Tests: 191 on the computer, 22 in the emulator, all passing. Lint has no errors.
 Upgrade: a khata made in the 0.5.0 release opened in the 0.6.0 release, offline, with the same balance. Printing reached Android's print screen, but the emulator has no print app, so no page has been printed.
 
 ## Not verified, needs a phone
-Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, printing, a UPI app scanning the payment QR, files going over WhatsApp between two real phones, calling the saved number, a real UPI app, placing the widget, speed and battery.
+Fingerprint, **real speech recognition** (the emulator has no speech service, so stand-in services returned the text), resetting a forgotten PIN, spoken replies, the camera, printing, a UPI app scanning the payment QR, files going over WhatsApp between two real phones, opening a person's chat in the real WhatsApp, calling the saved number, a real UPI app, placing the widget, speed and battery.
 
 ## Not built, and why
 - Gemma and IndicConformer: need the test phone's specs. The reader is pattern based; voice uses the phone's own speech service.

@@ -121,7 +121,7 @@ fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.S
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Second("Remind the buyer", Modifier.weight(1f), icon = R.drawable.ic_notifications) { ask = true }; Second("Seller got paid", Modifier.weight(1f), !vm.busy, icon = R.drawable.ic_check) { vm.act { vm.ops.step(d.id, DealStep.SETTLED) } } } }
     }
     if (ask) Sheet("Remind ${r.partyName}", { ask = false }) { var t by remember { mutableStateOf(Tongue.HI) }; LaunchedEffect(Unit) { vm.repo.dao.partyNow(d.partyId)?.let { t = it.lang } }; Chips(Tongue.entries, t, { it.label }) { t = it }
-        SendBox(Words.payTheSeller(t, r.partyName, r.sellerName.orEmpty(), d.amountPaise, d.slipNo), t, vm) { how -> vm.repo.log("Reminder opened to share with ${r.partyName} to pay ${r.sellerName} for ${d.slipNo} ($how)", d.id) } }
+        SendBox(Words.payTheSeller(t, r.partyName, r.sellerName.orEmpty(), d.amountPaise, d.slipNo), t, vm, vm.repo, d.partyId) { how -> vm.repo.log("Reminder opened to share with ${r.partyName} to pay ${r.sellerName} for ${d.slipNo} ($how)", d.id) } }
 }
 
 @Composable private fun OwnerOnly(title: String, back: () -> Unit) = Page(title, back) { Empty(R.drawable.ic_lock, "Only the owner sees this", "You can still write saude, note orders and follow up payments.") }

@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.axiom.gaddi.BuildConfig
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
+import com.axiom.gaddi.device.WhatsApp
 import com.axiom.gaddi.device.Gate
 import com.axiom.gaddi.device.Slip
 import com.axiom.gaddi.rules.*
@@ -103,6 +104,7 @@ private operator fun IntRange.contains(v: Int?) = v != null && v in first..last
     val both = LocalBoth.current; @Composable fun rate(hint: String) { Soft("Dalali is charged by"); Chips(DalaliPer.entries, per, { it.label }) { if (it != per) { per = it; dalali = if (it == b.dalaliPer) rs(b.dalaliValue) else "" } }; Entry(when (per) { DalaliPer.PERCENT -> "Dalali rate (%)"; DalaliPer.BAG -> "Dalali rate (₹ per bag)"; DalaliPer.QUINTAL -> "Dalali rate (₹ per quintal)" }, dalali, { dalali = it }, number = true, error = bad(dalali), hint = hint) }
     @Composable fun tax() = Entry("GST on your dalali (%)", taxed, { taxed = it }, number = true, error = bad(taxed) || (Money.parse(taxed) ?: 0) > 2_800, hint = "Added on your dalali bills. Leave empty if none, and ask your accountant.")
     Panel { Text("On slips and reminders", style = MaterialTheme.typography.titleMedium); Entry("Business name", name, { name = it.take(60) }, error = name.isBlank()); Entry("Business address", place, { place = it.take(160) }, hint = "Printed on invoices"); Entry("Bank details for payment", bank, { bank = it.take(120) }, hint = "Printed on invoices, like: HDFC Vashi, A/c 501…, IFSC HDFC0…"); Entry("Your UPI ID", upi, { upi = it }, hint = "Buyers scan your bills and pay to this ID. Check it letter by letter, then scan one bill yourself and see that the name on your bank account comes up."); Entry("Your GSTIN", gst, { gst = it }, hint = "Needed only for tax invoices") }
+    val chats = remember { WhatsApp.here(a) }; if (chats.size > 1) Panel { var app by remember { mutableStateOf(WhatsApp.app(a)) }; Text("Send bills and messages with", style = MaterialTheme.typography.titleMedium); Chips(chats, app, { WhatsApp.APPS.getValue(it) }) { app = it; WhatsApp.use(a, it) } }
     if (LocalBroker.current) Panel { Text("Your dalali", style = MaterialTheme.typography.titleMedium); rate("Filled in on each new sauda. You can change it there."); tax() } else {
     Panel { Text("Selling", style = MaterialTheme.typography.titleMedium); Entry("Lowest margin you accept (%)", margin, { margin = it }, number = true, error = bad(margin), hint = "Gaddi warns below this"); rate(if (both) "Filled in on each sauda, and worked out on deals through other brokers" else "Worked out on each brokered deal"); if (both) tax()
         Entry("Deals a month to count as frequent", many, { many = it }, number = true, error = many.toIntOrNull() !in 1..100); Entry("Extra for occasional buyers (₹ per kg)", gap, { gap = it }, number = true, error = bad(gap)) }
