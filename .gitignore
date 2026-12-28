@@ -1,0 +1,25 @@
+# build
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+# secrets: never commit keys
+*.jks
+*.keystore
+secrets.properties
+google-services.json
+.env*
+# on-device AI models are too large for Git
+*.litertlm
+*.onnx
+*.task
+# team planning files and video stay on this Mac
+*.pdf
+*.mp4
+.DS_Store
+.idea/
+captures/
+outputs/
+*.log
