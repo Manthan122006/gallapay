@@ -10,7 +10,7 @@ Team AXIOM · INCURSION 2027 · Track 01 Rogue Protocol · **RP-1: Autonomous Su
 |---|---|
 | ▶️ **Try it in your browser** (no install) | https://appetize.io/app/b_uvw5uztg4y43t5xqwaxq5ezn5q |
 | 📱 **Install on an Android phone** | [Latest release (APK)](https://github.com/Manthan122006/gallapay/releases/latest) |
-| 🎥 **Demo video** | *(Drive link)* |
+| 🎥 **Demo video** | [Watch on Google Drive](https://drive.google.com/file/d/1uXd4ZMxWXlL5I6M4aHH984idzANYT05g/view?usp=share_link) |
 | ✅ **What is proven and what is not** | [docs/STATUS.md](docs/STATUS.md) |
 
 > **A note on the name.** GallaPay is the supplier-payment side of **Gaddi**, the Android app we are building for mandi traders. The code, package and app name still say *Gaddi* (`com.axiom.gaddi`). For this round we judge ourselves only on the payment part. The rest of the app is described at the end.
