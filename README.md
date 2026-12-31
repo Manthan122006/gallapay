@@ -4,6 +4,13 @@ An Android app that checks a supplier's bill before a small shop pays it. **AI r
 
 Team AXIOM, Incursion 2027, RP-1 Autonomous Supplier Payment Assistant.
 
+| | |
+|---|---|
+| ▶️ **Try it live in your browser** | [Open GallaPay on Appetize](https://appetize.io/app/b_rx3xwam46w5sr6iq4spjkxzbcy) (no install, tap **Tap to Start**) |
+| 📱 **Download the APK** | [Latest release](https://github.com/Manthan122006/gallapay/releases/latest) |
+| 🎥 **Demo video** | [Watch on Google Drive](https://drive.google.com/file/d/1uXd4ZMxWXlL5I6M4aHH984idzANYT05g/view?usp=share_link) |
+| 📋 **What is proven** | [docs/STATUS.md](docs/STATUS.md) |
+
 > Every payment in this app is **simulated**. No money moves and no bank is connected. The app has no internet permission.
 
 <img src="docs/screenshots/2-hold.png" width="24%"> <img src="docs/screenshots/3-block.png" width="24%"> <img src="docs/screenshots/5-simulated-receipt.png" width="24%"> <img src="docs/screenshots/8-marathi.png" width="24%">
