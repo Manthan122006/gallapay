@@ -1,0 +1,9 @@
+Shah Grain Traders
+Wholesale Grain Merchants, Vashi
+To: Ramesh Kirana Store
+Inv. No : A-327
+Dated : 22 Dec 2026
+Sr  Description   Bags   Weight   Rate   Value
+1  Chana Dal   12   600 kg   93.00   55,800.00
+Invoice Total  55,800.00
+Bank: DEMO BANK  A/c 50100000004471  IFSC DEMO0000001

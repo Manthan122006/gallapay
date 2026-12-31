@@ -46,7 +46,7 @@ class Daily(private val c: Context, p: WorkerParameters) : CoroutineWorker(c, p)
         if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val m = c.getSystemService(NotificationManager::class.java); m.createNotificationChannel(NotificationChannel("due", "Payments due", NotificationManager.IMPORTANCE_DEFAULT).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
         m.notify(id, Notification.Builder(c, "due").setSmallIcon(R.drawable.ic_menu_book).setColor(0xFF1B2A4A.toInt()).setContentTitle(tr(title)).setContentText(tr(text)).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPublicVersion(Notification.Builder(c, "due").setSmallIcon(R.drawable.ic_menu_book).setContentTitle(tr("Gaddi has something for you")).build()).setContentIntent(open(c, open, id)).build())
+            .setPublicVersion(Notification.Builder(c, "due").setSmallIcon(R.drawable.ic_menu_book).setContentTitle(tr("GallaPay has something for you")).build()).setContentIntent(open(c, open, id)).build())
     }
     companion object {
         fun open(c: Context, where: String?, id: Int): PendingIntent = PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java).putExtra("open", where).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

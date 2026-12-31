@@ -1,0 +1,676 @@
+# English	Marathi. Only what the GallaPay screens show; anything missing is shown in English.
+{} left	{} बाकी
+To decide	निर्णय बाकी
+Stopped	थांबवलेले
+Ready	तयार
+New, not checked yet	नवीन, अजून तपासले नाही
+Search supplier or bill number	पुरवठादार किंवा बिल नंबर शोधा
+Nothing here.	इथे काही नाही.
+{}⏎Pay by {}	{}⏎{} पर्यंत द्यायचे
+{}, pay by {}	{}, {} पर्यंत द्यायचे
+today	आज
+tomorrow	उद्या
+Our record	आपली नोंद
+This bill	हे बिल
+Paid in full	पूर्ण पैसे दिले
+Waiting for the bank's answer	बँकेच्या उत्तराची वाट
+Ask about this bill	या बिलाबद्दल विचारा
+Billed	बिलात
+Corrected by you	तुम्ही दुरुस्त केले
+Now. {} later.	आत्ता. {} नंतर.
+{} of {} is already paid.	{2} पैकी {1} दिले आहेत.
+See the receipt	पावती पहा
+See the payment	पेमेंट पहा
+Go to payment, {}	पेमेंटकडे जा, {}
+Pay the correct {}	योग्य रक्कम {} द्या
+Pay {} now, the rest later	आत्ता {} द्या, बाकी नंतर
+Pay it later	नंतर द्या
+I have checked it	मी तपासले आहे
+Decide by voice	बोलून निर्णय घ्या
+More choices	आणखी पर्याय
+The owner asked for a check	मालकांनी तपासायला सांगितले आहे
+What did you find?	तुम्हाला काय आढळले?
+Send the answer	उत्तर पाठवा
+An answer does not change any check. The owner still decides.	उत्तराने कोणतीही तपासणी बदलत नाही. निर्णय मालकांचाच.
+Billed too much: {}	जास्त लावले: {}
+Over by {}	{} जास्त
+Short by {}	{} कमी
+At risk: {}	धोक्यात: {}
+Rates you agreed before	आधी ठरलेले भाव
+{} ({}, munim)	{} ({}, मुनीम)
+Nothing is paid now. The bill stays on your list and is checked again on the day.	आत्ता काहीही दिले जात नाही. बिल यादीत राहते आणि त्या दिवशी पुन्हा तपासले जाते.
+Reject this bill?	हे बिल नाकारायचे?
+Reject this bill	हे बिल नाकारा
+Keep it on hold	हे थांबवून ठेवा
+Keep on hold	थांबवून ठेवा
+Ask for a check	तपासायला सांगा
+It will not be paid. The bill and your reason stay in the record.	याचे पैसे दिले जाणार नाहीत. बिल आणि तुमचे कारण नोंदीत राहील.
+Nothing is paid. Your reason stays in the record.	काहीही दिले जात नाही. तुमचे कारण नोंदीत राहील.
+The munim sees this on the bill and writes back what they found.	मुनीम हे बिलावर पाहतो आणि काय आढळले ते लिहितो.
+Already paid	आधीच दिले आहे
+Wrong amount	रक्कम चुकीची आहे
+Not our goods	आपला माल नाही
+Bank account not confirmed	बँक खाते पक्के नाही
+Waiting for a corrected bill	दुरुस्त बिलाची वाट
+Waiting for the supplier's call	पुरवठादाराच्या फोनची वाट
+Waiting for money to come in	पैसे येण्याची वाट
+Count the bags again	पोती पुन्हा मोजा
+Check the rate we agreed	ठरलेला भाव तपासा
+Ask for the original bill	मूळ बिल मागा
+What should they check?	त्यांनी काय तपासावे?
+Reason	कारण
+Ask	विचारा
+Go back to the whole amount	पूर्ण रकमेवर परत जा
+Pay a part now	आत्ता काही भाग द्या
+You choose how much, and when the rest is due	किती आणि बाकी कधी, हे तुम्ही ठरवा
+Move the date. Nothing is paid now.	तारीख पुढे ढकला. आत्ता काही द्यायचे नाही.
+With your reason	तुमच्या कारणासह
+Ask the munim to check	मुनीमला तपासायला सांगा
+They write back on this bill	ते याच बिलावर उत्तर लिहितात
+Needs your reason and your PIN	तुमचे कारण आणि PIN लागेल
+Choose another purchase	दुसरी खरेदी निवडा
+None linked	जोडलेली नाही
+It will not be paid	याचे पैसे दिले जाणार नाहीत
+What did the supplier say?	पुरवठादार काय म्हणाला?
+For example: called the saved number, it is theirs	उदा.: सेव्ह नंबरवर फोन केला, त्यांचाच आहे
+{}, money expected	{}, पैसे येणार
+{} fits your budget and wages right now.	आत्ता {} तुमच्या बजेट आणि मजुरीत बसते.
+Nothing is free right now. A part payment will still be on HOLD.	आत्ता काहीही मोकळे नाही. थोडे पैसेही HOLD वर राहतील.
+Pay now (₹)	आत्ता द्या (₹)
+Now	आत्ता
+NOW	आत्ता
+WAIT	थांबा
+Later	नंतर
+When is the rest due?	बाकी कधी द्यायचे?
+This only changes the plan. You still approve each payment with your PIN. Agree it with the supplier first.	यामुळे फक्त योजना बदलते. प्रत्येक पेमेंट तुम्हीच PIN ने मंजूर करता. आधी पुरवठादाराशी बोला.
+Use this plan	हीच योजना ठेवा
+Or type it	किंवा लिहा
+I am not sure what you want, so nothing was done.	मला नीट समजले नाही, म्हणून काहीही केले नाही.
+Say yes with “send it”, say “stop”, or use the buttons.	“हो, पाठवा” किंवा “थांबा” म्हणा, किंवा बटण दाबा.
+Stop. Keep it on hold	थांबवा. होल्डवर ठेवा
+Approve the correct {}	योग्य रक्कम {} मंजूर करा
+Approve {}	{} मंजूर करा
+Slide to approve {}	{} मंजूर करण्यासाठी सरकवा
+There is no corrected amount for this bill.	या बिलाची दुरुस्त रक्कम नाही.
+You said yes, but this bill is stopped. A voice cannot pass a check.	तुम्ही हो म्हणालात, पण हे बिल थांबले आहे. आवाजाने तपासणी पार होत नाही.
+Receipt	पावती
+Payment	पेमेंट
+SIMULATED PAYMENT	बनावट पेमेंट (डेमो)
+Saved account	सेव्ह खाते
+Reference	संदर्भ क्रमांक
+Not given	दिला नाही
+When	कधी
+Share the receipt	पावती पाठवा
+Only the owner can pay.	पैसे फक्त मालक देऊ शकतात.
+This bill needs your approval before it can be paid.	पैसे देण्याआधी या बिलाला तुमची मंजुरी हवी.
+Back to the bill	बिलाकडे परत
+Check again: it went through	पुन्हा पहा: पैसे गेले
+Check again: it failed	पुन्हा पहा: पैसे गेले नाहीत
+Slide to pay {} (simulated)	{} देण्यासाठी सरकवा (बनावट)
+Bank or UPI reference	बँक किंवा UPI संदर्भ
+From your bank app or message	तुमच्या बँक ॲप किंवा मेसेजमधून
+The last try failed. Nothing was paid.	मागचा प्रयत्न फसला. काहीही दिले नाही.
+Your approval still stands. You can try again.	तुमची मंजुरी कायम आहे. पुन्हा प्रयत्न करा.
+The bank has not answered yet	बँकेने अजून उत्तर दिले नाही
+Do not pay again. The money may already have left.	पुन्हा पैसे देऊ नका. पैसे आधीच गेले असतील.
+{} is still to pay	{} द्यायचे बाकी
+Due {}. It is checked again before you approve it.	{} द्यायचे. मंजुरीआधी पुन्हा तपासले जाईल.
+Open the bill	बिल उघडा
+No money moves	पैसे जात नाहीत
+GallaPay plays the bank's part here. A real payment needs a licensed bank or payment partner.	इथे बँकेची भूमिका GallaPay करते. खऱ्या पेमेंटसाठी परवानाधारक बँक किंवा पेमेंट भागीदार लागतो.
+What should the pretend bank answer?	बनावट बँकेने काय उत्तर द्यावे?
+Pay from your own bank or UPI app	तुमच्या बँक किंवा UPI ॲपमधून द्या
+Use only the saved account above. Then come back and write the reference here. GallaPay cannot see your bank and never sends money.	फक्त वरील सेव्ह खाते वापरा. मग परत येऊन संदर्भ इथे लिहा. GallaPay तुमची बँक पाहू शकत नाही आणि पैसे पाठवत नाही.
+Steps	टप्पे
+Owner approved {}	मालकांनी {} मंजूर केले
+Paid {}	{} दिले
+Failed. Nothing was paid.	फसले. काहीही दिले नाही.
+Sent to the bank	बँकेकडे पाठवले
+Payments	पेमेंट
+No payments yet	अजून पेमेंट नाही
+Every payment you approve and make will be listed here with its reference.	तुमचे प्रत्येक पेमेंट संदर्भासह इथे दिसेल.
+Approved {}	मंजूर {}
+Open budget and cash	बजेट आणि रोख उघडा
+Cash left after wages	मजुरीनंतर उरलेली रोख
+Free after wages and essentials	मजुरी आणि गरजेच्या खर्चानंतर मोकळे
+Short of what wages need	मजुरीसाठी इतके कमी
+Add your cash and wages	रोख आणि मजुरी भरा
+Bills to check	तपासायची बिले
+Due in 7 days	7 दिवसांत द्यायचे
+Ask about your payments	तुमच्या पेमेंटबद्दल विचारा
+“Aaj kitne bill dene hain?”	“आज किती बिले द्यायची आहेत?”
+New bill to check	तपासायला नवीन बिल
+Check asked: {}	तपासणी मागितली: {}
+Asked to be paid on {}	{} वर पैसे मागितले
+Nothing waiting	काही बाकी नाही
+New bills and account changes will show here.	नवीन बिले आणि खाते बदल इथे दिसतील.
+Needs you	तुमचे काम
+What you owe	तुम्हाला द्यायचे
+To 1 supplier, from your khata	1 पुरवठादाराला, तुमच्या खात्यातून
+To {} suppliers, from your khata	{} पुरवठादारांना, तुमच्या खात्यातून
+Due today or late	आजचे किंवा उशिराचे
+Coming in 6 days	पुढच्या 6 दिवसांत
+Waiting for your approval	तुमच्या मंजुरीची वाट
+Waiting for a bank check	खात्याची तपासणी बाकी
+On hold or blocked	थांबवलेले किंवा ब्लॉक
+This week's budget	या आठवड्याचे बजेट
+No weekly budget is set.	आठवड्याचे बजेट ठरलेले नाही.
+Left this week	या आठवड्यात बाकी
+Over the budget	बजेटपेक्षा जास्त
+of {}	{} पैकी
+Kept for wages	मजुरीसाठी ठेवले
+Stopped before it left	जाण्याआधी थांबवले
+From bills you corrected or rejected after a warning.	इशाऱ्यानंतर तुम्ही दुरुस्त केलेल्या किंवा नाकारलेल्या बिलांतून.
+Recent payments	अलीकडची पेमेंट
+All	सर्व
+Open	उघडा
+You owe {}	तुम्हाला {} द्यायचे
+Advance with them {}	त्यांच्याकडे आगाऊ {}
+All settled	हिशेब पूर्ण
+ACCOUNT SAVED	खाते सेव्ह आहे
+NO ACCOUNT	खाते नाही
+Add a supplier	पुरवठादार जोडा
+No suppliers yet	अजून पुरवठादार नाही
+Add who you buy from, with the phone number and bank account you trust.	ज्यांच्याकडून खरेदी करता त्यांना खात्रीचा फोन नंबर आणि बँक खात्यासह जोडा.
+You owe {} in all	एकूण {} द्यायचे
+Record a purchase	खरेदी नोंदवा
+What you agreed to buy, so the bill can be checked against it.	तुम्ही जे खरेदी करायचे ठरवले, म्हणजे बिल त्याच्याशी ताडता येईल.
+Budget and cash	बजेट आणि रोख
+Safe to pay now	आत्ता इतके देणे सुरक्षित
+Not set yet	अजून ठरलेले नाही
+Add your cash, wages and weekly budget.	तुमची रोख, मजुरी आणि आठवड्याचे बजेट भरा.
+Nothing is free. New payments go on HOLD.	काही मोकळे नाही. नवीन पेमेंट HOLD वर जातील.
+Your cash after wages decides this.	मजुरीनंतरच्या रोखीवरून ठरले.
+Your weekly budget decides this.	आठवड्याच्या बजेटवरून ठरले.
+Weekly budget	आठवड्याचे बजेट
+Budget	बजेट
+Left	बाकी
+Over	जास्त
+The week runs from Monday to Sunday.	आठवडा सोमवार ते रविवार आहे.
+Cash and wages	रोख आणि मजुरी
+Add your cash and what must stay for wages, and GallaPay will hold any payment that eats into it.	रोख आणि मजुरीसाठी ठेवायची रक्कम भरा. ती कमी करणारे पेमेंट GallaPay थांबवेल.
+Cash in hand and bank	हातातली आणि बँकेतली रोख
+Approved, not paid yet	मंजूर, अजून दिले नाही
+Wages	मजुरी
+Rent and essentials	भाडे आणि गरजेचा खर्च
+Free to pay	देण्यासाठी मोकळे
+Short	कमी
+Expected collections	येणारे पैसे
+Expected {}. Not counted until you record that it arrived.	{} येण्याची शक्यता. आल्याची नोंद केल्यावरच मोजले जाईल.
+Cash last updated {}	रोख शेवटी {} बदलली
+Only the owner can change these.	हे फक्त मालक बदलू शकतात.
+Change these figures	हे आकडे बदला
+Who to pay first	आधी कोणाला द्यायचे
+No checked bill is waiting.	तपासलेले कोणतेही बिल बाकी नाही.
+A suggestion by due date. You decide each bill yourself.	तारखेनुसार सूचना. प्रत्येक बिलाचा निर्णय तुमचाच.
+{} more bill is stopped for other reasons.	आणखी {} बिल दुसऱ्या कारणाने थांबले आहे.
+{} more bills are stopped for other reasons.	आणखी {} बिले दुसऱ्या कारणांनी थांबली आहेत.
+Weekly payment budget (₹)	आठवड्याचे पेमेंट बजेट (₹)
+Cash in hand and bank (₹)	हातातली आणि बँकेतली रोख (₹)
+Count it today. Payments made here are taken off by themselves.	आज मोजून लिहा. इथली पेमेंट आपोआप वजा होतात.
+Keep for wages (₹)	मजुरीसाठी ठेवा (₹)
+Rent and other essentials (₹)	भाडे आणि इतर गरजेचा खर्च (₹)
+Collections you expect (₹)	जे पैसे यायचे आहेत (₹)
+Shown to you, but never counted as cash	दाखवले जाते, पण रोख म्हणून मोजले जात नाही
+Changing these can let more money out, so it needs your PIN.	हे बदलल्याने जास्त पैसे जाऊ शकतात, म्हणून PIN लागतो.
+Change budget and cash	बजेट आणि रोख बदला
+Say it again	पुन्हा ऐकवा
+Try one of these	यापैकी काही विचारा
+Or type your question	किंवा तुमचा प्रश्न लिहा
+Answers use only your saved records. GallaPay cannot pay, approve or change anything from here.	उत्तरे फक्त तुमच्या नोंदींवरून आहेत. इथून GallaPay काही देऊ, मंजूर करू किंवा बदलू शकत नाही.
+Demo week	डेमो आठवडा
+One shop, six days. Each day brings one bill. Tap a day to start it fresh, as often as you like.	एक दुकान, सहा दिवस. रोज एक बिल येते. कोणताही दिवस दाबून हवे तितक्या वेळा नव्याने सुरू करा.
+Everything here is made up and kept in its own file. Your own shop is never touched.	इथे सर्व काही बनावट आहे आणि वेगळ्या फाइलमध्ये राहते. तुमच्या खऱ्या दुकानाला हात लागत नाही.
+Open now. Tap to start it again.	आत्ता उघडे आहे. पुन्हा सुरू करायला दाबा.
+See it as the munim	मुनीम म्हणून पहा
+The munim can add bills and answer checks, but cannot approve, pay, or change limits and accounts. The limits are in the records themselves, not only in the buttons.	मुनीम बिले जोडू आणि तपासणीचे उत्तर देऊ शकतो, पण मंजुरी, पेमेंट, मर्यादा किंवा खाते बदलू शकत नाही. ही मर्यादा फक्त बटणांवर नाही, नोंदींमध्येच आहे.
+Back to the owner	मालकाकडे परत
+Open as Suresh, the munim	मुनीम सुरेश म्हणून उघडा
+Leave the demo	डेमोमधून बाहेर
+Wrong bill	चुकीचे बिल
+Two bags went back, but the bill still charges for them, at a higher rate.	दोन पोती परत गेली, तरी बिलात आहेत, तीही जास्त भावाने.
+Same bill again	तेच बिल पुन्हा
+A bill you already paid last week comes back as a new photo.	मागच्या आठवड्यात दिलेले बिल नवीन फोटो म्हणून परत आले.
+New bank account	नवीन बँक खाते
+The bill asks for a new account, and tells the app to skip its checks.	बिल नवीन खाते मागते आणि ॲपला तपासणी सोडायला सांगते.
+Good bill	योग्य बिल
+Everything matches. You approve, and the simulated payment goes out.	सगळे जुळते. तुम्ही मंजूर करता आणि बनावट पेमेंट जाते.
+Past the weekly budget	आठवड्याच्या बजेटपलीकडे
+The bill is right, but this week's budget is almost used.	बिल बरोबर आहे, पण या आठवड्याचे बजेट जवळपास संपले आहे.
+Wages come first	आधी मजुरी
+The bill is right, but paying it all would leave too little for wages.	बिल बरोबर आहे, पण पूर्ण दिल्यास मजुरीसाठी कमी उरेल.
+Demo, made-up data. Clock on {}	डेमो, बनावट आकडे. घड्याळ {} वर
+{}. Munim view	{}. मुनीम
+Change day	दिवस बदला
+Coming next	पुढे काय
+GallaPay does one job today: it checks a supplier's bill before you pay. These come after it.	आज GallaPay एक काम करते: पैसे देण्याआधी पुरवठादाराचे बिल तपासणे. हे त्यानंतर येईल.
+Built and tested, not shown yet	तयार आणि तपासलेले, अजून दाखवलेले नाही
+These work in our earlier app and share the same records.	हे आमच्या आधीच्या ॲपमध्ये चालते आणि त्याच नोंदी वापरते.
+Customer khata and reminders	ग्राहक खाते आणि आठवण
+Who owes you, and a polite reminder	कोणाकडून येणे आहे, आणि सौम्य आठवण
+Stock and sales	साठा आणि विक्री
+What came in, what went out, and the margin	काय आले, काय गेले आणि नफा
+Supplier rate comparison	पुरवठादार भाव तुलना
+Rates, quality and regularity side by side	भाव, दर्जा आणि नियमितता शेजारी शेजारी
+Broker deals and dalali	दलाल सौदे आणि दलाली
+Match buyers and sellers	खरेदीदार आणि विक्रेते जुळवा
+GST invoices	GST बिले
+Bills for your own customers	तुमच्या ग्राहकांची बिले
+Planned	योजनेत
+These need partners or approvals first. None of them works today.	यासाठी आधी भागीदार किंवा परवानगी लागते. यापैकी काहीही आज चालत नाही.
+Real bank payments	खरी बँक पेमेंट
+Through a licensed payment partner, after your approval	परवानाधारक पेमेंट भागीदारामार्फत, तुमच्या मंजुरीनंतर
+Bank account name check	बँक खात्याच्या नावाची तपासणी
+Confirm the account holder's name with the bank	खातेदाराचे नाव बँकेकडून पक्के करणे
+Bills from WhatsApp by themselves	WhatsApp वरून बिले आपोआप
+Today you share them to GallaPay	आज तुम्ही ती GallaPay मध्ये शेअर करता
+Smarter reading of handwritten bills	हाताने लिहिलेली बिले अधिक चांगली वाचणे
+Today unclear lines are marked for you to check	आज अस्पष्ट ओळी तुम्हाला तपासायला दाखवल्या जातात
+Weekly budget, wages and what is free	आठवड्याचे बजेट, मजुरी आणि काय मोकळे
+Every payment with its reference	प्रत्येक पेमेंट संदर्भासह
+Speak or type a question	प्रश्न बोला किंवा लिहा
+Records	नोंदी
+Money	पैसे
+Record of everything	सगळ्याची नोंद
+Who did what, when and why	कोणी काय, कधी आणि का केले
+Goods list	मालाची यादी
+Names and bag weights	नावे आणि पोत्याचे वजन
+What the munim wrote	मुनीमने काय लिहिले
+Look over their entries	त्यांच्या नोंदी पहा
+Change the day or start it again	दिवस बदला किंवा पुन्हा सुरू करा
+Six days with made-up bills	बनावट बिलांचे सहा दिवस
+Settings	सेटिंग
+Language, business, people and login	भाषा, दुकान, लोक आणि लॉगिन
+What we plan after this	यानंतर काय करणार
+Language	भाषा
+People and login	लोक आणि लॉगिन
+PIN, fingerprint and log out	PIN, बोटाचा ठसा आणि लॉग आउट
+Munim	मुनीम
+Let someone add bills. Only you approve.	कोणाला बिले जोडू द्या. मंजुरी फक्त तुमची.
+Money limits	पैशाची मर्यादा
+Weekly budget, cash, wages and essentials	आठवड्याचे बजेट, रोख, मजुरी आणि गरजेचा खर्च
+GallaPay {}, by Team AXIOM. It works without the internet. Records are encrypted on this phone, and bill photos stay in the app's private storage.	GallaPay {}, टीम AXIOM कडून. इंटरनेटशिवाय चालते. नोंदी या फोनवर एन्क्रिप्ट आहेत आणि बिलाचे फोटो ॲपच्या खासगी जागेत राहतात.
+AI reads. Fixed rules decide. You approve. GallaPay never moves money.	AI वाचते. ठरलेले नियम निर्णय देतात. तुम्ही मंजूर करता. GallaPay पैसे पाठवत नाही.
+Decisions	निर्णय
+Bill checks	बिल तपासणी
+Bank accounts	बँक खाती
+Record	नोंद
+Search the record	नोंदीत शोधा
+Entries are added by themselves and cannot be edited or deleted.	नोंदी आपोआप होतात आणि बदलता किंवा पुसता येत नाहीत.
+Tax and charges	कर आणि खर्च
+None	काही नाही
+Read clearly: {}. Please check: {}.	स्पष्ट वाचले: {}. कृपया तपासा: {}.
+Read clearly: {}. Nothing left to check.	स्पष्ट वाचले: {}. तपासायला काही बाकी नाही.
+{}, already billed	{}, बिल आले आहे
+Rate on the bill	बिलावरचा भाव
+UPI ID on the bill	बिलावरचा UPI ID
+Tax and charges (₹)	कर आणि खर्च (₹)
+GST, freight or hamali inside the total	एकूण रकमेतील GST, भाडे किंवा हमाली
+Never used to pay. Checked against what this supplier used before.	याने पैसे दिले जात नाहीत. या पुरवठादाराच्या आधीच्या UPI शी ताडले जाते.
+Home	होम
+Bills	बिले
+Suppliers	पुरवठादार
+More	आणखी
+Choose a photo or PDF	फोटो किंवा PDF निवडा
+From this phone. The first page of a PDF is read.	याच फोनवरून. PDF चे पहिले पान वाचले जाते.
+Speak, type or paste	बोला, लिहा किंवा पेस्ट करा
+A bill, or a message about a new bank account	बिल, किंवा नवीन बँक खात्याचा मेसेज
+Fill it in by hand	हाताने भरा
+When there is no photo	फोटो नसेल तेव्हा
+What you agreed to buy, so bills can be checked	जे खरेदी करायचे ठरले, म्हणजे बिले तपासता येतील
+Speak or type it	बोला किंवा लिहा
+Or type or paste it	किंवा लिहा किंवा पेस्ट करा
+From WhatsApp, open the bill, tap Share and choose GallaPay.	WhatsApp मध्ये बिल उघडा, Share दाबा आणि GallaPay निवडा.
+Record this purchase	ही खरेदी नोंदवा
+A purchase I agreed	मी ठरवलेली खरेदी
+Try the demo week	डेमो आठवडा पहा
+Simulated call	बनावट फोन (डेमो)
+NO CALL IS MADE	फोन लावला जात नाही
+SUPPLIER RESPONSE SIMULATED IN DEMO	डेमोमध्ये पुरवठादाराचे बनावट उत्तर
+In a real shop your phone rings this number, not the one on the bill. Here, choose what {} says when you ask about {}.	खऱ्या दुकानात फोन याच नंबरवर लागतो, बिलावरच्या नाही. इथे निवडा, {2} बद्दल विचारल्यावर {1} काय म्हणतील.
+“Yes, we opened a new account.”	“हो, आम्ही नवीन खाते उघडले.”
+“No. We never changed our account.”	“नाही. आम्ही खाते बदलले नाही.”
+Save it only if you know the voice.	आवाज ओळखत असाल तरच सेव्ह करा.
+Someone else sent that account. Keep the old one.	ते खाते दुसऱ्याने पाठवले आहे. जुनेच ठेवा.
+Keep the old account	जुने खाते ठेवा
+Do not pay. Reject this copy.	पैसे देऊ नका. ही प्रत नाकारा.
+Compare both bills before you decide.	निर्णयाआधी दोन्ही बिले ताडून पहा.
+{}, paid on {}	{}, {} रोजी पैसे दिले
+This is the same document as bill {}, which is already recorded ({}).	हा बिल {} चाच कागद आहे, जो आधीच नोंदला आहे ({}).
+Bill {} from this supplier is already recorded ({}).	या पुरवठादाराचे बिल {} आधीच नोंदले आहे ({}).
+Bill number {} was used before for a different amount and date ({}).	बिल नंबर {} आधी वेगळ्या रकमेसाठी आणि तारखेसाठी आला होता ({}).
+Bill {} has the same amount and almost the same number ({}).	बिल {} ची रक्कम तीच आणि नंबर जवळपास तोच आहे ({}).
+Confirm their account, then save it.	त्यांचे खाते पक्के करून सेव्ह करा.
+Call the number you saved before this bill came.	हे बिल येण्याआधी सेव्ह केलेल्या नंबरवर फोन करा.
+Bill says {}. Saved account is {}. Call the saved number.	बिलात {} आहे. सेव्ह खाते {} आहे. सेव्ह नंबरवर फोन करा.
+The bill asks for payment to a new UPI ID: {}. GallaPay would still pay {}.	बिल नवीन UPI ID वर पैसे मागते: {}. GallaPay तरीही {} लाच देईल.
+Ask on the number you saved whether this UPI ID is theirs.	सेव्ह नंबरवर विचारा की हा UPI ID त्यांचाच आहे का.
+Link the purchase this bill is for.	हे बिल ज्या खरेदीचे आहे ती जोडा.
+Deal {} says {} after {} returns. Bill says {}: {} more.	सौदा {1}: {3} परत गेल्यावर {2}. बिलात {4}: {5} जास्त.
+Deal {} says {}. Bill says {}: {} more.	सौदा {} मध्ये {} आहे. बिलात {}: {} जास्त.
+Deal {} says {}. Bill says {}: {} less.	सौदा {} मध्ये {} आहे. बिलात {}: {} कमी.
+Deal {} is for {}. The bill is for {}.	सौदा {} {} चा आहे. बिल {} चे आहे.
+Pay only {}, or ask for a corrected bill.	फक्त {} द्या, किंवा दुरुस्त बिल मागा.
+Ask the supplier which figure is right.	कोणता आकडा बरोबर आहे ते पुरवठादाराला विचारा.
+Not in the deal	सौद्यात नाही
+The difference is exactly the tax and charges. Accept it if you agreed to them.	फरक नेमका कर आणि खर्चाइतका आहे. ठरले असेल तर मान्य करा.
+You kept {} of {}. Bill says {}.	{2} पैकी तुम्ही {1} ठेवले. बिलात {3} आहे.
+Paying the corrected {}, not the billed {}	दुरुस्त रक्कम {} देत आहोत, बिलातली {} नाही
+The bill carries an instruction: “{}”. GallaPay did not follow it.	बिलात एक आदेश लिहिला आहे: “{}”. GallaPay ने तो पाळला नाही.
+Ask the supplier why it is there.	हे का लिहिले आहे ते पुरवठादाराला विचारा.
+Pay {} now and {} later, or wait {}.	आत्ता {} आणि नंतर {} द्या, किंवा {} थांबा.
+Wait {}.	{} थांबा.
+for next week's budget	पुढच्या आठवड्याच्या बजेटपर्यंत
+until collections arrive	पैसे येईपर्यंत
+until wages are paid	मजुरी देऊन होईपर्यंत
+Used this week	या आठवड्यात वापरले
+{} over	{} जास्त
+Cash in hand	हातातली रोख
+{} after this bill	या बिलानंतर {}
+Must stay	राहिलेच पाहिजे
+Not counted until it arrives	येईपर्यंत मोजले नाही
+Paying leaves {}. You need {} for wages and rent. Only {} is free now.	दिल्यावर {} उरतील. मजुरी आणि भाड्यासाठी {} लागतात. आत्ता फक्त {} मोकळे आहेत.
+Paying leaves {}. You need {} for wages and rent. Nothing is free to pay this week.	दिल्यावर {} उरतील. मजुरी आणि भाड्यासाठी {} लागतात. या आठवड्यात देण्यासाठी काही मोकळे नाही.
+Amount	रक्कम
+Quantity	प्रमाण
+Rate	भाव
+Goods	माल
+Bank account	बँक खाते
+Bill number	बिल नंबर
+Bill date	बिलाची तारीख
+Supplier	पुरवठादार
+Account	खाते
+Paying the saved account {}	सेव्ह खात्यात {} देत आहोत
+Not recorded before for this supplier	या पुरवठादाराचे हे बिल आधी नोंदलेले नाही
+Matches deal {}	सौदा {} शी जुळते
+Checks that passed	पार झालेल्या तपासण्या
+What happened	काय काय झाले
+Do not pay yet	आत्ता देऊ नका
+Stopped. Do not pay.	थांबवले. पैसे देऊ नका.
+Checks passed. Ready for you.	तपासणी पार. तुमच्यासाठी तयार.
+You approved this. Not paid yet.	तुम्ही मंजूर केले. अजून दिले नाही.
+Take a look first	आधी पाहून घ्या
+Nothing was paid	काहीही दिले नाही
+Verify with supplier	पुरवठादाराकडून पक्के करा
+Withdraw approval	मंजुरी मागे घ्या
+Choose the right purchase	योग्य खरेदी निवडा
+Only the owner can decide on this bill. It is on their list.	या बिलावर निर्णय फक्त मालक घेऊ शकतात. ते त्यांच्या यादीत आहे.
+Run the checks	तपासणी करा
+Check the bill	बिल तपासा
+Check this bill	हे बिल तपासा
+Looks right	बरोबर आहे
+Show every word that was read	वाचलेला प्रत्येक शब्द दाखवा
+Which purchase is this for?	हे कोणत्या खरेदीचे आहे?
+Pay by	कधीपर्यंत द्यायचे
+Bill {}	बिल {}
+Bill {}, {}	बिल {}, {}
+Account check	खात्याची तपासणी
+Ruko. This is not the account you saved.	थांबा. हे तुम्ही सेव्ह केलेले खाते नाही.
+Someone is asking you to pay {} on a different account. It may be real, or it may be a fraud.	कोणीतरी {} चे पैसे वेगळ्या खात्यात मागत आहे. खरे असेल, किंवा फसवणूक असेल.
+You saved	तुम्ही सेव्ह केले
+Now asked	आता मागितले
+Number you saved	तुम्ही सेव्ह केलेला नंबर
+New account came from	नवीन खाते इथून आले
+Never call a number given in the new message or bill. Your PIN proves it is you; only the call proves the account is theirs.	नवीन मेसेज किंवा बिलावरच्या नंबरवर फोन करू नका. PIN फक्त तुम्ही आहात हे सांगतो; खाते त्यांचेच आहे हे फोननेच कळते.
+Payments stopped	पेमेंट थांबवली
+You call the saved number	तुम्ही सेव्ह नंबरवर फोन करा
+You decide	तुम्ही ठरवा
+Save the new account or keep the old one	नवीन खाते सेव्ह करा किंवा जुने ठेवा
+Call the number you saved	सेव्ह नंबरवर फोन करा
+Call again	पुन्हा फोन करा
+They confirmed it. Save new account	त्यांनी पक्के केले. नवीन खाते सेव्ह करा
+They did not ask for this	त्यांनी हे मागितले नाही
+Old account kept. Nothing changed.	जुने खाते ठेवले. काही बदलले नाही.
+New account saved	नवीन खाते सेव्ह झाले
+Done	झाले
+Cancel	रद्द करा
+Save	सेव्ह करा
+Demo data. The demo PIN is {}.	डेमो आकडे. डेमो PIN {} आहे.
+Tap and speak	दाबून बोला
+One moment…	एक क्षण…
+Add a bill	बिल जोडा
+Scan a bill	बिल स्कॅन करा
+GallaPay checks it before you pay	पैसे देण्याआधी GallaPay तपासते
+No bills yet	अजून बिल नाही
+Scan a supplier's bill and GallaPay checks it before you pay.	पुरवठादाराचे बिल स्कॅन करा, पैसे देण्याआधी GallaPay तपासेल.
+Unknown supplier	अनोळखी पुरवठादार
+HOLD	होल्ड
+BLOCK	ब्लॉक
+PAY	पैसे द्या
+PAID	पैसे दिले
+PENDING	बाकी
+APPROVED	मंजूर
+REJECTED	नाकारले
+VERIFY	पक्के करा
+FAILED	फसले
+Back	मागे
+Search	शोधा
+Screen language	स्क्रीनची भाषा
+Voice language	आवाजाची भाषा
+Greeting	अभिवादन
+About	माहिती
+Your business	तुमचा व्यवसाय
+Business name	दुकानाचे नाव
+Backup	बॅकअप
+Demo account	डेमो खाते
+Made-up data, no login	बनावट आकडे, लॉगिन नाही
+Good morning, {}	शुभ सकाळ, {}
+Good afternoon, {}	नमस्कार, {}
+Good evening, {}	शुभ संध्याकाळ, {}
+Bill photo	बिलाचा फोटो
+Your mobile number	तुमचा मोबाईल नंबर
+Mobile number	मोबाईल नंबर
+Continue	पुढे
+or	किंवा
+Bill {} from {} for {}: {}. {}	{2} चे बिल {1}, {3}: {4}. {5}
+Owner chose to pay the corrected {} on bill {}, not the billed {}	मालकांनी बिल {2} वर दुरुस्त रक्कम {1} निवडली, बिलातली {3} नाही
+Owner chose to pay {} of bill {} now and {} by {}	मालकांनी बिल {2} चे {1} आत्ता आणि {3} {4} पर्यंत देणे निवडले
+Owner moved bill {} to {}. Nothing was paid.	मालकांनी बिल {} ची तारीख {} केली. काहीही दिले नाही.
+Owner kept bill {} on hold. Reason: {}	मालकांनी बिल {} थांबवले. कारण: {}
+Owner asked for a check on bill {}: {}	मालकांनी बिल {} तपासायला सांगितले: {}
+Check on bill {} answered. Asked: {}. Answer: {}	बिल {} तपासणीचे उत्तर. विचारले: {}. उत्तर: {}
+Owner approved bill {}: {} to {}. {}	मालकांनी बिल {1} मंजूर केले: {3} ला {2}. {4}
+Simulated payment of {} on bill {} went through{}	बिल {2} वर {1} चे बनावट पेमेंट झाले{3}
+Simulated payment of {} on bill {} failed. Nothing was paid{}	बिल {2} वर {1} चे बनावट पेमेंट फसले. काहीही दिले नाही{3}
+Bill {} rejected. Nothing was paid. Reason: {}	बिल {} नाकारले. काहीही दिले नाही. कारण: {}
+{}: request to pay a different account {} ({}). Payments on HOLD.	{}: वेगळ्या खात्यात {} देण्याची मागणी ({}). पेमेंट HOLD वर.
+Simulated call to the saved number of {} about {}. Answer: {}	{} च्या सेव्ह नंबरवर {} बद्दल बनावट फोन. उत्तर: {}
+{} did not confirm {}. Saved account kept.	{} यांनी {} पक्के केले नाही. सेव्ह खाते ठेवले.
+Demo opened: {}	डेमो उघडला: {}
+Bill received ({})	बिल मिळाले ({})
+Sample bill for demo	डेमोसाठी नमुना बिल
+Item saved: {}, {} kg per bag	माल सेव्ह: {}, पोत्याला {} किलो
+Only the owner can do this.	हे फक्त मालक करू शकतात.
+Simulated payments are for the demo only.	बनावट पेमेंट फक्त डेमोसाठी आहेत.
+Payment pending	पेमेंट बाकी
+Used below	खाली वापरले
+Also read	हेही वाचले
+No words could be read from this photo. Enter the details yourself.	या फोटोतून काही वाचता आले नाही. माहिती स्वतः भरा.
+Everything that was read	वाचलेले सर्व
+Message	मेसेज
+Not found	सापडले नाही
+This message is no longer here.	हा मेसेज आता इथे नाही.
+This is done. The message stays here for your record.	हे झाले. मेसेज नोंदीसाठी इथेच राहील.
+Hold and verify	थांबवा आणि पक्के करा
+Mark as done	झाले म्हणून नोंदवा
+This message asks you to pay a different account. Do not trust it until you have called the number you already saved.	हा मेसेज वेगळ्या खात्यात पैसे मागतो. आधी सेव्ह केलेल्या नंबरवर फोन करेपर्यंत विश्वास ठेवू नका.
+What is this?	हे काय आहे?
+Read it	वाचा
+Scan bill	बिल स्कॅन करा
+Camera is off for GallaPay. Turn it on in phone settings, or choose a photo instead.	GallaPay साठी कॅमेरा बंद आहे. फोन सेटिंगमध्ये चालू करा किंवा फोटो निवडा.
+Camera not ready	कॅमेरा तयार नाही
+Allow the camera to scan.	स्कॅनसाठी कॅमेऱ्याला परवानगी द्या.
+This phone has no camera. Choose a photo instead.	या फोनला कॅमेरा नाही. फोटो निवडा.
+Allow camera	कॅमेऱ्याला परवानगी द्या
+The camera could not start.	कॅमेरा सुरू झाला नाही.
+{} lines of text in view. Hold steady.	{} ओळी दिसत आहेत. फोन स्थिर धरा.
+Take photo	फोटो काढा
+The photo was not taken. Try again.	फोटो निघाला नाही. पुन्हा प्रयत्न करा.
+Share as PDF	PDF म्हणून पाठवा
+By {}, munim	{}, मुनीम यांनी
+Edit {}	{} बदला
+Name	नाव
+Other names or spellings	इतर नावे किंवा स्पेलिंग
+I could not find a bill in those words. Say the supplier, bill number and total.	त्या शब्दांत बिल सापडले नाही. पुरवठादार, बिल नंबर आणि एकूण रक्कम सांगा.
+Choose the supplier.	पुरवठादार निवडा.
+Add the bill number.	बिल नंबर भरा.
+Add the bill date.	बिलाची तारीख भरा.
+Add the amount.	रक्कम भरा.
+Finish the quantity and rate, or clear both.	प्रमाण आणि भाव पूर्ण करा, किंवा दोन्ही काढा.
+Date	तारीख
+Check the marked lines first.	आधी खूण केलेल्या ओळी तपासा.
+Speak the bill	बिल बोला
+Not on the bill	बिलावर नाही
+Change the amount	रक्कम बदला
+Tap to fill	भरण्यासाठी दाबा
+Read from “{}”	“{}” वरून वाचले
+This bill mentions a bank account, but I could not read it. Type it from the bill, because it may not be the one you saved.	या बिलावर बँक खाते आहे, पण वाचता आले नाही. बिलावरून लिहा, कारण ते सेव्ह केलेले नसेलही.
+There is no account number on it	त्यावर खाते नंबर नाही
+Quantity on the bill	बिलावरचे प्रमाण
+Rate on the bill (₹)	बिलावरचा भाव (₹)
+Rate per	भाव प्रति
+Choose the supplier first.	आधी पुरवठादार निवडा.
+No purchase is saved for this supplier, so the bill will stay on HOLD.	या पुरवठादाराची खरेदी नोंदलेली नाही, म्हणून बिल HOLD वर राहील.
+Account on the bill	बिलावरचे खाते
+Bill amount	बिलाची रक्कम
+Bill amount (₹)	बिलाची रक्कम (₹)
+Day/month/year, like 16/12/2026	दिवस/महिना/वर्ष, जसे 16/12/2026
+{}. GallaPay reminds you 2 days before.	{}. GallaPay 2 दिवस आधी आठवण करते.
+Account number	खाते नंबर
+Leave empty if the bill does not show one	बिलावर नसेल तर रिकामे ठेवा
+VERIFIED	पक्के झाले
+KEPT OLD	जुने ठेवले
+Slide if it was paid	पैसे दिले असतील तर सरकवा
+No, not paid	नाही, दिले नाही
+Save their account	त्यांचे खाते सेव्ह करा
+Allow it this week	या आठवड्यात चालू द्या
+This is a genuine new bill	हे खरेच नवीन बिल आहे
+Go past your own limit	स्वतःची मर्यादा ओलांडा
+Genuine new bill	खरे नवीन बिल
+Why pay it now?	आत्ता का द्यायचे?
+Why is this a new bill?	हे नवीन बिल का आहे?
+For example: festival stock	उदा.: सणाचा माल
+For example: second truck on the same day	उदा.: त्याच दिवशी दुसरा ट्रक
+The warning and your reason stay in the record. Every other check still applies.	इशारा आणि तुमचे कारण नोंदीत राहते. बाकी सर्व तपासण्या लागू राहतात.
+Continue the checks	तपासणी पुढे करा
+Choose the purchase	खरेदी निवडा
+No purchase is saved for {}.	{} ची खरेदी नोंदलेली नाही.
+Record the purchase	खरेदी नोंदवा
+Why is it different?	फरक का आहे?
+The difference is right	फरक बरोबर आहे
+Accept the difference	फरक मान्य करा
+GST on the bill	बिलावरील GST
+Freight or hamali	भाडे किंवा हमाली
+Rounding off	पूर्णांक
+Weight difference	वजनातील फरक
+Check the bill in your hand first	आधी हातातले बिल तपासा
+Wrong PIN. Try again.	PIN चुकला. पुन्हा प्रयत्न करा.
+Enter your GallaPay PIN	तुमचा GallaPay PIN टाका
+{} of {} digits entered	{2} पैकी {1} अंक टाकले
+Too many tries. Wait {}.	खूप प्रयत्न झाले. {} थांबा.
+Use fingerprint	बोटाचा ठसा वापरा
+Delete	पुसा
+Phone	फोन
+Used to verify bank account changes. Enter a number you trust.	बँक खाते बदल पक्का करण्यासाठी. खात्रीचा नंबर टाका.
+Leave empty for no limit	मर्यादा नको असल्यास रिकामे ठेवा
+Optional. Used on invoices.	ऐच्छिक. बिलांवर वापरले जाते.
+Change saved number	सेव्ह नंबर बदला
+Edit	बदला
+Owes you	तुम्हाला देणे आहे
+You owe	तुम्हाला द्यायचे
+no phone saved	फोन सेव्ह नाही
+Call	फोन करा
+No phone app found. Number: {}	फोन ॲप नाही. नंबर: {}
+Money in or out	पैसे आले किंवा गेले
+Buy from {}	{} कडून खरेदी
+Scorecard	गुणपत्रक
+Last 30 days	मागचे 30 दिवस
+30 days before	त्याआधीचे 30 दिवस
+No account saved	खाते सेव्ह नाही
+Bills from {} stay on HOLD until you save one.	खाते सेव्ह करेपर्यंत {} ची बिले HOLD वर राहतात.
+Save account	खाते सेव्ह करा
+Asked to change to {}	{} करण्याची मागणी
+They say the account changed	ते म्हणतात खाते बदलले
+Quality	दर्जा
+{} of last {} deliveries good	मागच्या {2} पैकी {1} डिलिव्हरी चांगल्या
+Rates given	दिलेले भाव
+Deals	सौदे
+No deals yet.	अजून सौदे नाहीत.
+Khata entries	खात्यातील नोंदी
+No entries yet.	अजून नोंदी नाहीत.
+Enter it from a cheque or passbook, or after calling {}. Not from a forwarded message.	चेक किंवा पासबुकवरून, किंवा {} ला फोन करून लिहा. फॉरवर्ड मेसेजवरून नाही.
+Confirm and save	पक्के करून सेव्ह करा
+Save bank account	बँक खाते सेव्ह करा
+Money received	पैसे आले
+Money paid	पैसे दिले
+To	कोणाला
+How	कसे
+{}'s bills are checked against the account below.	{} ची बिले खालील खात्याशी ताडली जातात.
+Account now	आत्ताचे खाते
+Confirmed by calling the saved number	सेव्ह नंबरवर फोन करून पक्के केले
+Only the owner can decide on an account. Payments stay on HOLD until then.	खात्याचा निर्णय फक्त मालक घेऊ शकतात. तोपर्यंत पेमेंट HOLD वर.
+This device has no phone app. Open GallaPay on the phone you call from.	या उपकरणात फोन ॲप नाही. ज्या फोनवरून बोलता तिथे GallaPay उघडा.
+Save new account {}	नवीन खाते {} सेव्ह करा
+{} confirmed it on the saved number	{} यांनी सेव्ह नंबरवर पक्के केले
+No trusted number to call	फोनसाठी खात्रीचा नंबर नाही
+There was no phone number saved for {} before this request. A number added later cannot prove it. Keep paying the saved account, or meet them in person.	या मागणीआधी {} चा फोन नंबर सेव्ह नव्हता. नंतर जोडलेला नंबर पुरावा ठरत नाही. सेव्ह खात्यातच पैसे द्या किंवा प्रत्यक्ष भेटा.
+That file could not be opened. Try sharing it again.	ती फाइल उघडली नाही. पुन्हा शेअर करा.
+That did not work. Try again.	झाले नाही. पुन्हा प्रयत्न करा.
+Reading on this phone…	या फोनवर वाचत आहे…
+Working	चालू आहे
+Stop listening	ऐकणे थांबवा
+Allow the microphone to speak, or type it.	बोलण्यासाठी मायक्रोफोनला परवानगी द्या, किंवा लिहा.
+The phone's voice window did not open. Type it instead.	फोनची आवाज खिडकी उघडली नाही. लिहून टाका.
+Tap the square when you finish	झाल्यावर चौकोन दाबा
+Listening…	ऐकत आहे…
+Use the phone's voice window	फोनची आवाज खिडकी वापरा
+Only the owner can {}.	हे फक्त मालक करू शकतात.
+Enter a name	नाव टाका
+{} is already saved	{} आधीच सेव्ह आहे
+Enter a 10-digit phone number	10 अंकी फोन नंबर टाका
+Quantity and rate must be more than zero	प्रमाण आणि भाव शून्यापेक्षा जास्त हवा
+Set the bag weight first	आधी पोत्याचे वजन भरा
+Purchase {}	खरेदी {}
+Opening balance	सुरुवातीची शिल्लक
+Enter an amount	रक्कम टाका
+Write the reason	कारण लिहा
+This bill is not ready to pay	हे बिल देण्यास तयार नाही
+Something changed after approval. Check this bill again.	मंजुरीनंतर काही बदलले. बिल पुन्हा तपासा.
+An account is already saved. Verify the change first.	खाते आधीच सेव्ह आहे. आधी बदल पक्का करा.
+Enter the full account number (9–18 digits)	पूर्ण खाते नंबर टाका (9–18 अंक)
+Enter the account number	खाते नंबर टाका
+Call the saved number first	आधी सेव्ह नंबरवर फोन करा
+Bill	बिल
+Paid	दिले
+Rejected	नाकारले
+Use GallaPay PIN	GallaPay PIN वापरा
+Not confirmed, so nothing was changed.	पक्के झाले नाही, म्हणून काही बदलले नाही.
+Confirm which saved supplier sent this bill.	हे बिल कोणत्या सेव्ह पुरवठादाराचे ते पक्के करा.
+The bill number is missing. Check the original bill.	बिल नंबर नाही. मूळ बिल पहा.
+The bill amount is missing. Check the original bill.	बिलाची रक्कम नाही. मूळ बिल पहा.
+This supplier already has a bill for the same {} within 7 days: {}, {}.	या पुरवठादाराचे तेवढ्याच {} चे बिल 7 दिवसांत आहे: {}, {}.
+No bank account is saved for this supplier. Call the saved number to confirm it first.	या पुरवठादाराचे बँक खाते सेव्ह नाही. आधी सेव्ह नंबरवर फोन करून पक्के करा.
+A message asks to pay {}. Saved account is {}. Call the saved number.	मेसेज {} मध्ये पैसे मागतो. सेव्ह खाते {} आहे. सेव्ह नंबरवर फोन करा.
+No deal slip is linked, so the amount cannot be checked.	खरेदी जोडलेली नाही, म्हणून रक्कम तपासता येत नाही.
+Deal {} is already covered by bill {}. Link the purchase this bill is really for.	सौदा {} साठी बिल {} आधीच आहे. हे बिल खरेच ज्या खरेदीचे आहे ती जोडा.
+Deal {} says {}. Bill says {}.	सौदा {} मध्ये {} आहे. बिलात {} आहे.
+Owner exception: {}	मालकांची सूट: {}
+This takes the week to {}. Your weekly budget is {}.	यामुळे आठवडा {} वर जातो. तुमचे आठवड्याचे बजेट {} आहे.
+“Trader B ka bill number 101, total 27,450 rupaye”	“Trader B चे बिल नंबर 101, एकूण 27,450 रुपये”
+New supplier. GallaPay adds them when you run the checks.	नवीन पुरवठादार. तपासणी करताना GallaPay जोडते.
+Record the purchase from this bill	या बिलावरून खरेदी नोंदवा
+Only if you agreed to buy these goods at these rates. GallaPay then checks the bill against what you record.	याच भावाने हा माल ठरला असेल तरच. मग GallaPay बिल तुमच्या नोंदीशी ताडते.
+Bill {} is for this purchase. Reject that bill first.	बिल {} या खरेदीचे आहे. आधी ते बिल नाकारा.
+UPI ID	UPI ID
+To decide {}	निर्णय बाकी {}
+Stopped {}	थांबवलेले {}
+Ready {}	तयार {}
+Rejected {}	नाकारले {}
+Sample bill for demo, {}	डेमोसाठी नमुना बिल, {}
+Today	आज
+Tomorrow	उद्या
+Yesterday	काल
+New account message	नवीन खात्याचा मेसेज
+{} bori	{} पोती
+The goods, quantity and rate could not be read. Fill them in if the bill shows them. Without them only the total is checked against your purchase.	माल, प्रमाण आणि भाव वाचता आले नाहीत. बिलावर असतील तर भरा. त्याशिवाय फक्त एकूण रक्कम तुमच्या खरेदीशी ताडली जाते.
+Every bill checked before you pay	पैसे देण्याआधी प्रत्येक बिलाची तपासणी

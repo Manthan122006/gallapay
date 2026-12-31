@@ -26,7 +26,7 @@ import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
 import com.axiom.gaddi.rules.*
 
-/** The first question after the number: it decides what Gaddi shows. */
+/** The first question after the number: it decides what GallaPay shows. */
 @Composable fun RoleCards(chosen: String, pick: (String) -> Unit) {
     @Composable fun card(role: String, hindi: String, icon: Int, line: String, earn: String, points: List<String>) { val on = chosen == role; val buzz = rememberBuzz()
         val back by animateColorAsState(if (on) Ink.Navy else Ink.Card, label = "card"); val ink = if (on) Color.White else Ink.Text; val soft = if (on) Ink.Mist else Ink.Soft
@@ -98,7 +98,7 @@ fun toCollect(deals: List<DealRow>) = if (deals.all { it.deal.kind == DealKind.S
     val vm: OpsVm = hiltViewModel(); val all by vm.matches.collectAsStateWithLifecycle(null); val parties by vm.parties.collectAsStateWithLifecycle(emptyList()); val items by vm.items.collectAsStateWithLifecycle(emptyList()); var add by remember { mutableStateOf(false) }; val rows = all ?: return Loading()
     Page("Match", back, actions = { IconButton({ add = true }) { Ico(R.drawable.ic_add, "Note an order") } }) {
         Problem(vm.problem)
-        if (rows.isEmpty()) Empty(R.drawable.ic_handshake, "No buyer is waiting", "Note what a buyer wants. Gaddi shows which sellers have it today, best first.", "Note an order") { add = true }
+        if (rows.isEmpty()) Empty(R.drawable.ic_handshake, "No buyer is waiting", "Note what a buyer wants. GallaPay shows which sellers have it today, best first.", "Note an order") { add = true }
         rows.forEach { m -> MatchCard(m, open, 3); TextButton({ vm.act { vm.ops.cancelOrder(m.order.id) } }, enabled = !vm.busy) { Text("They no longer want this", color = Ink.Soft) } }
         if (rows.isNotEmpty()) Soft("Sellers are scored by fixed rules: price 40, quality 40, regularity 20. You choose.")
     }

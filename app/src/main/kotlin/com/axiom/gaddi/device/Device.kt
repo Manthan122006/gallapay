@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.axiom.gaddi.R
 import com.axiom.gaddi.data.*
+import com.axiom.gaddi.rules.MandiReader
 import com.axiom.gaddi.rules.Money
 import com.axiom.gaddi.rules.PayMe
 import com.axiom.gaddi.rules.Quantity
@@ -43,7 +44,7 @@ object Papers {
     fun scanOf(path: String?): Scan? = path?.let { scans.get(it) }
     fun newPhoto(c: Context) = File(Mode.folder(c, "photos"), "${newId()}.jpg")
 
-    /** Copies a shared or picked photo (or a PDF's first page) into Gaddi's private storage, upright and at a sensible size. */
+    /** Copies a shared or picked photo (or a PDF's first page) into GallaPay's private storage, upright and at a sensible size. */
     suspend fun import(c: Context, uri: Uri): File = withContext(Dispatchers.IO) {
         val out = newPhoto(c); val raw = File.createTempFile("incoming", null, c.cacheDir)
         try {
@@ -89,14 +90,14 @@ object Papers {
                 return rows }
             // The reader judges the angle from each short word, which is rough. The right angle is the one where the words fall into the fewest rows; the closest wins a tie.
             val rows = (0..12).flatMap { k -> if (k == 0) listOf(guess) else listOf(guess + k * .25, guess - k * .25) }.map(::lay).minBy { it.size }; val lines = rows.flatten().sortedBy { it.y }
-            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { it.l.text } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }, lines.take(lines.size / 2 + 1).sortedByDescending { it.h }.take(8).map { it.l.text }).also { scans.put(f.path, it) }
+            return Scan(rows.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString("  ") { MandiReader.cameraLine(it.l.text) } }, bmp.width, bmp.height, lines.map { a -> a.box.let { Box(a.l.text, it.left, it.top, it.right, it.bottom) } }, lines.take(lines.size / 2 + 1).sortedByDescending { it.h }.take(8).map { it.l.text }).also { scans.put(f.path, it) }
         } finally { latin.close(); hindi.close() }
     }
 }
 
 object Slip {
     /** A code holds only so much, so a long slip names its first goods and counts the rest. */
-    fun qrText(all: List<DealRow>, business: String): String { val d = all[0]; return "GADDI ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.sellerName?.let { "Seller $it\n" }.orEmpty()}" + all.take(6).joinToString("") { "${it.itemName} ${Quantity.format(it.deal.qtyMilli)} ${it.deal.unit.label}\n${Money.format(it.deal.ratePaise)}/${it.deal.rateUnit.label}\n" } + (if (all.size > 6) "and ${all.size - 6} more\n" else "") + "Total ${Money.format(total(all))}\n${d.deal.createdAt.toDay()}" }
+    fun qrText(all: List<DealRow>, business: String): String { val d = all[0]; return "GALLAPAY ${d.deal.slipNo}\n$business\n${d.partyName}\n${d.sellerName?.let { "Seller $it\n" }.orEmpty()}" + all.take(6).joinToString("") { "${it.itemName} ${Quantity.format(it.deal.qtyMilli)} ${it.deal.unit.label}\n${Money.format(it.deal.ratePaise)}/${it.deal.rateUnit.label}\n" } + (if (all.size > 6) "and ${all.size - 6} more\n" else "") + "Total ${Money.format(total(all))}\n${d.deal.createdAt.toDay()}" }
     fun total(all: List<DealRow>) = all.sumOf { it.deal.amountPaise } + (all[0].deal.chargesPaise ?: 0)
     fun qr(text: String, size: Int): Bitmap {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
@@ -184,7 +185,7 @@ object Slip {
     fun send(c: Context, f: File, type: String, title: String, to: ChatTo? = null, text: String? = null) { val u = FileProvider.getUriForFile(c, "${c.packageName}.files", f)
         if (to != null) try { c.startActivity(WhatsApp.file(u, type, text, to)); return } catch (_: ActivityNotFoundException) { /* removed since; offer the other apps */ }
         c.startActivity(Intent.createChooser(WhatsApp.parcel(u, type, text), title)) }
-    /** A photo from Gaddi's private storage. Only a copy of it leaves. */
+    /** A photo from GallaPay's private storage. Only a copy of it leaves. */
     fun photo(c: Context, path: String, text: String, to: ChatTo?) = send(c, File(path).copyTo(File(File(c.cacheDir, "slips").apply { mkdirs() }, "Goods.jpg"), overwrite = true), "image/jpeg", "Send photo", to, text)
     /** The phone's own print screen: any printer it can reach, or a PDF. */
     fun print(c: Context, f: File) = try { c.getSystemService(android.print.PrintManager::class.java)!!.print(f.name, object : android.print.PrintDocumentAdapter() {
@@ -196,12 +197,5 @@ object Slip {
 
 object Hops {
     fun dial(c: Context, phone: String): Boolean = go(c, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
-    /**
-     * Test mode. The payee is a made-up address that no bank can resolve, so the hand-off is real but
-     * money cannot move even if someone enters a UPI PIN.
-     */
-    fun upiTest(c: Context, b: Bill, name: String): Boolean = go(c, Intent(Intent.ACTION_VIEW, Uri.Builder().scheme("upi").authority("pay")
-        .appendQueryParameter("pa", "gaddi.test@invalid").appendQueryParameter("pn", "TEST $name")
-        .appendQueryParameter("am", "%d.%02d".format(Locale.ROOT, b.amountPaise / 100, b.amountPaise % 100)).appendQueryParameter("cu", "INR").appendQueryParameter("tn", "Test bill ${b.billNo}").build()))
     private fun go(c: Context, i: Intent) = try { c.startActivity(i); true } catch (_: ActivityNotFoundException) { false }
 }

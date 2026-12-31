@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSpeechRecognizer
 
-/** What Gaddi does when a speech service answers, refuses, or says nothing. The services are stand-ins; the decisions are real. */
+/** What GallaPay does when a speech service answers, refuses, or says nothing. The services are stand-ins; the decisions are real. */
 @RunWith(RobolectricTestRunner::class)
 class VoiceTest {
     private val c = ApplicationProvider.getApplicationContext<Context>(); private val made = mutableListOf<String>(); private var text: String? = null

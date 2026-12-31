@@ -25,7 +25,7 @@ data class Match(val order: BuyerOrder, val buyer: String, val item: Item, val s
 /** Everything after a deal: goods, money chasing, brokerage and reports. Totals are always worked out from records, never stored. */
 @Singleton
 class Ops @Inject constructor(private val db: GaddiDb, val dao: GaddiDao, private val repo: Repo) {
-    private fun now() = System.currentTimeMillis()
+    private fun now() = nowMs()
 
     // ---- Goods ----
     private fun grams(d: Deal, qty: Long = d.qtyMilli, bag: Long? = null) = Trade.lineTotal(qty, d.unit, d.ratePaise, d.rateUnit, d.bagGrams ?: bag).weightGrams

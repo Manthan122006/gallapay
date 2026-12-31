@@ -89,7 +89,7 @@ private val Torn = object : Shape { override fun createOutline(size: Size, layou
     Row(modifier.graphicsLayer { val k = 2.1f - 1.1f * t.value; scaleX = k; scaleY = k; alpha = t.value; rotationZ = -5f }
         .drawBehind { val o = 3.dp.toPx(); drawRoundRect(color, style = Stroke(o), cornerRadius = CornerRadius(10.dp.toPx())); val i = 5.dp.toPx(); drawRoundRect(color, Offset(i, i), Size(size.width - i * 2, size.height - i * 2), CornerRadius(6.dp.toPx()), Stroke(1.dp.toPx())) }
         .padding(horizontal = 18.dp, vertical = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Ico(look.icon, null, color, 28); Text(look.word, color = color, style = AmountStyle, maxLines = 1)
+        Ico(look.icon, null, color, 28); Text(look.word, color = color, style = AmountStyle, softWrap = false, maxLines = 1)
     }
 }
 

@@ -31,18 +31,18 @@ class MainActivity : FragmentActivity() {
     /** Whether a khata is open at all, and whether it is waiting for its PIN. */
     var open by mutableStateOf(false); private set
     var locked by mutableStateOf(false); private set
-    val staff get() = Mode.account(this)?.staff == true
+    val staff get() = Mode.account(this)?.staff == true || Mode.demoMunim(this)
     var shared by mutableStateOf<Shared?>(null)
     /** A screen asked for by a reminder notification. */
     var goTo by mutableStateOf<String?>(null)
-    /** A locked Gaddi file opened from WhatsApp or Files. */
+    /** A locked GallaPay file opened from WhatsApp or Files. */
     var parcel by mutableStateOf<Uri?>(null)
     var top by mutableStateOf(Ink.Paper)
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); enableEdgeToEdge()
         // Turning the phone rebuilds this screen and must not ask again. Only this running app knows the PIN was given: saved
-        // screen state outlives it, so trusting that let a khata reopen without a PIN after Android closed Gaddi.
+        // screen state outlives it, so trusting that let a khata reopen without a PIN after Android closed GallaPay.
         session(locked = Mode.account(this)?.let { it.lock && !(state != null && unlocked == it.id && !away()) } == true)
         if (state == null) take(intent)
         Daily.schedule(this)
@@ -71,7 +71,9 @@ class MainActivity : FragmentActivity() {
     fun entered() = session(locked = false)
     /** Signs out. The next person starts from the sign-in screen with nothing of this one left in memory. */
     fun leave() { Accounts.on(this).signOut(); HisaabWidget.blank(this); restart() }
-    fun demo(on: Boolean, broker: Boolean = false) { val was = open; Mode.setDemoBroker(this, broker); Mode.setPractice(this, on); if (was) restart() else entered() }
+    /** Opens one day of the demo week from a clean start, or leaves the demo. */
+    fun demo(day: Int?) { val was = open; if (day != null) Mode.startDemo(this, day) else Mode.setPractice(this, false); if (was) restart() else entered() }
+    /** The same demo records, seen with the munim's limits. */ fun demoAs(munim: Boolean) { Mode.setDemoMunim(this, munim); restart() }
     /** Every khata is a separate file opened once for the life of the app, so changing it starts the app cleanly. */
     /** After the khata file itself was replaced. */ fun reload() = restart()
     private fun restart() {

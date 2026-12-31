@@ -22,9 +22,22 @@ class RulesTest {
     @Test fun accountSpacingAndGujaratiDigitsAreTheSameAccount() = assertEquals(Decision.PAY, BillRule.check(bill.copy(accountNo = "૫૦૧૦ 0000 0044 71"), emptyList(), slip, saved).decision)
     @Test fun noSavedAccountHolds() = assertEquals(Decision.HOLD, BillRule.check(bill, emptyList(), slip, AccountFacts(null)).decision)
 
-    @Test fun sameBillNumberBlocksHoweverOld() = assertEquals(Decision.BLOCK, BillRule.check(bill, listOf(old("t 300", 1_00, 400)), slip, saved).decision)
-    @Test fun sameAmountBlocksAtSevenDaysNotEight() {
-        assertEquals(Decision.BLOCK, BillRule.check(bill, listOf(old("X1", 27_600_00, 7)), slip, saved).decision)
+    /** Changed on purpose from Gaddi 0.7: a number alone is not proof, because suppliers restart their numbering every year. */
+    @Test fun sameNumberAloneIsHeldButWithTheSameAmountOrDateIsBlocked() {
+        assertEquals(Decision.HOLD, BillRule.check(bill, listOf(old("t 300", 1_00, 400)), slip, saved).decision)
+        assertEquals(Decision.BLOCK, BillRule.check(bill, listOf(old("t 300", 27_600_00, 400)), slip, saved).decision); assertEquals(Decision.BLOCK, BillRule.check(bill, listOf(old("t 300", 1_00, 0)), slip, saved).decision)
+    }
+    @Test fun theSameDocumentIsBlockedUnderAnyNumberAndCannotBeExcused() {
+        val e = old("OTHER", 5_00, 90).copy(docHash = "h"); val v = BillRule.check(bill.copy(docHash = "h"), listOf(e), slip, saved, listOf(OwnerException(Rule.SAME_DOCUMENT, "OTHER", "really new")))
+        assertEquals(Decision.BLOCK, v.decision); assertEquals(listOf(Rule.SAME_DOCUMENT), rules(v)); assertEquals(27_600_00L, v.findings[0].impactPaise)
+        assertEquals(Decision.PAY, BillRule.check(bill.copy(docHash = "h"), listOf(e.copy(docHash = null)), slip, saved).decision)
+    }
+    @Test fun lookalikeNumberIsHeldAndARealRepeatOrderIsNot() {
+        assertEquals(listOf(Rule.SIMILAR_BILL), rules(BillRule.check(bill, listOf(old("T-3O0", 27_600_00, 60)), slip, saved)))
+        assertEquals("next month's order for the same goods", Decision.PAY, BillRule.check(bill, listOf(old("T-299", 27_600_00, 30)), slip, saved).decision)
+    }
+    @Test fun sameAmountIsHeldAtSevenDaysNotEight() {
+        assertEquals(Decision.HOLD, BillRule.check(bill, listOf(old("X1", 27_600_00, 7)), slip, saved).decision)
         assertEquals(Decision.PAY, BillRule.check(bill, listOf(old("X1", 27_600_00, 8)), slip, saved).decision)
     }
     @Test fun anotherSuppliersBillIsNotADuplicate() = assertEquals(Decision.PAY, BillRule.check(bill, listOf(old("T-300", 27_600_00, 1, "s2")), slip, saved).decision)
@@ -33,9 +46,9 @@ class RulesTest {
     @Test fun exceptionClearsOnlyThatDuplicate() {
         val earlier = listOf(old("X1", 27_600_00, 2), old("X2", 27_600_00, 3))
         val one = OwnerException(Rule.DUPLICATE_AMOUNT, "X1", "Second truck")
-        BillRule.check(bill, earlier, slip, saved, listOf(one)).let { assertEquals(Decision.BLOCK, it.decision); assertEquals("X2", it.findings.single().relatedId) }
+        BillRule.check(bill, earlier, slip, saved, listOf(one)).let { assertEquals(Decision.HOLD, it.decision); assertEquals("X2", it.findings.single().relatedId) }
         assertEquals(Decision.PAY, BillRule.check(bill, earlier.take(1), slip, saved, listOf(one)).decision)
-        assertEquals(Decision.BLOCK, BillRule.check(bill, earlier.take(1), slip, saved, listOf(one.copy(reason = " "))).decision)
+        assertEquals(Decision.HOLD, BillRule.check(bill, earlier.take(1), slip, saved, listOf(one.copy(reason = " "))).decision)
     }
     @Test fun exceptionNeverClearsAccountOrDealHold() {
         val v = BillRule.check(bill.copy(accountNo = "9083", amountPaise = 28_000_00), emptyList(), slip, saved,

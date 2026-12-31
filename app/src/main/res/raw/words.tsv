@@ -49,7 +49,7 @@ New {}	नए {}	નવા {}
 Done {}	पूरे {}	પૂરા {}
 All caught up	सब पूरा	બધું પૂરું
 Nothing done yet	अभी कुछ पूरा नहीं हुआ	હજી કંઈ પૂરું થયું નથી
-Share a message, voice note, bill photo or PDF to Gaddi from WhatsApp, or capture one here.	WhatsApp से संदेश, वॉइस नोट, बिल की फ़ोटो या PDF गद्दी में भेजें, या यहीं जोड़ें।	WhatsApp થી સંદેશ, વૉઇસ નોટ, બિલનો ફોટો કે PDF ગદ્દીમાં મોકલો, અથવા અહીં ઉમેરો.
+Share a message, voice note, bill photo or PDF to GallaPay from WhatsApp, or capture one here.	WhatsApp से संदेश, वॉइस नोट, बिल की फ़ोटो या PDF GallaPay में भेजें, या यहीं जोड़ें।	WhatsApp થી સંદેશ, વૉઇસ નોટ, બિલનો ફોટો કે PDF GallaPayમાં મોકલો, અથવા અહીં ઉમેરો.
 Capture	जोड़ें	ઉમેરો
 Used below	नीचे काम आया	નીચે વપરાયું
 Also read	यह भी पढ़ा	આ પણ વાંચ્યું
@@ -86,7 +86,7 @@ An order, a price list, a bill or a new-account message	ऑर्डर, भा�
 Read it	पढ़ें	વાંચો
 Speak a deal	सौदा बोलें	સોદો બોલો
 Scan a bill	बिल स्कैन करें	બિલ સ્કૅન કરો
-Gaddi checks it before you pay	पैसे देने से पहले गद्दी जाँचेगी	પૈસા આપતાં પહેલાં ગદ્દી તપાસશે
+GallaPay checks it before you pay	पैसे देने से पहले GallaPay जाँचेगी	પૈસા આપતાં પહેલાં GallaPay તપાસશે
 Scan a parchi	पर्ची स्कैन करें	ચિઠ્ઠી સ્કૅન કરો
 A written order becomes a deal slip	लिखे ऑर्डर से सौदा पर्ची बनेगी	લખેલા ઓર્ડરથી સોદા ચિઠ્ઠી બનશે
 Choose a bill photo	बिल की फ़ोटो चुनें	બિલનો ફોટો પસંદ કરો
@@ -96,7 +96,7 @@ Speak or type anything	कुछ भी बोलें या लिखें	�
 A bill, order, price list or account change	बिल, ऑर्डर, भाव सूची या खाता बदलाव	બિલ, ઓર્ડર, ભાવ યાદી કે ખાતા ફેરફાર
 Scan parchi	पर्ची स्कैन	ચિઠ્ઠી સ્કૅન
 Scan bill	बिल स्कैन	બિલ સ્કૅન
-Camera is off for Gaddi. Turn it on in phone settings, or choose a photo instead.	गद्दी के लिए कैमरा बंद है। फ़ोन सेटिंग में चालू करें, या फ़ोटो चुनें।	ગદ્દી માટે કૅમેરા બંધ છે. ફોન સેટિંગમાં ચાલુ કરો, અથવા ફોટો પસંદ કરો.
+Camera is off for GallaPay. Turn it on in phone settings, or choose a photo instead.	GallaPay के लिए कैमरा बंद है। फ़ोन सेटिंग में चालू करें, या फ़ोटो चुनें।	GallaPay માટે કૅમેરા બંધ છે. ફોન સેટિંગમાં ચાલુ કરો, અથવા ફોટો પસંદ કરો.
 Camera not ready	कैमरा तैयार नहीं	કૅમેરા તૈયાર નથી
 Allow the camera to scan.	स्कैन के लिए कैमरे की अनुमति दें।	સ્કૅન માટે કૅમેરાની મંજૂરી આપો.
 This phone has no camera. Choose a photo instead.	इस फ़ोन में कैमरा नहीं है। फ़ोटो चुनें।	આ ફોનમાં કૅમેરા નથી. ફોટો પસંદ કરો.
@@ -161,14 +161,14 @@ Security, people and switching account	सुरक्षा, लोग और �
 Business limits are set by the owner.	कारोबार की लिमिट मालिक तय करते हैं।	ધંધાની લિમિટ માલિક નક્કી કરે છે.
 Your business	आपका कारोबार	તમારો ધંધો
 Warn when a due is older than (days)	इतने दिन पुराने बकाया पर चेतावनी	આટલા દિવસ જૂના બાકી પર ચેતવણી
-Reminders are off for Gaddi. Turn them on in the phone's app settings.	गद्दी की सूचनाएँ बंद हैं। फ़ोन की ऐप सेटिंग में चालू करें।	ગદ્દીની સૂચનાઓ બંધ છે. ફોનની ઍપ સેટિંગમાં ચાલુ કરો.
+Reminders are off for GallaPay. Turn them on in the phone's app settings.	GallaPay की सूचनाएँ बंद हैं। फ़ोन की ऐप सेटिंग में चालू करें।	GallaPayની સૂચનાઓ બંધ છે. ફોનની ઍપ સેટિંગમાં ચાલુ કરો.
 Morning reminder	सुबह की याद	સવારની યાદ
-On. Around 9 each morning Gaddi tells you what to collect and what to pay. It never messages your buyers by itself.	चालू। रोज़ सुबह करीब 9 बजे गद्दी बताएगी क्या वसूलना और क्या देना है। यह खरीदारों को खुद संदेश नहीं भेजती।	ચાલુ. રોજ સવારે લગભગ 9 વાગ્યે ગદ્દી કહેશે શું ઉઘરાવવું અને શું આપવું. તે ખરીદદારોને જાતે સંદેશ મોકલતી નથી.
-Gaddi can tell you each morning what to collect and what to pay.	गद्दी रोज़ सुबह बता सकती है क्या वसूलना और क्या देना है।	ગદ્દી રોજ સવારે કહી શકે છે શું ઉઘરાવવું અને શું આપવું.
+On. Around 9 each morning GallaPay tells you what to collect and what to pay. It never messages your buyers by itself.	चालू। रोज़ सुबह करीब 9 बजे GallaPay बताएगी क्या वसूलना और क्या देना है। यह खरीदारों को खुद संदेश नहीं भेजती।	ચાલુ. રોજ સવારે લગભગ 9 વાગ્યે GallaPay કહેશે શું ઉઘરાવવું અને શું આપવું. તે ખરીદદારોને જાતે સંદેશ મોકલતી નથી.
+GallaPay can tell you each morning what to collect and what to pay.	GallaPay रोज़ सुबह बता सकती है क्या वसूलना और क्या देना है।	GallaPay રોજ સવારે કહી શકે છે શું ઉઘરાવવું અને શું આપવું.
 Turn on	चालू करें	ચાલુ કરો
 About	जानकारी	માહિતી
-Gaddi {}. Gaddi itself has no internet access. Records are encrypted on this phone; bill photos are kept in the app's private storage.	गद्दी {}। गद्दी खुद इंटरनेट नहीं चलाती। रिकॉर्ड इसी फ़ोन में एन्क्रिप्टेड हैं; बिल की फ़ोटो ऐप की निजी जगह में हैं।	ગદ્દી {}. ગદ્દી પોતે ઇન્ટરનેટ વાપરતી નથી. રેકોર્ડ આ જ ફોનમાં એન્ક્રિપ્ટેડ છે; બિલના ફોટા ઍપની ખાનગી જગ્યામાં છે.
-Gaddi never moves money. UPI is in test mode.	गद्दी कभी पैसा नहीं भेजती। UPI टेस्ट मोड में है।	ગદ્દી ક્યારેય પૈસા મોકલતી નથી. UPI ટેસ્ટ મોડમાં છે.
+GallaPay {}. GallaPay itself has no internet access. Records are encrypted on this phone; bill photos are kept in the app's private storage.	GallaPay {}। GallaPay खुद इंटरनेट नहीं चलाती। रिकॉर्ड इसी फ़ोन में एन्क्रिप्टेड हैं; बिल की फ़ोटो ऐप की निजी जगह में हैं।	GallaPay {}. GallaPay પોતે ઇન્ટરનેટ વાપરતી નથી. રેકોર્ડ આ જ ફોનમાં એન્ક્રિપ્ટેડ છે; બિલના ફોટા ઍપની ખાનગી જગ્યામાં છે.
+GallaPay never moves money. UPI is in test mode.	GallaPay कभी पैसा नहीं भेजती। UPI टेस्ट मोड में है।	GallaPay ક્યારેય પૈસા મોકલતી નથી. UPI ટેસ્ટ મોડમાં છે.
 On slips and reminders	पर्ची और याद पर	ચિઠ્ઠી અને યાદ પર
 Your UPI ID	आपकी UPI ID	તમારી UPI ID
 Added to payment reminders so buyers know where to pay	याद वाले संदेश में जुड़ेगी, ताकि खरीदार को पता हो कहाँ देना है	યાદના સંદેશમાં ઉમેરાશે, જેથી ખરીદદારને ખબર પડે ક્યાં ચૂકવવું
@@ -176,7 +176,7 @@ Your GSTIN	आपका GSTIN	તમારો GSTIN
 Needed only for tax invoices	सिर्फ़ टैक्स बिल के लिए ज़रूरी	માત્ર ટૅક્સ બિલ માટે જરૂરી
 Selling	बेचना	વેચાણ
 Lowest margin you accept (%)	कम से कम मुनाफ़ा (%)	ઓછામાં ઓછો નફો (%)
-Gaddi warns below this	इससे कम पर गद्दी चेताएगी	આનાથી ઓછા પર ગદ્દી ચેતવશે
+GallaPay warns below this	इससे कम पर GallaPay चेताएगी	આનાથી ઓછા પર GallaPay ચેતવશે
 Dalali rate (%)	दलाली दर (%)	દલાલી દર (%)
 Worked out on each brokered deal	दलाल वाले हर सौदे पर लगेगी	દલાલ વાળા દરેક સોદા પર લાગશે
 Deals a month to count as frequent	महीने में कितने सौदों पर नियमित मानें	મહિનામાં કેટલા સોદાથી નિયમિત ગણવા
@@ -188,7 +188,7 @@ Cash in hand and bank (₹)	हाथ और बैंक में पैसा
 Last updated {}	पिछली बार बदला {}	છેલ્લે બદલ્યું {}
 Update it when it changes	बदले तो यहाँ भी बदलें	બદલાય ત્યારે અહીં પણ બદલો
 Keep for wages and rent (₹ a week)	मज़दूरी और किराए के लिए रखें (₹ हफ़्ता)	મજૂરી અને ભાડા માટે રાખો (₹ અઠવાડિયે)
-Gaddi warns before a bill eats into this	कोई बिल इसे छुए उससे पहले गद्दी चेताएगी	કોઈ બિલ આને અડે તે પહેલાં ગદ્દી ચેતવશે
+GallaPay warns before a bill eats into this	कोई बिल इसे छुए उससे पहले GallaPay चेताएगी	કોઈ બિલ આને અડે તે પહેલાં GallaPay ચેતવશે
 Save settings	सेटिंग सेव करें	સેટિંગ સેવ કરો
 Change payment settings	भुगतान सेटिंग बदलें	ચુકવણી સેટિંગ બદલો
 I could not find a bill in those words. Say the supplier, bill number and total.	इन शब्दों में बिल नहीं मिला। सप्लायर, बिल नंबर और कुल रकम बोलें।	આ શબ્દોમાં બિલ મળ્યું નહીં. સપ્લાયર, બિલ નંબર અને કુલ રકમ બોલો.
@@ -227,13 +227,13 @@ Account on the bill	बिल पर खाता	બિલ પર ખાતુ�
 Bill amount	बिल की रकम	બિલની રકમ
 Bill amount (₹)	बिल की रकम (₹)	બિલની રકમ (₹)
 Day/month/year, like 16/12/2026	दिन/महीना/साल, जैसे 16/12/2026	દિવસ/મહિનો/વર્ષ, જેમ કે 16/12/2026
-{}. Gaddi reminds you 2 days before.	{}। गद्दी 2 दिन पहले याद दिलाएगी।	{}. ગદ્દી 2 દિવસ પહેલાં યાદ કરાવશે.
+{}. GallaPay reminds you 2 days before.	{}। GallaPay 2 दिन पहले याद दिलाएगी।	{}. GallaPay 2 દિવસ પહેલાં યાદ કરાવશે.
 Account number	खाता नंबर	ખાતા નંબર
 Leave empty if the bill does not show one	बिल पर न हो तो खाली छोड़ें	બિલ પર ન હોય તો ખાલી રાખો
 Done	हो गया	થઈ ગયું
 Bills	बिल	બિલ
 No bills yet	अभी कोई बिल नहीं	હજી કોઈ બિલ નથી
-Scan a supplier's bill and Gaddi checks it before you pay.	सप्लायर का बिल स्कैन करें, पैसे देने से पहले गद्दी जाँचेगी।	સપ્લાયરનું બિલ સ્કૅન કરો, પૈસા આપતાં પહેલાં ગદ્દી તપાસશે.
+Scan a supplier's bill and GallaPay checks it before you pay.	सप्लायर का बिल स्कैन करें, पैसे देने से पहले GallaPay जाँचेगी।	સપ્લાયરનું બિલ સ્કૅન કરો, પૈસા આપતાં પહેલાં GallaPay તપાસશે.
 Add a bill	बिल जोड़ें	બિલ ઉમેરો
 Add a bill by hand	बिल हाथ से भरें	બિલ હાથે ભરો
 Bill {}, {}⏎Pay by {}	बिल {}, {}⏎{} तक भुगतान	બિલ {}, {}⏎{} સુધી ચુકવણી
@@ -259,7 +259,7 @@ Only the owner can decide on this bill. It is on their list.	इस बिल �
 UPI reference (optional)	UPI रेफ़रेंस (ज़रूरी नहीं)	UPI રેફરન્સ (જરૂરી નથી)
 From your UPI app or bank message	अपने UPI ऐप या बैंक संदेश से	તમારી UPI ઍપ કે બૅન્ક સંદેશમાંથી
 Slide if it was paid	पैसे चले गए हों तो खिसकाएँ	પૈસા ગયા હોય તો સરકાવો
-Check your UPI app first. Gaddi cannot see your bank.	पहले अपना UPI ऐप देखें। गद्दी आपका बैंक नहीं देख सकती।	પહેલાં તમારી UPI ઍપ જુઓ. ગદ્દી તમારી બૅન્ક જોઈ શકતી નથી.
+Check your UPI app first. GallaPay cannot see your bank.	पहले अपना UPI ऐप देखें। GallaPay आपका बैंक नहीं देख सकती।	પહેલાં તમારી UPI ઍપ જુઓ. GallaPay તમારી બૅન્ક જોઈ શકતી નથી.
 No, not paid	नहीं, पैसे नहीं गए	ના, પૈસા નથી ગયા
 Open UPI app (test mode)	UPI ऐप खोलें (टेस्ट मोड)	UPI ઍપ ખોલો (ટેસ્ટ મોડ)
 No UPI app was found on this phone. Nothing was paid.	इस फ़ोन में UPI ऐप नहीं मिला। कुछ नहीं चुकाया गया।	આ ફોનમાં UPI ઍપ મળી નહીં. કંઈ ચૂકવાયું નથી.
@@ -335,7 +335,7 @@ More was sold than recorded coming in. Tap to correct it.	जितना आय
 {} on the way	{} रास्ते में	{} રસ્તામાં
 Stock moves by itself with every purchase received, sale and return.	हर खरीद, बिक्री और वापसी के साथ माल अपने आप बदलता है।	દરેક ખરીદી, વેચાણ અને પરત સાથે માલ જાતે બદલાય છે.
 Correct {}	{} सुधारें	{} સુધારો
-Gaddi's count	गद्दी की गिनती	ગદ્દીની ગણતરી
+GallaPay's count	GallaPay की गिनती	GallaPayની ગણતરી
 What you counted (kg)	आपने कितना गिना (किलो)	તમે કેટલું ગણ્યું (કિલો)
 Why is it different?	फ़र्क क्यों है?	ફરક કેમ છે?
 For example: opening stock, damaged, counted again	जैसे: शुरू का माल, खराब हुआ, फिर गिना	જેમ કે: શરૂઆતનો માલ, બગડ્યો, ફરી ગણ્યો
@@ -410,7 +410,7 @@ Yesterday	कल	ગઈકાલે
 Profit	मुनाफ़ा	નફો
 Loss	नुकसान	નુકસાન
 Day	दिन	દિવસ
-Profit shows once a sale has a cost. Gaddi takes the cost from your last purchase, or you can type it.	सौदे की लागत भरने पर मुनाफ़ा दिखेगा। गद्दी पिछली खरीद से लागत लेती है, या आप लिखें।	સોદાની પડતર ભરો તો નફો દેખાશે. ગદ્દી છેલ્લી ખરીદીમાંથી પડતર લે છે, અથવા તમે લખો.
+Profit shows once a sale has a cost. GallaPay takes the cost from your last purchase, or you can type it.	सौदे की लागत भरने पर मुनाफ़ा दिखेगा। GallaPay पिछली खरीद से लागत लेती है, या आप लिखें।	સોદાની પડતર ભરો તો નફો દેખાશે. GallaPay છેલ્લી ખરીદીમાંથી પડતર લે છે, અથવા તમે લખો.
 Total profit	कुल मुनाफ़ा	કુલ નફો
 {} sale has no cost saved, so it is left out.	{} सौदे की लागत नहीं है, इसलिए नहीं जुड़ा।	{} સોદાની પડતર નથી, તેથી ઉમેરાયો નથી.
 {} sales have no cost saved, so they are left out.	{} सौदों की लागत नहीं है, इसलिए नहीं जुड़े।	{} સોદાની પડતર નથી, તેથી ઉમેરાયા નથી.
@@ -424,15 +424,15 @@ See who owes you	देखें किससे लेना है	જુઓ �
 Wrong PIN. {} tries left.	गलत PIN। {} मौके बचे।	ખોટો PIN. {} તક બાકી.
 Wrong PIN. {} try left.	गलत PIN। {} मौका बचा।	ખોટો PIN. {} તક બાકી.
 Wrong PIN. Try again.	गलत PIN। फिर कोशिश करें।	ખોટો PIN. ફરી પ્રયત્ન કરો.
-Open Gaddi	गद्दी खोलें	ગદ્દી ખોલો
-Business ka Bharosa, Ek Nazar Mein.	बिज़नेस का भरोसा, एक नज़र में।	બિઝનેસનો ભરોસો, એક નજરમાં.
-Gaddi scale	गद्दी तराज़ू	ગદ્દી ત્રાજવું
-Who is opening Gaddi?	गद्दी कौन खोल रहा है?	ગદ્દી કોણ ખોલે છે?
+Open GallaPay	GallaPay खोलें	GallaPay ખોલો
+Every bill checked before you pay	पैसे देने से पहले हर बिल की जाँच	Every bill checked before you pay
+GallaPay scale	GallaPay तराज़ू	GallaPay ત્રાજવું
+Who is opening GallaPay?	GallaPay कौन खोल रहा है?	GallaPay કોણ ખોલે છે?
 Munim, {}	मुनीम, {}	મુનીમ, {}
 Use another account	दूसरा खाता	બીજું ખાતું
-Enter your Gaddi PIN	अपना गद्दी PIN डालें	તમારો ગદ્દી PIN નાખો
+Enter your GallaPay PIN	अपना GallaPay PIN डालें	તમારો GallaPay PIN નાખો
 This phone has no screen lock, so there is no safe way to reset the PIN here.	इस फ़ोन में स्क्रीन लॉक नहीं है, इसलिए PIN सुरक्षित तरीके से नहीं बदल सकते।	આ ફોનમાં સ્ક્રીન લૉક નથી, તેથી PIN સુરક્ષિત રીતે બદલી શકાતો નથી.
-Reset your Gaddi PIN	गद्दी PIN बदलें	ગદ્દી PIN બદલો
+Reset your GallaPay PIN	GallaPay PIN बदलें	GallaPay PIN બદલો
 The phone's lock was not confirmed.	फ़ोन का लॉक नहीं खुला।	ફોનનું લૉક ખૂલ્યું નહીં.
 Forgot PIN	PIN भूल गए	PIN ભૂલી ગયા
 Forgot it? Ask the owner to add you again.	भूल गए? मालिक से फिर जुड़वाएँ।	ભૂલી ગયા? માલિક પાસે ફરી ઉમેરાવો.
@@ -457,11 +457,11 @@ Your name	आपका नाम	તમારું નામ
 Business name	कारोबार का नाम	ધંધાનું નામ
 You are a	आप हैं	તમે છો
 Choose a new PIN	नया PIN चुनें	નવો PIN પસંદ કરો
-Choose a Gaddi PIN	गद्दी PIN चुनें	ગદ્દી PIN પસંદ કરો
-Six digits. You use it to open Gaddi and to approve payments. Do not use your UPI PIN.	छह अंक। इसी से गद्दी खुलेगी और भुगतान मंज़ूर होगा। अपना UPI PIN न रखें।	છ આંકડા. આનાથી જ ગદ્દી ખૂલશે અને ચુકવણી મંજૂર થશે. તમારો UPI PIN ન રાખો.
+Choose a GallaPay PIN	GallaPay PIN चुनें	GallaPay PIN પસંદ કરો
+Six digits. You use it to open GallaPay and to approve payments. Do not use your UPI PIN.	छह अंक। इसी से GallaPay खुलेगी और भुगतान मंज़ूर होगा। अपना UPI PIN न रखें।	છ આંકડા. આનાથી જ GallaPay ખૂલશે અને ચુકવણી મંજૂર થશે. તમારો UPI PIN ન રાખો.
 Enter it once more	एक बार और डालें	એક વાર ફરી નાખો
 The two PINs were different. Choose one again.	दोनों PIN अलग थे। फिर से चुनें।	બંને PIN જુદા હતા. ફરી પસંદ કરો.
-How should Gaddi speak to you?	गद्दी आपसे कैसे बात करे?	ગદ્દી તમારી સાથે કેવી રીતે વાત કરે?
+How should GallaPay speak to you?	GallaPay आपसे कैसे बात करे?	GallaPay તમારી સાથે કેવી રીતે વાત કરે?
 You can change this any time in Settings.	इसे सेटिंग में कभी भी बदल सकते हैं।	આને સેટિંગમાં ગમે ત્યારે બદલી શકાય.
 Open my khata	मेरा खाता खोलें	મારું ખાતું ખોલો
 Look around with demo data	डेमो देखें	ડેમો જુઓ
@@ -477,7 +477,7 @@ Cancel	रहने दें	રહેવા દો
 Screen language	स्क्रीन की भाषा	સ્ક્રીનની ભાષા
 Greeting	अभिवादन	અભિવાદન
 Your greeting	आपका अभिवादन	તમારું અભિવાદન
-Only what you choose here is used. Gaddi never guesses a greeting from a name or a language.	सिर्फ़ आपकी पसंद चलेगी। गद्दी नाम या भाषा से अंदाज़ा नहीं लगाती।	માત્ર તમારી પસંદ ચાલશે. ગદ્દી નામ કે ભાષાથી અંદાજ લગાવતી નથી.
+Only what you choose here is used. GallaPay never guesses a greeting from a name or a language.	सिर्फ़ आपकी पसंद चलेगी। GallaPay नाम या भाषा से अंदाज़ा नहीं लगाती।	માત્ર તમારી પસંદ ચાલશે. GallaPay નામ કે ભાષાથી અંદાજ લગાવતી નથી.
 Owes you {}	{} लेने हैं	{} લેવાના છે
 You owe {}	{} देने हैं	{} આપવાના છે
 All settled	हिसाब बराबर	હિસાબ બરાબર
@@ -564,14 +564,14 @@ Note	नोट	નોંધ
 Optional, such as a UPI or cheque number	ज़रूरी नहीं, जैसे UPI या चेक नंबर	જરૂરી નથી, જેમ કે UPI કે ચેક નંબર
 Balance now	अभी का हिसाब	હમણાંનો હિસાબ
 After this	इसके बाद	આ પછી
-Slide only after the money has reached you. Gaddi cannot see your bank, so this is your word, not a bank check.	पैसे मिल जाने पर ही खिसकाएँ। गद्दी आपका बैंक नहीं देख सकती, यह आपकी बात है, बैंक की जाँच नहीं।	પૈસા મળી જાય પછી જ સરકાવો. ગદ્દી તમારી બૅન્ક જોઈ શકતી નથી, આ તમારી વાત છે, બૅન્કની તપાસ નહીં.
+Slide only after the money has reached you. GallaPay cannot see your bank, so this is your word, not a bank check.	पैसे मिल जाने पर ही खिसकाएँ। GallaPay आपका बैंक नहीं देख सकती, यह आपकी बात है, बैंक की जाँच नहीं।	પૈસા મળી જાય પછી જ સરકાવો. GallaPay તમારી બૅન્ક જોઈ શકતી નથી, આ તમારી વાત છે, બૅન્કની તપાસ નહીં.
 This records money you have already paid. It does not send any.	यह पहले से दिए पैसे लिखता है। कुछ भेजता नहीं।	આ પહેલેથી આપેલા પૈસા લખે છે. કંઈ મોકલતું નથી.
 Slide to confirm {} received	{} मिले, पक्का करने को खिसकाएँ	{} મળ્યા, પાકું કરવા સરકાવો
 Slide to record {} paid	{} दिए, लिखने को खिसकाएँ	{} આપ્યા, લખવા સરકાવો
 Account change	खाता बदलाव	ખાતા ફેરફાર
 Put payments on HOLD	भुगतान HOLD पर रखें	ચુકવણી HOLD પર રાખો
 Told to owner	मालिक को बताया	માલિકને કહ્યું
-Nothing changes yet. Gaddi keeps the old account and holds payments until you verify.	अभी कुछ नहीं बदलेगा। आपके पूछने तक पुराना खाता रहेगा और भुगतान रुका रहेगा।	હમણાં કંઈ બદલાશે નહીં. તમે પૂછો ત્યાં સુધી જૂનું ખાતું રહેશે અને ચુકવણી રોકાયેલી રહેશે.
+Nothing changes yet. GallaPay keeps the old account and holds payments until you verify.	अभी कुछ नहीं बदलेगा। आपके पूछने तक पुराना खाता रहेगा और भुगतान रुका रहेगा।	હમણાં કંઈ બદલાશે નહીં. તમે પૂછો ત્યાં સુધી જૂનું ખાતું રહેશે અને ચુકવણી રોકાયેલી રહેશે.
 New account number	नया खाता नंबर	નવો ખાતા નંબર
 None saved	सेव नहीं	સેવ નથી
 You saved	आपका सेव किया	તમે સેવ કરેલું
@@ -587,7 +587,7 @@ Confirmed by calling the saved number	सेव नंबर पर फ़ोन
 Only the owner can decide on an account. Payments stay on HOLD until then.	खाते पर फ़ैसला सिर्फ़ मालिक करेंगे। तब तक भुगतान HOLD पर।	ખાતા પર નિર્ણય માત્ર માલિક કરશે. ત્યાં સુધી ચુકવણી HOLD પર.
 Call again	फिर फ़ोन करें	ફરી ફોન કરો
 Call the number you saved	सेव किए नंबर पर फ़ोन करें	સેવ કરેલા નંબર પર ફોન કરો
-This device has no phone app. Open Gaddi on the phone you call from.	इसमें कॉल ऐप नहीं है। जिस फ़ोन से कॉल करते हैं उसमें गद्दी खोलें।	આમાં કૉલ ઍપ નથી. જે ફોનથી કૉલ કરો છો તેમાં ગદ્દી ખોલો.
+This device has no phone app. Open GallaPay on the phone you call from.	इसमें कॉल ऐप नहीं है। जिस फ़ोन से कॉल करते हैं उसमें GallaPay खोलें।	આમાં કૉલ ઍપ નથી. જે ફોનથી કૉલ કરો છો તેમાં GallaPay ખોલો.
 They confirmed it. Save new account	उन्होंने हाँ कहा। नया खाता सेव करें	તેમણે હા કહી. નવું ખાતું સેવ કરો
 Save new account {}	नया खाता {} सेव करें	નવું ખાતું {} સેવ કરો
 {} confirmed it on the saved number	{} ने सेव नंबर पर हाँ कहा	{} એ સેવ નંબર પર હા કહી
@@ -611,8 +611,8 @@ Mobile number not verified	मोबाइल नंबर जाँचा न�
 No SMS check was made, because this version has no SMS service set up. Your PIN still protects the khata on this phone.	SMS जाँच नहीं हुई, क्योंकि इस वर्ज़न में SMS सेवा नहीं लगी है। आपका PIN इस फ़ोन पर खाते को सुरक्षित रखता है।	SMS ચકાસણી થઈ નથી, કારણ કે આ વર્ઝનમાં SMS સેવા નથી. તમારો PIN આ ફોન પર ખાતાને સુરક્ષિત રાખે છે.
 Security	सुरक्षा	સુરક્ષા
 Change PIN	PIN बदलें	PIN બદલો
-Used to open Gaddi	गद्दी खोलने के लिए	ગદ્દી ખોલવા માટે
-Used to open Gaddi and to approve payments	गद्दी खोलने और भुगतान मंज़ूर करने के लिए	ગદ્દી ખોલવા અને ચુકવણી મંજૂર કરવા
+Used to open GallaPay	GallaPay खोलने के लिए	GallaPay ખોલવા માટે
+Used to open GallaPay and to approve payments	GallaPay खोलने और भुगतान मंज़ूर करने के लिए	GallaPay ખોલવા અને ચુકવણી મંજૂર કરવા
 Lock when I leave	बाहर जाने पर लॉक	બહાર જાઉં ત્યારે લૉક
 Asks again after a minute away	एक मिनट बाद फिर PIN पूछेगी	એક મિનિટ પછી ફરી PIN પૂછશે
 Turn off the lock	लॉक बंद करें	લૉક બંધ કરો
@@ -769,7 +769,7 @@ What did they reply?	उन्होंने क्या जवाब दि�
 What went wrong?	क्या गड़बड़ हुई?	શું ગરબડ થઈ?
 Their words	उनके शब्द	તેમના શબ્દો
 Complaint	शिकायत	ફરિયાદ
-Copy it from WhatsApp. Gaddi records that you added it.	WhatsApp से कॉपी करें। गद्दी लिखेगी कि आपने जोड़ा।	WhatsApp માંથી કૉપિ કરો. ગદ્દી લખશે કે તમે ઉમેર્યું.
+Copy it from WhatsApp. GallaPay records that you added it.	WhatsApp से कॉपी करें। GallaPay लिखेगी कि आपने जोड़ा।	WhatsApp માંથી કૉપિ કરો. GallaPay લખશે કે તમે ઉમેર્યું.
 How many {}	कितनी {}	કેટલી {}
 Reason	कारण	કારણ
 Comes off what they owe	उनके बकाया से घटेगा	તેમના બાકીમાંથી ઘટશે
@@ -897,8 +897,8 @@ This phone has no text-to-speech voice.	इस फ़ोन में बोल�
 This phone has no text-to-speech voice. Send it as text.	इस फ़ोन में बोलने वाली आवाज़ नहीं है। लिखकर भेजें।	આ ફોનમાં બોલતો અવાજ નથી. લખીને મોકલો.
 The voice message could not be made. Send it as text.	आवाज़ वाला संदेश नहीं बना। लिखकर भेजें।	અવાજ વાળો સંદેશ બન્યો નહીં. લખીને મોકલો.
 That voice note is larger than 25 MB	वॉइस नोट 25 MB से बड़ा है	વૉઇસ નોટ 25 MB થી મોટી છે
-That file is not a voice note Gaddi can open	यह वॉइस नोट गद्दी नहीं खोल सकती	આ વૉઇસ નોટ ગદ્દી ખોલી શકતી નથી
-Use Gaddi PIN	गद्दी PIN डालें	ગદ્દી PIN નાખો
+That file is not a voice note GallaPay can open	यह वॉइस नोट GallaPay नहीं खोल सकती	આ વૉઇસ નોટ GallaPay ખોલી શકતી નથી
+Use GallaPay PIN	GallaPay PIN डालें	GallaPay PIN નાખો
 Not confirmed, so nothing was changed.	पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।	ખાતરી થઈ નહીં, તેથી કંઈ બદલાયું નથી.
 That file is larger than 25 MB	फ़ाइल 25 MB से बड़ी है	ફાઇલ 25 MB થી મોટી છે
 That file is not a photo or PDF	यह फ़ोटो या PDF नहीं है	આ ફોટો કે PDF નથી
@@ -942,7 +942,7 @@ This takes the week to {}. Your weekly budget is {}.	इससे हफ़्�
 Paying leaves {}. You need {} for wages and rent. Ask to split it: {} is free now.	देने पर {} बचेंगे। मज़दूरी और किराए को {} चाहिए। किस्त माँगें: अभी {} दे सकते हैं।	આપતાં {} બચશે. મજૂરી અને ભાડા માટે {} જોઈએ. હપતો માંગો: હમણાં {} આપી શકો.
 Paying leaves {}. You need {} for wages and rent. Nothing is free to pay this week.	देने पर {} बचेंगे। मज़दूरी और किराए को {} चाहिए। इस हफ़्ते देने को कुछ नहीं बचा।	આપતાં {} બચશે. મજૂરી અને ભાડા માટે {} જોઈએ. આ અઠવાડિયે આપવા કંઈ બચ્યું નથી.
 Set the bag weight to work out the total	कुल निकालने को बोरी का वज़न भरें	કુલ કાઢવા બોરીનું વજન ભરો
-Gaddi has something for you	गद्दी के पास आपके लिए कुछ है	ગદ્દી પાસે તમારા માટે કંઈક છે
+GallaPay has something for you	GallaPay के पास आपके लिए कुछ है	GallaPay પાસે તમારા માટે કંઈક છે
 Sign in to see your day	अपना दिन देखने को लॉगिन करें	તમારો દિવસ જોવા લૉગિન કરો
 Today (demo)	आज (डेमो)	આજ (ડેમો)
 Call them	फ़ोन करें	ફોન કરો
@@ -990,9 +990,9 @@ This deal is cancelled	यह सौदा रद्द है	આ સોદો 
 Bill {} is for this purchase. Reject that bill first.	बिल {} इसी खरीद का है। पहले वह बिल नामंज़ूर करें।	બિલ {} આ જ ખરીદીનું છે. પહેલાં તે બિલ નામંજૂર કરો.
 Bill {} for this purchase is already approved or paid. Record a return instead.	इस खरीद का बिल {} मंज़ूर या चुकाया जा चुका है। इसके बजाय वापसी लिखें।	આ ખરીદીનું બિલ {} મંજૂર અથવા ચૂકવાઈ ગયું છે. તેના બદલે પરત લખો.
 An invoice was made for this sale. Record a return instead.	इस बिक्री का बिल बन चुका है। इसके बजाय वापसी लिखें।	આ વેચાણનું બિલ બની ગયું છે. તેના બદલે પરત લખો.
-New supplier. Gaddi adds them when you run the checks.	नया सप्लायर। जाँच चलाने पर गद्दी इन्हें जोड़ देगी।	નવો સપ્લાયર. તપાસ ચલાવતાં ગદ્દી તેમને ઉમેરી દેશે.
+New supplier. GallaPay adds them when you run the checks.	नया सप्लायर। जाँच चलाने पर GallaPay इन्हें जोड़ देगी।	નવો સપ્લાયર. તપાસ ચલાવતાં GallaPay તેમને ઉમેરી દેશે.
 What do you do in the mandi?	मंडी में आप क्या करते हैं?	મંડીમાં તમે શું કરો છો?
-Gaddi fits itself to your work. You can change this later in Settings.	गद्दी आपके काम के हिसाब से ढल जाती है। इसे बाद में सेटिंग में बदल सकते हैं।	ગદ્દી તમારા કામ પ્રમાણે ગોઠવાય છે. પછી સેટિંગમાં બદલી શકો.
+GallaPay fits itself to your work. You can change this later in Settings.	GallaPay आपके काम के हिसाब से ढल जाती है। इसे बाद में सेटिंग में बदल सकते हैं।	GallaPay તમારા કામ પ્રમાણે ગોઠવાય છે. પછી સેટિંગમાં બદલી શકો.
 I buy and sell goods	मैं माल खरीदता-बेचता हूँ	હું માલ ખરીદું-વેચું છું
 You earn the margin	आपकी कमाई: मार्जिन	તમારી કમાણી: માર્જિન
 Stock, and what to buy today	माल, और आज क्या खरीदना है	માલ, અને આજે શું ખરીદવું
@@ -1072,7 +1072,7 @@ No seller has given a rate for this today.	आज किसी ने इसक�
 {}, score {} of 100	{}, अंक 100 में {}	{}, ગુણ 100માંથી {}
 Match	मिलान	મેળવણી
 No buyer is waiting	कोई खरीदार इंतज़ार में नहीं	કોઈ ખરીદદાર રાહમાં નથી
-Note what a buyer wants. Gaddi shows which sellers have it today, best first.	खरीदार को क्या चाहिए, लिखें। गद्दी दिखाएगी कि आज किसके पास है, सबसे अच्छा पहले।	ખરીદદારને શું જોઈએ તે લખો. ગદ્દી બતાવશે કે આજે કોની પાસે છે, સૌથી સારું પહેલાં.
+Note what a buyer wants. GallaPay shows which sellers have it today, best first.	खरीदार को क्या चाहिए, लिखें। GallaPay दिखाएगी कि आज किसके पास है, सबसे अच्छा पहले।	ખરીદદારને શું જોઈએ તે લખો. GallaPay બતાવશે કે આજે કોની પાસે છે, સૌથી સારું પહેલાં.
 They no longer want this	अब इन्हें नहीं चाहिए	હવે તેમને નથી જોઈતું
 Sellers are scored by fixed rules: price 40, quality 40, regularity 20. You choose.	अंक पक्के नियम से: भाव 40, क्वालिटी 40, नियमितता 20। चुनाव आपका।	ગુણ પાકા નિયમથી: ભાવ 40, ગુણવત્તા 40, નિયમિતતા 20. પસંદગી તમારી.
 Payments to follow	भुगतान पर नज़र	ચુકવણી પર નજર
@@ -1124,7 +1124,7 @@ There is nothing new to send.	भेजने के लिए कुछ नय�
 No munim's phone is linked. Set one up in People first.	किसी मुनीम का फ़ोन नहीं जुड़ा है। पहले लोग में जाकर जोड़ें।	કોઈ મુનીમનો ફોન જોડાયેલો નથી. પહેલાં લોકોમાં જઈને જોડો.
 This is not a file of entries.	यह एंट्री की फ़ाइल नहीं है।	આ એન્ટ્રીની ફાઇલ નથી.
 This file is not from a munim's phone you linked.	यह फ़ाइल आपके जोड़े हुए मुनीम के फ़ोन की नहीं है।	આ ફાઇલ તમે જોડેલા મુનીમના ફોનની નથી.
-The two phones have different versions of Gaddi. Update both, then try again.	दोनों फ़ोन में गद्दी अलग-अलग वर्ज़न की है। दोनों को अपडेट करके फिर कोशिश करें।	બંને ફોનમાં ગદ્દી અલગ અલગ વર્ઝનની છે. બંનેને અપડેટ કરીને ફરી પ્રયાસ કરો.
+The two phones have different versions of GallaPay. Update both, then try again.	दोनों फ़ोन में GallaPay अलग-अलग वर्ज़न की है। दोनों को अपडेट करके फिर कोशिश करें।	બંને ફોનમાં GallaPay અલગ અલગ વર્ઝનની છે. બંનેને અપડેટ કરીને ફરી પ્રયાસ કરો.
 {} is now in your khata twice. {} added them too.	{} अब आपके खाते में दो बार है। {} ने भी जोड़ा था।	{} હવે તમારા ખાતામાં બે વાર છે. {} એ પણ ઉમેર્યું હતું.
 Slip {} is already used here. Set up {}'s phone again.	पर्ची {} यहाँ पहले से है। {} का फ़ोन फिर से सेट करें।	ચિઠ્ઠી {} અહીં પહેલેથી છે. {} નો ફોન ફરી સેટ કરો.
 A return was left out, because it is more than was sold. Check it with {}.	एक वापसी छोड़ दी गई, क्योंकि वह बिके माल से ज़्यादा है। {} से पूछ लें।	એક વળતર છોડી દીધું, કારણ કે તે વેચેલા માલથી વધારે છે. {} ને પૂછી લો.
@@ -1132,10 +1132,10 @@ This file is for another phone.	यह फ़ाइल किसी और फ�
 {} of your entries are not in this copy yet. Send your entries to the owner first, then ask for a new copy.	आपकी {} एंट्री अभी इस कॉपी में नहीं हैं। पहले अपनी एंट्री मालिक को भेजें, फिर नई कॉपी माँगें।	તમારી {} એન્ટ્રી હજી આ કૉપીમાં નથી. પહેલાં તમારી એન્ટ્રી માલિકને મોકલો, પછી નવી કૉપી માગો.
 This file is damaged or incomplete. Ask for it again.	यह फ़ाइल खराब या अधूरी है। दोबारा मँगवाएँ।	આ ફાઇલ ખરાબ અથવા અધૂરી છે. ફરી મંગાવો.
 That password or code does not open this file.	इस पासवर्ड या कोड से यह फ़ाइल नहीं खुलती।	આ પાસવર્ડ કે કોડથી આ ફાઇલ ખૂલતી નથી.
-This is not a Gaddi file.	यह गद्दी की फ़ाइल नहीं है।	આ ગદ્દીની ફાઇલ નથી.
+This is not a GallaPay file.	यह GallaPay की फ़ाइल नहीं है।	આ GallaPayની ફાઇલ નથી.
 The khata in this file could not be opened.	इस फ़ाइल का खाता नहीं खुल सका।	આ ફાઇલનું ખાતું ખૂલી શક્યું નહીં.
 This is not a khata file.	यह खाते की फ़ाइल नहीं है।	આ ખાતાની ફાઇલ નથી.
-This file was made by a newer Gaddi. Update Gaddi on this phone first.	यह फ़ाइल नई गद्दी से बनी है। पहले इस फ़ोन की गद्दी अपडेट करें।	આ ફાઇલ નવી ગદ્દીથી બની છે. પહેલાં આ ફોનની ગદ્દી અપડેટ કરો.
+This file was made by a newer GallaPay. Update GallaPay on this phone first.	यह फ़ाइल नई GallaPay से बनी है। पहले इस फ़ोन की GallaPay अपडेट करें।	આ ફાઇલ નવી GallaPayથી બની છે. પહેલાં આ ફોનની GallaPay અપડેટ કરો.
 Another khata on this phone is in the way.	इस फ़ोन पर दूसरा खाता बीच में आ रहा है।	આ ફોન પરનું બીજું ખાતું વચ્ચે આવે છે.
 The khata could not be saved on this phone.	खाता इस फ़ोन पर सेव नहीं हो सका।	ખાતું આ ફોન પર સેવ થઈ શક્યું નહીં.
 All these goods came back, so there is nothing to invoice.	यह सारा माल वापस आ गया, इसलिए बिल बनाने को कुछ नहीं है।	આ બધો માલ પાછો આવ્યો, તેથી બિલ બનાવવા જેવું કંઈ નથી.
@@ -1159,7 +1159,7 @@ New backup password	नया बैकअप पासवर्ड	નવો �
 Choose a backup password	बैकअप का पासवर्ड चुनें	બેકઅપનો પાસવર્ડ પસંદ કરો
 Write it down somewhere safe. Nobody can open a backup without it, not even us.	इसे सुरक्षित जगह लिख लें। इसके बिना बैकअप कोई नहीं खोल सकता, हम भी नहीं।	તેને સલામત જગ્યાએ લખી લો. તેના વગર બેકઅપ કોઈ ખોલી શકે નહીં, અમે પણ નહીં.
 Backup password	बैकअप पासवर्ड	બેકઅપ પાસવર્ડ
-At least 8 letters or numbers. Not your Gaddi PIN or UPI PIN.	कम से कम 8 अक्षर या अंक। गद्दी PIN या UPI PIN न डालें।	ઓછામાં ઓછા 8 અક્ષર કે અંક. ગદ્દી PIN કે UPI PIN ન નાખો.
+At least 8 letters or numbers. Not your GallaPay PIN or UPI PIN.	कम से कम 8 अक्षर या अंक। GallaPay PIN या UPI PIN न डालें।	ઓછામાં ઓછા 8 અક્ષર કે અંક. GallaPay PIN કે UPI PIN ન નાખો.
 Use at least 8 letters or numbers	कम से कम 8 अक्षर या अंक डालें	ઓછામાં ઓછા 8 અક્ષર કે અંક નાખો
 That password is too easy to guess	यह पासवर्ड आसानी से पकड़ा जा सकता है	આ પાસવર્ડ સહેલાઈથી પકડાઈ શકે છે
 The same password again	वही पासवर्ड दोबारा	એ જ પાસવર્ડ ફરીથી
@@ -1170,7 +1170,7 @@ Making the backup…	बैकअप बन रहा है…	બેકઅપ 
 Back up now	अभी बैकअप लें	હમણાં બેકઅપ લો
 The file has every deal, khata line, bill and photo, locked with your password.	फ़ाइल में हर सौदा, खाते की लाइन, बिल और फ़ोटो है, आपके पासवर्ड के ताले में।	ફાઇલમાં દરેક સોદો, ખાતાની લાઇન, બિલ અને ફોટો છે, તમારા પાસવર્ડના તાળામાં.
 To bring it back	वापस लाने के लिए	પાછું લાવવા માટે
-Install Gaddi on the new phone. On the first screen tap “I have a Gaddi file”, choose the backup and type this password. Your number and PIN stay the same.	नए फ़ोन में गद्दी डालें। पहली स्क्रीन पर “मेरे पास गद्दी की फ़ाइल है” दबाएँ, बैकअप चुनें और यही पासवर्ड डालें। नंबर और PIN वही रहेंगे।	નવા ફોનમાં ગદ્દી નાખો. પહેલી સ્ક્રીન પર “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો, બેકઅપ પસંદ કરો અને આ જ પાસવર્ડ નાખો. નંબર અને PIN એ જ રહેશે.
+Install GallaPay on the new phone. On the first screen tap “I have a GallaPay file”, choose the backup and type this password. Your number and PIN stay the same.	नए फ़ोन में GallaPay डालें। पहली स्क्रीन पर “मेरे पास GallaPay की फ़ाइल है” दबाएँ, बैकअप चुनें और यही पासवर्ड डालें। नंबर और PIN वही रहेंगे।	નવા ફોનમાં GallaPay નાખો. પહેલી સ્ક્રીન પર “મારી પાસે GallaPayની ફાઇલ છે” દબાવો, બેકઅપ પસંદ કરો અને આ જ પાસવર્ડ નાખો. નંબર અને PIN એ જ રહેશે.
 Change the backup password	बैकअप का पासवर्ड बदलें	બેકઅપનો પાસવર્ડ બદલો
 Older backups keep opening with the older password.	पुराने बैकअप पुराने पासवर्ड से ही खुलेंगे।	જૂના બેકઅપ જૂના પાસવર્ડથી જ ખૂલશે.
 Backup is ready	बैकअप तैयार है	બેકઅપ તૈયાર છે
@@ -1191,7 +1191,7 @@ Balances, deals, khata entries and invoices, each on its own sheet. The file is 
 Make the Excel file	Excel फ़ाइल बनाएँ	Excel ફાઇલ બનાવો
 Send the Excel file	Excel फ़ाइल भेजें	Excel ફાઇલ મોકલો
 Bring your old parties in	पुरानी पार्टियाँ लाएँ	જૂની પાર્ટીઓ લાવો
-Take the list of parties and balances from your computer, in Excel or CSV. Gaddi adds each one with their opening balance. Nobody already in your khata is changed.	कंप्यूटर से पार्टियों और बाकी की सूची Excel या CSV में लें। गद्दी हर एक को उनकी पुरानी बाकी के साथ जोड़ती है। जो पहले से खाते में हैं, वे नहीं बदलते।	કમ્પ્યુટરમાંથી પાર્ટીઓ અને બાકીની યાદી Excel કે CSV માં લો. ગદ્દી દરેકને તેમની જૂની બાકી સાથે ઉમેરે છે. જે પહેલેથી ખાતામાં છે તે બદલાતા નથી.
+Take the list of parties and balances from your computer, in Excel or CSV. GallaPay adds each one with their opening balance. Nobody already in your khata is changed.	कंप्यूटर से पार्टियों और बाकी की सूची Excel या CSV में लें। GallaPay हर एक को उनकी पुरानी बाकी के साथ जोड़ती है। जो पहले से खाते में हैं, वे नहीं बदलते।	કમ્પ્યુટરમાંથી પાર્ટીઓ અને બાકીની યાદી Excel કે CSV માં લો. GallaPay દરેકને તેમની જૂની બાકી સાથે ઉમેરે છે. જે પહેલેથી ખાતામાં છે તે બદલાતા નથી.
 Choose the file	फ़ाइल चुनें	ફાઇલ પસંદ કરો
 Address	पता	સરનામું
 Give me an empty list to fill in	भरने के लिए खाली सूची दें	ભરવા માટે ખાલી યાદી આપો
@@ -1216,10 +1216,10 @@ Set up a munim's phone	मुनीम का फ़ोन सेट करे�
 1. Send this file to {}	1. यह फ़ाइल {} को भेजें	1. આ ફાઇલ {} ને મોકલો
 Send the file	फ़ाइल भेजें	ફાઇલ મોકલો
 2. Call them and read out this code	2. उन्हें फ़ोन करके यह कोड बताएँ	2. તેમને ફોન કરીને આ કોડ જણાવો
-Do not write the code in the same chat as the file. Gaddi will not show it again.	कोड को फ़ाइल वाली चैट में न लिखें। गद्दी इसे दोबारा नहीं दिखाएगी।	કોડને ફાઇલવાળી ચૅટમાં ન લખો. ગદ્દી તેને ફરી બતાવશે નહીં.
+Do not write the code in the same chat as the file. GallaPay will not show it again.	कोड को फ़ाइल वाली चैट में न लिखें। GallaPay इसे दोबारा नहीं दिखाएगी।	કોડને ફાઇલવાળી ચૅટમાં ન લખો. GallaPay તેને ફરી બતાવશે નહીં.
 3. On their phone	3. उनके फ़ोन पर	3. તેમના ફોન પર
-Install Gaddi, tap “I have a Gaddi file”, choose this file and type the code. They sign in with the PIN you gave them.	गद्दी डालें, “मेरे पास गद्दी की फ़ाइल है” दबाएँ, यह फ़ाइल चुनें और कोड डालें। वे आपके दिए PIN से लॉगिन करेंगे।	ગદ્દી નાખો, “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો, આ ફાઇલ પસંદ કરો અને કોડ નાખો. તેઓ તમે આપેલા PIN થી લૉગિન કરશે.
-They can write on this phone with their own PIN. They can also have Gaddi on their own phone.	वे अपने PIN से इसी फ़ोन पर लिख सकते हैं। उनके अपने फ़ोन पर भी गद्दी चल सकती है।	તેઓ પોતાના PIN થી આ જ ફોન પર લખી શકે. તેમના પોતાના ફોન પર પણ ગદ્દી ચાલી શકે.
+Install GallaPay, tap “I have a GallaPay file”, choose this file and type the code. They sign in with the PIN you gave them.	GallaPay डालें, “मेरे पास GallaPay की फ़ाइल है” दबाएँ, यह फ़ाइल चुनें और कोड डालें। वे आपके दिए PIN से लॉगिन करेंगे।	GallaPay નાખો, “મારી પાસે GallaPayની ફાઇલ છે” દબાવો, આ ફાઇલ પસંદ કરો અને કોડ નાખો. તેઓ તમે આપેલા PIN થી લૉગિન કરશે.
+They can write on this phone with their own PIN. They can also have GallaPay on their own phone.	वे अपने PIN से इसी फ़ोन पर लिख सकते हैं। उनके अपने फ़ोन पर भी GallaPay चल सकती है।	તેઓ પોતાના PIN થી આ જ ફોન પર લખી શકે. તેમના પોતાના ફોન પર પણ GallaPay ચાલી શકે.
 Both phones work without internet. They send you what they wrote as a locked file on WhatsApp, and you add it here. They can never approve a payment.	दोनों फ़ोन बिना इंटरनेट चलते हैं। वे अपना लिखा ताला लगी फ़ाइल में WhatsApp पर भेजते हैं, और आप यहाँ जोड़ते हैं। वे भुगतान कभी मंज़ूर नहीं कर सकते।	બંને ફોન ઇન્ટરનેટ વગર ચાલે છે. તેઓ પોતાનું લખેલું તાળાવાળી ફાઇલમાં WhatsApp પર મોકલે છે, અને તમે અહીં ઉમેરો છો. તેઓ ચુકવણી ક્યારેય મંજૂર કરી શકતા નથી.
 Making the file…	फ़ाइल बन रही है…	ફાઇલ બની રહી છે…
 Set up their own phone	उनका अपना फ़ोन सेट करें	તેમનો પોતાનો ફોન સેટ કરો
@@ -1243,8 +1243,8 @@ Send my entries to the owner	मेरी एंट्री मालिक क
 Send to the owner	मालिक को भेजें	માલિકને મોકલો
 Open the owner's fresh copy	मालिक की नई कॉपी खोलें	માલિકની નવી કૉપી ખોલો
 Leave the demo first, then open the file again.	पहले डेमो से बाहर आएँ, फिर फ़ाइल दोबारा खोलें।	પહેલાં ડેમોમાંથી બહાર આવો, પછી ફાઇલ ફરી ખોલો.
-Gaddi file	गद्दी की फ़ाइल	ગદ્દીની ફાઇલ
-To bring back a backup, log out first. Then tap “I have a Gaddi file” on the first screen.	बैकअप वापस लाने के लिए पहले लॉग आउट करें। फिर पहली स्क्रीन पर “मेरे पास गद्दी की फ़ाइल है” दबाएँ।	બેકઅપ પાછો લાવવા પહેલાં લૉગ આઉટ કરો. પછી પહેલી સ્ક્રીન પર “મારી પાસે ગદ્દીની ફાઇલ છે” દબાવો.
+GallaPay file	GallaPay की फ़ाइल	GallaPayની ફાઇલ
+To bring back a backup, log out first. Then tap “I have a GallaPay file” on the first screen.	बैकअप वापस लाने के लिए पहले लॉग आउट करें। फिर पहली स्क्रीन पर “मेरे पास GallaPay की फ़ाइल है” दबाएँ।	બેકઅપ પાછો લાવવા પહેલાં લૉગ આઉટ કરો. પછી પહેલી સ્ક્રીન પર “મારી પાસે GallaPayની ફાઇલ છે” દબાવો.
 File chosen. Choose another	फ़ाइल चुन ली। दूसरी चुनें	ફાઇલ પસંદ થઈ. બીજી પસંદ કરો
 Backup password, or the code from the owner	बैकअप पासवर्ड, या मालिक का दिया कोड	બેકઅપ પાસવર્ડ, અથવા માલિકે આપેલો કોડ
 Opening…	खुल रही है…	ખૂલી રહી છે…
@@ -1299,9 +1299,9 @@ Leave empty if there are none	न हो तो खाली छोड़ें	
 Print this slip	यह पर्ची छापें	આ ચિઠ્ઠી છાપો
 Print	छापें	છાપો
 {}: GST will be added to the khata.	{}: GST खाते में जुड़ेगा।	{}: GST ખાતામાં ઉમેરાશે.
-Open a Gaddi file	गद्दी की फ़ाइल खोलें	ગદ્દીની ફાઇલ ખોલો
+Open a GallaPay file	GallaPay की फ़ाइल खोलें	GallaPayની ફાઇલ ખોલો
 A backup of your khata, or the file your owner sent you.	आपके खाते का बैकअप, या मालिक की भेजी फ़ाइल।	તમારા ખાતાનો બેકઅપ, અથવા માલિકે મોકલેલી ફાઇલ.
-I have a Gaddi file	मेरे पास गद्दी की फ़ाइल है	મારી પાસે ગદ્દીની ફાઇલ છે
+I have a GallaPay file	मेरे पास GallaPay की फ़ाइल है	મારી પાસે GallaPayની ફાઇલ છે
 Look over the munim's work	मुनीम का काम देख लें	મુનીમનું કામ જોઈ લો
 {} new, {} lower what someone owes	{} नए, {} से किसी का बाकी कम होता है	{} નવા, {} થી કોઈનું બાકી ઓછું થાય છે
 {} new	{} नए	{} નવા
@@ -1319,7 +1319,7 @@ Sauda reports	सौदों की रिपोर्ट	સોદાની �
 Safe and on the computer	सुरक्षा और कंप्यूटर	સલામતી અને કમ્પ્યુટર
 Excel files, printing, and bringing old parties in	Excel फ़ाइल, प्रिंट, और पुरानी पार्टियाँ लाना	Excel ફાઇલ, પ્રિન્ટ, અને જૂની પાર્ટીઓ લાવવી
 Look over their deals and payments	उनके सौदे और भुगतान देखें	તેમના સોદા અને ચુકવણી જુઓ
-Gaddi {}. Gaddi itself has no internet access. Records are encrypted on this phone, and in every backup; bill photos are kept in the app's private storage.	गद्दी {}। गद्दी का अपना इंटरनेट नहीं है। रिकॉर्ड इस फ़ोन पर और हर बैकअप में ताले में रहते हैं; बिल की फ़ोटो ऐप की निजी जगह में रहती हैं।	ગદ્દી {}. ગદ્દીનું પોતાનું ઇન્ટરનેટ નથી. રેકૉર્ડ આ ફોન પર અને દરેક બેકઅપમાં તાળામાં રહે છે; બિલના ફોટા ઍપની ખાનગી જગ્યામાં રહે છે.
+GallaPay {}. GallaPay itself has no internet access. Records are encrypted on this phone, and in every backup; bill photos are kept in the app's private storage.	GallaPay {}। GallaPay का अपना इंटरनेट नहीं है। रिकॉर्ड इस फ़ोन पर और हर बैकअप में ताले में रहते हैं; बिल की फ़ोटो ऐप की निजी जगह में रहती हैं।	GallaPay {}. GallaPayનું પોતાનું ઇન્ટરનેટ નથી. રેકૉર્ડ આ ફોન પર અને દરેક બેકઅપમાં તાળામાં રહે છે; બિલના ફોટા ઍપની ખાનગી જગ્યામાં રહે છે.
 Dalali is charged by	दलाली का तरीका	દલાલીની રીત
 GST on your dalali (%)	आपकी दलाली पर GST (%)	તમારી દલાલી પર GST (%)
 Added on your dalali bills. Leave empty if none, and ask your accountant.	दलाली बिल में जुड़ता है। न हो तो खाली छोड़ें, और अपने CA से पूछें।	દલાલી બિલમાં ઉમેરાય છે. ન હોય તો ખાલી રાખો, અને તમારા CA ને પૂછો.
@@ -1329,11 +1329,11 @@ Bank details for payment	भुगतान के लिए बैंक की
 Printed on invoices, like: HDFC Vashi, A/c 501…, IFSC HDFC0…	बिल पर छपता है, जैसे: HDFC Vashi, A/c 501…, IFSC HDFC0…	બિલ પર છપાય છે, જેમ કે: HDFC Vashi, A/c 501…, IFSC HDFC0…
 Filled in on each sauda, and worked out on deals through other brokers	हर सौदे में भरती है, और दूसरे दलालों वाले सौदों पर निकलती है	દરેક સોદામાં ભરાય છે, અને બીજા દલાલો દ્વારા થયેલા સોદા પર ગણાય છે
 Record the purchase from this bill	इस बिल से खरीद लिखें	આ બિલમાંથી ખરીદી લખો
-Only if you agreed to buy these goods at these rates. Gaddi then checks the bill against what you record.	तभी, जब आपने यह माल इसी भाव पर लेना तय किया था। गद्दी फिर बिल को आपकी लिखी खरीद से मिलाती है।	ત્યારે જ, જ્યારે તમે આ માલ આ જ ભાવે લેવાનું નક્કી કર્યું હતું. ગદ્દી પછી બિલને તમારી લખેલી ખરીદી સાથે મેળવે છે.
+Only if you agreed to buy these goods at these rates. GallaPay then checks the bill against what you record.	तभी, जब आपने यह माल इसी भाव पर लेना तय किया था। GallaPay फिर बिल को आपकी लिखी खरीद से मिलाती है।	ત્યારે જ, જ્યારે તમે આ માલ આ જ ભાવે લેવાનું નક્કી કર્યું હતું. GallaPay પછી બિલને તમારી લખેલી ખરીદી સાથે મેળવે છે.
 Let a munim make entries, here or on their own phone	मुनीम को एंट्री करने दें, यहाँ या उनके अपने फ़ोन पर	મુનીમને એન્ટ્રી કરવા દો, અહીં અથવા તેમના પોતાના ફોન પર
 {}, own phone linked	{}, अपना फ़ोन जुड़ा है	{}, પોતાનો ફોન જોડાયેલો છે
 They sign in on this phone, or on their own. Tap their name to set up their phone or add what they sent.	वे इस फ़ोन पर या अपने फ़ोन पर लॉगिन करते हैं। उनका फ़ोन सेट करने या उनकी भेजी एंट्री जोड़ने के लिए नाम दबाएँ।	તેઓ આ ફોન પર અથવા પોતાના ફોન પર લૉગિન કરે છે. તેમનો ફોન સેટ કરવા કે તેમણે મોકલેલી એન્ટ્રી ઉમેરવા નામ દબાવો.
-Their own phone still has the last copy you sent. Ask them to delete Gaddi from it.	उनके फ़ोन में आपकी भेजी आखिरी कॉपी अब भी है। उनसे कहें कि गद्दी हटा दें।	તેમના ફોનમાં તમે મોકલેલી છેલ્લી કૉપી હજી છે. તેમને કહો કે ગદ્દી કાઢી નાખે.
+Their own phone still has the last copy you sent. Ask them to delete GallaPay from it.	उनके फ़ोन में आपकी भेजी आखिरी कॉपी अब भी है। उनसे कहें कि GallaPay हटा दें।	તેમના ફોનમાં તમે મોકલેલી છેલ્લી કૉપી હજી છે. તેમને કહો કે GallaPay કાઢી નાખે.
 Saved in the folder	फ़ोल्डर में सेव हो गया	ફોલ્ડરમાં સેવ થઈ ગયું
 The Excel file is ready	Excel फ़ाइल तैयार है	Excel ફાઇલ તૈયાર છે
 Without {}, because its cost is not known.	{} को छोड़कर, क्योंकि उसकी लागत पता नहीं।	{} સિવાય, કારણ કે તેની કિંમત ખબર નથી.
@@ -1352,9 +1352,9 @@ GPay, PhonePe, Paytm or any UPI app	GPay, PhonePe, Paytm या कोई भी
 {} is due. UPI usually stops at ₹1 lakh a day, so they type the amount.	{} बाकी है। UPI आम तौर पर दिन में ₹1 लाख तक ही चलता है, इसलिए रकम वे खुद भरेंगे।	{} બાકી છે. UPI સામાન્ય રીતે દિવસના ₹1 લાખ સુધી જ ચાલે છે, તેથી રકમ તેઓ જાતે ભરશે.
 UPI ID	UPI ID	UPI ID
 Test code. This ID does not exist, so no money can move.	टेस्ट कोड। यह ID है ही नहीं, इसलिए पैसा नहीं जा सकता।	ટેસ્ટ કોડ. આ ID છે જ નહીં, તેથી પૈસા જઈ શકે નહીં.
-Gaddi cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen.	गद्दी आपका बैंक नहीं देख सकती। पैसा अपने UPI ऐप में दिखे, तभी लिखें, खरीदार की स्क्रीन देखकर नहीं।	ગદ્દી તમારી બૅન્ક જોઈ શકતી નથી. પૈસા તમારી પોતાની UPI ઍપમાં દેખાય ત્યારે જ લખો, ખરીદનારની સ્ક્રીન જોઈને નહીં.
+GallaPay cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen.	GallaPay आपका बैंक नहीं देख सकती। पैसा अपने UPI ऐप में दिखे, तभी लिखें, खरीदार की स्क्रीन देखकर नहीं।	GallaPay તમારી બૅન્ક જોઈ શકતી નથી. પૈસા તમારી પોતાની UPI ઍપમાં દેખાય ત્યારે જ લખો, ખરીદનારની સ્ક્રીન જોઈને નહીં.
 Buyers scan your bills and pay to this ID. Check it letter by letter, then scan one bill yourself and see that the name on your bank account comes up.	खरीदार आपके बिल स्कैन करके इसी ID पर पैसे देंगे। हर अक्षर जाँचें, फिर एक बिल खुद स्कैन करके देखें कि आपके बैंक खाते वाला नाम आए।	ખરીદનાર તમારા બિલ સ્કૅન કરીને આ જ ID પર પૈસા આપશે. દરેક અક્ષર ચકાસો, પછી એક બિલ જાતે સ્કૅન કરીને જુઓ કે તમારા બૅન્ક ખાતાનું નામ આવે.
-Gaddi never moves money. Buyers pay you from their own UPI app. Paying a supplier by UPI is still in test mode.	गद्दी कभी पैसा नहीं भेजती। खरीदार अपने UPI ऐप से आपको देते हैं। सप्लायर को UPI से भुगतान अभी टेस्ट मोड में है।	ગદ્દી ક્યારેય પૈસા મોકલતી નથી. ખરીદનાર પોતાની UPI ઍપથી તમને ચૂકવે છે. સપ્લાયરને UPI થી ચુકવણી હજી ટેસ્ટ મોડમાં છે.
+GallaPay never moves money. Buyers pay you from their own UPI app. Paying a supplier by UPI is still in test mode.	GallaPay कभी पैसा नहीं भेजती। खरीदार अपने UPI ऐप से आपको देते हैं। सप्लायर को UPI से भुगतान अभी टेस्ट मोड में है।	GallaPay ક્યારેય પૈસા મોકલતી નથી. ખરીદનાર પોતાની UPI ઍપથી તમને ચૂકવે છે. સપ્લાયરને UPI થી ચુકવણી હજી ટેસ્ટ મોડમાં છે.
 WhatsApp is not on this phone.	इस फ़ोन में WhatsApp नहीं है।	આ ફોનમાં WhatsApp નથી.
 Demo people have made-up numbers. Type your own WhatsApp number to try it.	डेमो के लोगों के नंबर नकली हैं। आज़माने के लिए अपना WhatsApp नंबर लिखें।	ડેમોના લોકોના નંબર બનાવટી છે. અજમાવવા તમારો પોતાનો WhatsApp નંબર લખો.
 No number is saved for {}.	{} का नंबर सेव नहीं है।	{} નો નંબર સેવ નથી.
@@ -1365,9 +1365,387 @@ Saved for next time.	अगली बार के लिए सेव हो �
 Which one do you use for business?	धंधे के लिए कौन सा इस्तेमाल करते हैं?	ધંધા માટે કયું વાપરો છો?
 Open their chat	उनकी चैट खोलें	તેમની ચૅટ ખોલો
 Send another way	दूसरे तरीके से भेजें	બીજી રીતે મોકલો
-Gaddi will ask for their number once	गद्दी इनका नंबर एक बार पूछेगी	ગદ્દી તેમનો નંબર એક વાર પૂછશે
+GallaPay will ask for their number once	GallaPay इनका नंबर एक बार पूछेगी	GallaPay તેમનો નંબર એક વાર પૂછશે
 This person is no longer in the khata.	यह व्यक्ति अब खाते में नहीं है।	આ વ્યક્તિ હવે ખાતામાં નથી.
 Send this photo to {}	यह फ़ोटो {} को भेजें	આ ફોટો {} ને મોકલો
 Send to {}	{} को भेजें	{} ને મોકલો
 Send {}	{} भेजें	{} મોકલો
 Send bills and messages with	बिल और संदेश इससे भेजें	બિલ અને સંદેશ આનાથી મોકલો
+# GallaPay screens. Gujarati is not offered, so that column repeats the English.
+{} left	{} बाकी	{} left
+To decide	फ़ैसला बाकी	To decide
+Stopped	रुके हुए	Stopped
+Ready	तैयार	Ready
+New, not checked yet	नए, अभी जाँचे नहीं	New, not checked yet
+Search supplier or bill number	सप्लायर या बिल नंबर खोजें	Search supplier or bill number
+Nothing here.	यहाँ कुछ नहीं है।	Nothing here.
+{}⏎Pay by {}	{}⏎{} तक देना है	{}⏎Pay by {}
+today	आज	today
+tomorrow	कल	tomorrow
+Our record	हमारा रिकॉर्ड	Our record
+This bill	यह बिल	This bill
+Paid in full	पूरा भुगतान हो गया	Paid in full
+Waiting for the bank's answer	बैंक के जवाब का इंतज़ार	Waiting for the bank's answer
+Ask about this bill	इस बिल के बारे में पूछें	Ask about this bill
+Billed	बिल में	Billed
+Corrected by you	आपने सुधारा	Corrected by you
+Now. {} later.	अभी। {} बाद में।	Now. {} later.
+{} of {} is already paid.	{2} में से {1} दे चुके हैं।	{} of {} is already paid.
+See the receipt	रसीद देखें	See the receipt
+See the payment	भुगतान देखें	See the payment
+Go to payment, {}	भुगतान पर जाएँ, {}	Go to payment, {}
+Pay the correct {}	सही रकम {} दें	Pay the correct {}
+Pay {} now, the rest later	अभी {} दें, बाकी बाद में	Pay {} now, the rest later
+Pay it later	बाद में दें	Pay it later
+I have checked it	मैंने जाँच लिया है	I have checked it
+Decide by voice	बोलकर फ़ैसला करें	Decide by voice
+More choices	और विकल्प	More choices
+The owner asked for a check	मालिक ने जाँच माँगी है	The owner asked for a check
+What did you find?	आपको क्या मिला?	What did you find?
+Send the answer	जवाब भेजें	Send the answer
+An answer does not change any check. The owner still decides.	जवाब से कोई जाँच नहीं बदलती। फ़ैसला मालिक का ही है।	An answer does not change any check. The owner still decides.
+Billed too much: {}	ज़्यादा लगाया: {}	Billed too much: {}
+Over by {}	{} ज़्यादा	Over by {}
+Short by {}	{} कम	Short by {}
+At risk: {}	जोखिम में: {}	At risk: {}
+Rates you agreed before	पहले तय किए भाव	Rates you agreed before
+{} ({}, munim)	{} ({}, मुनीम)	{} ({}, munim)
+Nothing is paid now. The bill stays on your list and is checked again on the day.	अभी कुछ नहीं दिया जाएगा। बिल सूची में रहेगा और उस दिन फिर जाँचा जाएगा।	Nothing is paid now. The bill stays on your list and is checked again on the day.
+Reject this bill?	यह बिल ठुकराएँ?	Reject this bill?
+Keep it on hold	इसे रोककर रखें	Keep it on hold
+Keep on hold	रोककर रखें	Keep on hold
+Ask for a check	जाँच के लिए कहें	Ask for a check
+It will not be paid. The bill and your reason stay in the record.	इसका भुगतान नहीं होगा। बिल और आपकी वजह रिकॉर्ड में रहेंगे।	It will not be paid. The bill and your reason stay in the record.
+Nothing is paid. Your reason stays in the record.	कुछ नहीं दिया जाएगा। आपकी वजह रिकॉर्ड में रहेगी।	Nothing is paid. Your reason stays in the record.
+The munim sees this on the bill and writes back what they found.	मुनीम इसे बिल पर देखेगा और जो मिला वह लिखेगा।	The munim sees this on the bill and writes back what they found.
+Already paid	पहले ही दे दिया	Already paid
+Wrong amount	रकम ग़लत है	Wrong amount
+Not our goods	हमारा माल नहीं	Not our goods
+Bank account not confirmed	बैंक खाता पक्का नहीं	Bank account not confirmed
+Waiting for a corrected bill	सही बिल का इंतज़ार	Waiting for a corrected bill
+Waiting for the supplier's call	सप्लायर के फ़ोन का इंतज़ार	Waiting for the supplier's call
+Waiting for money to come in	पैसे आने का इंतज़ार	Waiting for money to come in
+Count the bags again	बोरियाँ फिर गिनें	Count the bags again
+Check the rate we agreed	तय किया भाव जाँचें	Check the rate we agreed
+Ask for the original bill	असली बिल माँगें	Ask for the original bill
+What should they check?	वे क्या जाँचें?	What should they check?
+Ask	पूछें	Ask
+Go back to the whole amount	पूरी रकम पर लौटें	Go back to the whole amount
+Pay a part now	अभी कुछ हिस्सा दें	Pay a part now
+You choose how much, and when the rest is due	कितना देना है और बाकी कब, यह आप चुनें	You choose how much, and when the rest is due
+Move the date. Nothing is paid now.	तारीख़ आगे करें। अभी कुछ नहीं देना।	Move the date. Nothing is paid now.
+With your reason	अपनी वजह के साथ	With your reason
+Ask the munim to check	मुनीम से जाँच कराएँ	Ask the munim to check
+They write back on this bill	वे इसी बिल पर जवाब लिखेंगे	They write back on this bill
+Needs your reason and your PIN	आपकी वजह और PIN चाहिए	Needs your reason and your PIN
+Choose another purchase	दूसरी ख़रीद चुनें	Choose another purchase
+None linked	कोई जुड़ी नहीं	None linked
+It will not be paid	इसका भुगतान नहीं होगा	It will not be paid
+What did the supplier say?	सप्लायर ने क्या कहा?	What did the supplier say?
+For example: called the saved number, it is theirs	जैसे: सेव नंबर पर फ़ोन किया, उन्हीं का है	For example: called the saved number, it is theirs
+{}, money expected	{}, पैसे आने हैं	{}, money expected
+{} fits your budget and wages right now.	अभी {} आपके बजट और मज़दूरी के हिसाब से ठीक है।	{} fits your budget and wages right now.
+Nothing is free right now. A part payment will still be on HOLD.	अभी कुछ खाली नहीं है। थोड़ा भुगतान भी HOLD पर रहेगा।	Nothing is free right now. A part payment will still be on HOLD.
+Pay now (₹)	अभी दें (₹)	Pay now (₹)
+Now	अभी	Now
+NOW	अभी	NOW
+WAIT	रुकें	WAIT
+Later	बाद में	Later
+When is the rest due?	बाकी कब देना है?	When is the rest due?
+This only changes the plan. You still approve each payment with your PIN. Agree it with the supplier first.	इससे सिर्फ़ योजना बदलती है। हर भुगतान आप PIN से मंज़ूर करेंगे। पहले सप्लायर से बात कर लें।	This only changes the plan. You still approve each payment with your PIN. Agree it with the supplier first.
+Use this plan	यही योजना रखें	Use this plan
+Or type it	या लिखें	Or type it
+I am not sure what you want, so nothing was done.	मुझे ठीक से समझ नहीं आया, इसलिए कुछ नहीं किया।	I am not sure what you want, so nothing was done.
+Say yes with “send it”, say “stop”, or use the buttons.	“हाँ, भेज दो” या “रोको” कहें, या बटन दबाएँ।	Say yes with “send it”, say “stop”, or use the buttons.
+Stop. Keep it on hold	रोकें। इसे होल्ड पर रखें	Stop. Keep it on hold
+Approve the correct {}	सही रकम {} मंज़ूर करें	Approve the correct {}
+There is no corrected amount for this bill.	इस बिल की कोई सुधरी रकम नहीं है।	There is no corrected amount for this bill.
+You said yes, but this bill is stopped. A voice cannot pass a check.	आपने हाँ कहा, पर यह बिल रुका है। आवाज़ से कोई जाँच पार नहीं होती।	You said yes, but this bill is stopped. A voice cannot pass a check.
+Receipt	रसीद	Receipt
+Payment	भुगतान	Payment
+SIMULATED PAYMENT	नकली भुगतान (डेमो)	SIMULATED PAYMENT
+Saved account	सेव खाता	Saved account
+Reference	रेफ़रेंस	Reference
+Not given	नहीं दिया	Not given
+When	कब	When
+Share the receipt	रसीद भेजें	Share the receipt
+Only the owner can pay.	भुगतान सिर्फ़ मालिक कर सकता है।	Only the owner can pay.
+This bill needs your approval before it can be paid.	भुगतान से पहले इस बिल को आपकी मंज़ूरी चाहिए।	This bill needs your approval before it can be paid.
+Back to the bill	बिल पर लौटें	Back to the bill
+Check again: it went through	फिर देखें: भुगतान हो गया	Check again: it went through
+Check again: it failed	फिर देखें: भुगतान नहीं हुआ	Check again: it failed
+Slide to pay {} (simulated)	{} देने को खिसकाएँ (नकली)	Slide to pay {} (simulated)
+Bank or UPI reference	बैंक या UPI रेफ़रेंस	Bank or UPI reference
+From your bank app or message	आपके बैंक ऐप या मैसेज से	From your bank app or message
+The last try failed. Nothing was paid.	पिछली कोशिश नाकाम रही। कुछ नहीं दिया गया।	The last try failed. Nothing was paid.
+Your approval still stands. You can try again.	आपकी मंज़ूरी बनी हुई है। फिर कोशिश कर सकते हैं।	Your approval still stands. You can try again.
+The bank has not answered yet	बैंक ने अभी जवाब नहीं दिया	The bank has not answered yet
+Do not pay again. The money may already have left.	दोबारा भुगतान न करें। पैसा जा चुका हो सकता है।	Do not pay again. The money may already have left.
+{} is still to pay	{} देना बाकी है	{} is still to pay
+Due {}. It is checked again before you approve it.	{} देना है। मंज़ूरी से पहले फिर जाँच होगी।	Due {}. It is checked again before you approve it.
+Open the bill	बिल खोलें	Open the bill
+No money moves	कोई पैसा नहीं जाता	No money moves
+GallaPay plays the bank's part here. A real payment needs a licensed bank or payment partner.	यहाँ बैंक का काम GallaPay दिखा रहा है। असली भुगतान के लिए लाइसेंस वाला बैंक या पेमेंट पार्टनर चाहिए।	GallaPay plays the bank's part here. A real payment needs a licensed bank or payment partner.
+What should the pretend bank answer?	नकली बैंक क्या जवाब दे?	What should the pretend bank answer?
+Pay from your own bank or UPI app	अपने बैंक या UPI ऐप से दें	Pay from your own bank or UPI app
+Use only the saved account above. Then come back and write the reference here. GallaPay cannot see your bank and never sends money.	सिर्फ़ ऊपर का सेव खाता इस्तेमाल करें। फिर लौटकर रेफ़रेंस यहाँ लिखें। GallaPay आपका बैंक नहीं देख सकता और पैसे नहीं भेजता।	Use only the saved account above. Then come back and write the reference here. GallaPay cannot see your bank and never sends money.
+Steps	कदम	Steps
+Owner approved {}	मालिक ने {} मंज़ूर किया	Owner approved {}
+Paid {}	{} दिया	Paid {}
+Failed. Nothing was paid.	नाकाम। कुछ नहीं दिया गया।	Failed. Nothing was paid.
+Sent to the bank	बैंक को भेजा	Sent to the bank
+Every payment you approve and make will be listed here with its reference.	आपका हर भुगतान रेफ़रेंस के साथ यहाँ दिखेगा।	Every payment you approve and make will be listed here with its reference.
+Approved {}	मंज़ूर {}	Approved {}
+Open budget and cash	बजट और नकद खोलें	Open budget and cash
+Cash left after wages	मज़दूरी के बाद बचा नकद	Cash left after wages
+Free after wages and essentials	मज़दूरी और ज़रूरी ख़र्च के बाद खाली	Free after wages and essentials
+Short of what wages need	मज़दूरी के लिए इतना कम है	Short of what wages need
+Add your cash and wages	नकद और मज़दूरी भरें	Add your cash and wages
+Bills to check	जाँचने वाले बिल	Bills to check
+Due in 7 days	7 दिन में देना है	Due in 7 days
+Ask about your payments	अपने भुगतान के बारे में पूछें	Ask about your payments
+“Aaj kitne bill dene hain?”	“आज कितने बिल देने हैं?”	“Aaj kitne bill dene hain?”
+New bill to check	जाँचने को नया बिल	New bill to check
+Check asked: {}	जाँच माँगी: {}	Check asked: {}
+New bills and account changes will show here.	नए बिल और खाता बदलने की बात यहाँ दिखेगी।	New bills and account changes will show here.
+What you owe	आपको देना है	What you owe
+To 1 supplier, from your khata	1 सप्लायर को, आपके खाते से	To 1 supplier, from your khata
+To {} suppliers, from your khata	{} सप्लायरों को, आपके खाते से	To {} suppliers, from your khata
+Due today or late	आज या पहले का	Due today or late
+Coming in 6 days	अगले 6 दिन में	Coming in 6 days
+Waiting for your approval	आपकी मंज़ूरी का इंतज़ार	Waiting for your approval
+Waiting for a bank check	खाते की जाँच बाकी	Waiting for a bank check
+On hold or blocked	रुके या ब्लॉक	On hold or blocked
+This week's budget	इस हफ़्ते का बजट	This week's budget
+No weekly budget is set.	हफ़्ते का बजट तय नहीं है।	No weekly budget is set.
+Left this week	इस हफ़्ते बाकी	Left this week
+Over the budget	बजट से ज़्यादा	Over the budget
+of {}	{} में से	of {}
+Kept for wages	मज़दूरी के लिए रखा	Kept for wages
+Stopped before it left	जाने से पहले रोका	Stopped before it left
+From bills you corrected or rejected after a warning.	उन बिलों से जो आपने चेतावनी के बाद सुधारे या ठुकराए।	From bills you corrected or rejected after a warning.
+Recent payments	हाल के भुगतान	Recent payments
+All	सभी	All
+Advance with them {}	उनके पास एडवांस {}	Advance with them {}
+ACCOUNT SAVED	खाता सेव है	ACCOUNT SAVED
+NO ACCOUNT	खाता नहीं	NO ACCOUNT
+Add a supplier	सप्लायर जोड़ें	Add a supplier
+No suppliers yet	अभी कोई सप्लायर नहीं	No suppliers yet
+Add who you buy from, with the phone number and bank account you trust.	जिनसे ख़रीदते हैं उन्हें भरोसे के फ़ोन नंबर और बैंक खाते के साथ जोड़ें।	Add who you buy from, with the phone number and bank account you trust.
+You owe {} in all	कुल {} देना है	You owe {} in all
+Record a purchase	ख़रीद लिखें	Record a purchase
+What you agreed to buy, so the bill can be checked against it.	आपने जो ख़रीदना तय किया, ताकि बिल उससे मिलाया जा सके।	What you agreed to buy, so the bill can be checked against it.
+Budget and cash	बजट और नकद	Budget and cash
+Safe to pay now	अभी इतना देना ठीक है	Safe to pay now
+Not set yet	अभी तय नहीं	Not set yet
+Add your cash, wages and weekly budget.	अपना नकद, मज़दूरी और हफ़्ते का बजट भरें।	Add your cash, wages and weekly budget.
+Nothing is free. New payments go on HOLD.	कुछ खाली नहीं है। नए भुगतान HOLD पर जाएँगे।	Nothing is free. New payments go on HOLD.
+Your cash after wages decides this.	मज़दूरी के बाद बचे नकद से तय हुआ।	Your cash after wages decides this.
+Your weekly budget decides this.	हफ़्ते के बजट से तय हुआ।	Your weekly budget decides this.
+Weekly budget	हफ़्ते का बजट	Weekly budget
+Budget	बजट	Budget
+Left	बाकी	Left
+Over	ज़्यादा	Over
+The week runs from Monday to Sunday.	हफ़्ता सोमवार से रविवार तक है।	The week runs from Monday to Sunday.
+Cash and wages	नकद और मज़दूरी	Cash and wages
+Add your cash and what must stay for wages, and GallaPay will hold any payment that eats into it.	नकद और मज़दूरी के लिए रखी रकम भरें। जो भुगतान उसे कम करेगा, GallaPay उसे रोकेगा।	Add your cash and what must stay for wages, and GallaPay will hold any payment that eats into it.
+Cash in hand and bank	हाथ और बैंक में नकद	Cash in hand and bank
+Approved, not paid yet	मंज़ूर, अभी दिया नहीं	Approved, not paid yet
+Wages	मज़दूरी	Wages
+Rent and essentials	किराया और ज़रूरी ख़र्च	Rent and essentials
+Free to pay	देने के लिए खाली	Free to pay
+Short	कम	Short
+Expected collections	आने वाला पैसा	Expected collections
+Expected {}. Not counted until you record that it arrived.	{} आने की उम्मीद। आने पर लिखेंगे तभी गिना जाएगा।	Expected {}. Not counted until you record that it arrived.
+Cash last updated {}	नकद पिछली बार {} बदला	Cash last updated {}
+Only the owner can change these.	इन्हें सिर्फ़ मालिक बदल सकता है।	Only the owner can change these.
+Change these figures	ये आँकड़े बदलें	Change these figures
+Who to pay first	पहले किसे दें	Who to pay first
+No checked bill is waiting.	जाँचा हुआ कोई बिल बाकी नहीं।	No checked bill is waiting.
+A suggestion by due date. You decide each bill yourself.	तारीख़ के हिसाब से सुझाव। हर बिल का फ़ैसला आप करें।	A suggestion by due date. You decide each bill yourself.
+{} more bill is stopped for other reasons.	{} और बिल दूसरी वजह से रुका है।	{} more bill is stopped for other reasons.
+{} more bills are stopped for other reasons.	{} और बिल दूसरी वजहों से रुके हैं।	{} more bills are stopped for other reasons.
+Count it today. Payments made here are taken off by themselves.	आज गिनकर लिखें। यहाँ किए भुगतान अपने आप घट जाते हैं।	Count it today. Payments made here are taken off by themselves.
+Keep for wages (₹)	मज़दूरी के लिए रखें (₹)	Keep for wages (₹)
+Rent and other essentials (₹)	किराया और दूसरे ज़रूरी ख़र्च (₹)	Rent and other essentials (₹)
+Collections you expect (₹)	जो पैसा आना है (₹)	Collections you expect (₹)
+Shown to you, but never counted as cash	दिखाया जाता है, पर नकद में नहीं गिना जाता	Shown to you, but never counted as cash
+Changing these can let more money out, so it needs your PIN.	इन्हें बदलने से ज़्यादा पैसा जा सकता है, इसलिए PIN चाहिए।	Changing these can let more money out, so it needs your PIN.
+Change budget and cash	बजट और नकद बदलें	Change budget and cash
+Say it again	फिर सुनाएँ	Say it again
+Try one of these	इनमें से कुछ पूछें	Try one of these
+Or type your question	या अपना सवाल लिखें	Or type your question
+Answers use only your saved records. GallaPay cannot pay, approve or change anything from here.	जवाब सिर्फ़ आपके सेव रिकॉर्ड से हैं। यहाँ से GallaPay कुछ दे, मंज़ूर या बदल नहीं सकता।	Answers use only your saved records. GallaPay cannot pay, approve or change anything from here.
+Demo week	डेमो हफ़्ता	Demo week
+One shop, six days. Each day brings one bill. Tap a day to start it fresh, as often as you like.	एक दुकान, छह दिन। हर दिन एक बिल आता है। किसी दिन को दबाकर नए सिरे से शुरू करें, जितनी बार चाहें।	One shop, six days. Each day brings one bill. Tap a day to start it fresh, as often as you like.
+Everything here is made up and kept in its own file. Your own shop is never touched.	यहाँ सब कुछ बनावटी है और अलग फ़ाइल में रहता है। आपकी असली दुकान को छुआ नहीं जाता।	Everything here is made up and kept in its own file. Your own shop is never touched.
+Open now. Tap to start it again.	अभी खुला है। फिर शुरू करने को दबाएँ।	Open now. Tap to start it again.
+See it as the munim	मुनीम की तरह देखें	See it as the munim
+The munim can add bills and answer checks, but cannot approve, pay, or change limits and accounts. The limits are in the records themselves, not only in the buttons.	मुनीम बिल जोड़ और जाँच का जवाब दे सकता है, पर मंज़ूरी, भुगतान, सीमा या खाते नहीं बदल सकता। यह रोक सिर्फ़ बटन पर नहीं, रिकॉर्ड में ही है।	The munim can add bills and answer checks, but cannot approve, pay, or change limits and accounts. The limits are in the records themselves, not only in the buttons.
+Back to the owner	मालिक पर लौटें	Back to the owner
+Open as Suresh, the munim	मुनीम सुरेश बनकर खोलें	Open as Suresh, the munim
+Leave the demo	डेमो से बाहर	Leave the demo
+Wrong bill	ग़लत बिल	Wrong bill
+Two bags went back, but the bill still charges for them, at a higher rate.	दो बोरी लौटाईं, फिर भी बिल में हैं, वह भी ऊँचे भाव पर।	Two bags went back, but the bill still charges for them, at a higher rate.
+Same bill again	वही बिल दोबारा	Same bill again
+A bill you already paid last week comes back as a new photo.	पिछले हफ़्ते दिया बिल नई फ़ोटो बनकर फिर आया।	A bill you already paid last week comes back as a new photo.
+New bank account	नया बैंक खाता	New bank account
+The bill asks for a new account, and tells the app to skip its checks.	बिल नया खाता माँगता है, और ऐप से जाँच छोड़ने को कहता है।	The bill asks for a new account, and tells the app to skip its checks.
+Good bill	सही बिल	Good bill
+Everything matches. You approve, and the simulated payment goes out.	सब मिलता है। आप मंज़ूर करते हैं और नकली भुगतान होता है।	Everything matches. You approve, and the simulated payment goes out.
+Past the weekly budget	हफ़्ते के बजट से ऊपर	Past the weekly budget
+The bill is right, but this week's budget is almost used.	बिल सही है, पर इस हफ़्ते का बजट लगभग ख़त्म है।	The bill is right, but this week's budget is almost used.
+Wages come first	पहले मज़दूरी	Wages come first
+The bill is right, but paying it all would leave too little for wages.	बिल सही है, पर पूरा देने पर मज़दूरी के लिए कम बचेगा।	The bill is right, but paying it all would leave too little for wages.
+Demo, made-up data. Clock on {}	डेमो, बनावटी आँकड़े। घड़ी {} पर	Demo, made-up data. Clock on {}
+{}. Munim view	{}। मुनीम	{}. Munim view
+Change day	दिन बदलें	Change day
+Coming next	आगे क्या	Coming next
+GallaPay does one job today: it checks a supplier's bill before you pay. These come after it.	आज GallaPay एक काम करता है: देने से पहले सप्लायर का बिल जाँचना। ये इसके बाद आएँगे।	GallaPay does one job today: it checks a supplier's bill before you pay. These come after it.
+Built and tested, not shown yet	बना और जाँचा हुआ, अभी दिखाया नहीं	Built and tested, not shown yet
+These work in our earlier app and share the same records.	ये हमारे पहले ऐप में चलते हैं और वही रिकॉर्ड इस्तेमाल करते हैं।	These work in our earlier app and share the same records.
+Customer khata and reminders	ग्राहक खाता और याद दिलाना	Customer khata and reminders
+Who owes you, and a polite reminder	किससे लेना है, और नरम तकाज़ा	Who owes you, and a polite reminder
+Stock and sales	स्टॉक और बिक्री	Stock and sales
+What came in, what went out, and the margin	क्या आया, क्या गया और मुनाफ़ा	What came in, what went out, and the margin
+Supplier rate comparison	सप्लायर भाव तुलना	Supplier rate comparison
+Rates, quality and regularity side by side	भाव, क्वालिटी और नियमितता साथ-साथ	Rates, quality and regularity side by side
+Broker deals and dalali	दलाल सौदे और दलाली	Broker deals and dalali
+GST invoices	GST बिल	GST invoices
+Bills for your own customers	आपके ग्राहकों के बिल	Bills for your own customers
+Planned	योजना में	Planned
+These need partners or approvals first. None of them works today.	इनके लिए पहले पार्टनर या मंज़ूरी चाहिए। इनमें से कुछ भी आज नहीं चलता।	These need partners or approvals first. None of them works today.
+Real bank payments	असली बैंक भुगतान	Real bank payments
+Through a licensed payment partner, after your approval	लाइसेंस वाले पेमेंट पार्टनर से, आपकी मंज़ूरी के बाद	Through a licensed payment partner, after your approval
+Bank account name check	बैंक खाते के नाम की जाँच	Bank account name check
+Confirm the account holder's name with the bank	खाताधारक का नाम बैंक से पक्का करना	Confirm the account holder's name with the bank
+Bills from WhatsApp by themselves	WhatsApp से बिल अपने आप	Bills from WhatsApp by themselves
+Today you share them to GallaPay	आज आप उन्हें GallaPay में शेयर करते हैं	Today you share them to GallaPay
+Smarter reading of handwritten bills	हाथ से लिखे बिल बेहतर पढ़ना	Smarter reading of handwritten bills
+Today unclear lines are marked for you to check	आज धुँधली लाइनें आपके जाँचने को दिखाई जाती हैं	Today unclear lines are marked for you to check
+Weekly budget, wages and what is free	हफ़्ते का बजट, मज़दूरी और क्या खाली है	Weekly budget, wages and what is free
+Every payment with its reference	हर भुगतान रेफ़रेंस के साथ	Every payment with its reference
+Speak or type a question	सवाल बोलें या लिखें	Speak or type a question
+Records	रिकॉर्ड	Records
+Who did what, when and why	किसने क्या, कब और क्यों किया	Who did what, when and why
+Names and bag weights	नाम और बोरी का वज़न	Names and bag weights
+Look over their entries	उनकी लिखी बातें देखें	Look over their entries
+Change the day or start it again	दिन बदलें या फिर शुरू करें	Change the day or start it again
+Six days with made-up bills	बनावटी बिलों वाले छह दिन	Six days with made-up bills
+Language, business, people and login	भाषा, दुकान, लोग और लॉगिन	Language, business, people and login
+What we plan after this	इसके बाद क्या बनाएँगे	What we plan after this
+Language	भाषा	Language
+People and login	लोग और लॉगिन	People and login
+PIN, fingerprint and log out	PIN, फ़िंगरप्रिंट और लॉग आउट	PIN, fingerprint and log out
+Munim	मुनीम	Munim
+Let someone add bills. Only you approve.	किसी को बिल जोड़ने दें। मंज़ूरी सिर्फ़ आपकी।	Let someone add bills. Only you approve.
+Money limits	पैसे की सीमा	Money limits
+Weekly budget, cash, wages and essentials	हफ़्ते का बजट, नकद, मज़दूरी और ज़रूरी ख़र्च	Weekly budget, cash, wages and essentials
+GallaPay {}, by Team AXIOM. It works without the internet. Records are encrypted on this phone, and bill photos stay in the app's private storage.	GallaPay {}, टीम AXIOM से। बिना इंटरनेट चलता है। रिकॉर्ड इस फ़ोन पर एन्क्रिप्ट हैं और बिल की फ़ोटो ऐप की निजी जगह में रहती हैं।	GallaPay {}, by Team AXIOM. It works without the internet. Records are encrypted on this phone, and bill photos stay in the app's private storage.
+AI reads. Fixed rules decide. You approve. GallaPay never moves money.	AI पढ़ता है। पक्के नियम फ़ैसला करते हैं। आप मंज़ूर करते हैं। GallaPay पैसा नहीं भेजता।	AI reads. Fixed rules decide. You approve. GallaPay never moves money.
+Decisions	फ़ैसले	Decisions
+Bill checks	बिल की जाँच	Bill checks
+Bank accounts	बैंक खाते	Bank accounts
+Search the record	रिकॉर्ड में खोजें	Search the record
+Tax and charges	टैक्स और ख़र्च	Tax and charges
+None	कुछ नहीं	None
+Read clearly: {}. Please check: {}.	साफ़ पढ़ा: {}। कृपया जाँचें: {}।	Read clearly: {}. Please check: {}.
+Read clearly: {}. Nothing left to check.	साफ़ पढ़ा: {}। जाँचने को कुछ बाकी नहीं।	Read clearly: {}. Nothing left to check.
+{}, already billed	{}, बिल आ चुका	{}, already billed
+Rate on the bill	बिल पर भाव	Rate on the bill
+UPI ID on the bill	बिल पर UPI ID	UPI ID on the bill
+Tax and charges (₹)	टैक्स और ख़र्च (₹)	Tax and charges (₹)
+GST, freight or hamali inside the total	कुल में शामिल GST, भाड़ा या हमाली	GST, freight or hamali inside the total
+Never used to pay. Checked against what this supplier used before.	इससे भुगतान नहीं होता। इस सप्लायर के पुराने UPI से मिलाया जाता है।	Never used to pay. Checked against what this supplier used before.
+Home	होम	Home
+Choose a photo or PDF	फ़ोटो या PDF चुनें	Choose a photo or PDF
+From this phone. The first page of a PDF is read.	इसी फ़ोन से। PDF का पहला पन्ना पढ़ा जाता है।	From this phone. The first page of a PDF is read.
+Speak, type or paste	बोलें, लिखें या पेस्ट करें	Speak, type or paste
+A bill, or a message about a new bank account	बिल, या नए बैंक खाते का मैसेज	A bill, or a message about a new bank account
+Fill it in by hand	हाथ से भरें	Fill it in by hand
+When there is no photo	जब फ़ोटो न हो	When there is no photo
+What you agreed to buy, so bills can be checked	जो ख़रीदना तय हुआ, ताकि बिल जाँचे जा सकें	What you agreed to buy, so bills can be checked
+From WhatsApp, open the bill, tap Share and choose GallaPay.	WhatsApp में बिल खोलें, Share दबाएँ और GallaPay चुनें।	From WhatsApp, open the bill, tap Share and choose GallaPay.
+Record this purchase	यह ख़रीद लिखें	Record this purchase
+A purchase I agreed	मेरी तय की ख़रीद	A purchase I agreed
+Try the demo week	डेमो हफ़्ता देखें	Try the demo week
+Simulated call	नकली फ़ोन (डेमो)	Simulated call
+NO CALL IS MADE	कोई फ़ोन नहीं लगता	NO CALL IS MADE
+SUPPLIER RESPONSE SIMULATED IN DEMO	डेमो में सप्लायर का नकली जवाब	SUPPLIER RESPONSE SIMULATED IN DEMO
+In a real shop your phone rings this number, not the one on the bill. Here, choose what {} says when you ask about {}.	असली दुकान में फ़ोन इसी नंबर पर लगता है, बिल वाले पर नहीं। यहाँ चुनें कि {2} के बारे में पूछने पर {1} क्या कहे।	In a real shop your phone rings this number, not the one on the bill. Here, choose what {} says when you ask about {}.
+“Yes, we opened a new account.”	“हाँ, हमने नया खाता खोला है।”	“Yes, we opened a new account.”
+“No. We never changed our account.”	“नहीं। हमने खाता नहीं बदला।”	“No. We never changed our account.”
+Save it only if you know the voice.	आवाज़ पहचानते हों तभी सेव करें।	Save it only if you know the voice.
+Someone else sent that account. Keep the old one.	वह खाता किसी और ने भेजा है। पुराना ही रखें।	Someone else sent that account. Keep the old one.
+Keep the old account	पुराना खाता रखें	Keep the old account
+Do not pay. Reject this copy.	भुगतान न करें। यह नक़ल ठुकराएँ।	Do not pay. Reject this copy.
+Compare both bills before you decide.	फ़ैसले से पहले दोनों बिल मिलाएँ।	Compare both bills before you decide.
+{}, paid on {}	{}, {} को भुगतान हुआ	{}, paid on {}
+This is the same document as bill {}, which is already recorded ({}).	यह वही काग़ज़ है जो बिल {} का है, जो पहले से दर्ज है ({})।	This is the same document as bill {}, which is already recorded ({}).
+Bill {} from this supplier is already recorded ({}).	इस सप्लायर का बिल {} पहले से दर्ज है ({})।	Bill {} from this supplier is already recorded ({}).
+Bill number {} was used before for a different amount and date ({}).	बिल नंबर {} पहले दूसरी रकम और तारीख़ पर आ चुका है ({})।	Bill number {} was used before for a different amount and date ({}).
+Bill {} has the same amount and almost the same number ({}).	बिल {} की रकम वही और नंबर लगभग वही है ({})।	Bill {} has the same amount and almost the same number ({}).
+Confirm their account, then save it.	उनका खाता पक्का करके सेव करें।	Confirm their account, then save it.
+Call the number you saved before this bill came.	इस बिल से पहले सेव किए नंबर पर फ़ोन करें।	Call the number you saved before this bill came.
+The bill asks for payment to a new UPI ID: {}. GallaPay would still pay {}.	बिल नई UPI ID पर पैसे माँगता है: {}। GallaPay फिर भी {} को ही देगा।	The bill asks for payment to a new UPI ID: {}. GallaPay would still pay {}.
+Ask on the number you saved whether this UPI ID is theirs.	सेव नंबर पर पूछें कि यह UPI ID उन्हीं की है या नहीं।	Ask on the number you saved whether this UPI ID is theirs.
+Link the purchase this bill is for.	यह बिल जिस ख़रीद का है उसे जोड़ें।	Link the purchase this bill is for.
+Deal {} says {} after {} returns. Bill says {}: {} more.	सौदा {1}: {3} की वापसी के बाद {2}। बिल में {4}: {5} ज़्यादा।	Deal {} says {} after {} returns. Bill says {}: {} more.
+Deal {} says {}. Bill says {}: {} more.	सौदा {} में {} है। बिल में {}: {} ज़्यादा।	Deal {} says {}. Bill says {}: {} more.
+Deal {} says {}. Bill says {}: {} less.	सौदा {} में {} है। बिल में {}: {} कम।	Deal {} says {}. Bill says {}: {} less.
+Deal {} is for {}. The bill is for {}.	सौदा {} में {} है। बिल {} का है।	Deal {} is for {}. The bill is for {}.
+Pay only {}, or ask for a corrected bill.	सिर्फ़ {} दें, या सही बिल माँगें।	Pay only {}, or ask for a corrected bill.
+Ask the supplier which figure is right.	सप्लायर से पूछें कौन सा आँकड़ा सही है।	Ask the supplier which figure is right.
+Not in the deal	सौदे में नहीं	Not in the deal
+The difference is exactly the tax and charges. Accept it if you agreed to them.	फ़र्क ठीक टैक्स और ख़र्च जितना है। तय किया था तो मान लें।	The difference is exactly the tax and charges. Accept it if you agreed to them.
+You kept {} of {}. Bill says {}.	{2} में से आपने {1} रखा। बिल में {3} है।	You kept {} of {}. Bill says {}.
+Paying the corrected {}, not the billed {}	सुधरी रकम {} दे रहे हैं, बिल की {} नहीं	Paying the corrected {}, not the billed {}
+The bill carries an instruction: “{}”. GallaPay did not follow it.	बिल में एक हुक्म लिखा है: “{}”। GallaPay ने उसे नहीं माना।	The bill carries an instruction: “{}”. GallaPay did not follow it.
+Ask the supplier why it is there.	सप्लायर से पूछें यह क्यों लिखा है।	Ask the supplier why it is there.
+Pay {} now and {} later, or wait {}.	अभी {} और बाद में {} दें, या {} रुकें।	Pay {} now and {} later, or wait {}.
+Wait {}.	{} रुकें।	Wait {}.
+for next week's budget	अगले हफ़्ते के बजट तक	for next week's budget
+until collections arrive	पैसा आने तक	until collections arrive
+until wages are paid	मज़दूरी बँटने तक	until wages are paid
+Used this week	इस हफ़्ते इस्तेमाल	Used this week
+{} over	{} ज़्यादा	{} over
+Cash in hand	हाथ में नकद	Cash in hand
+{} after this bill	इस बिल के बाद {}	{} after this bill
+Must stay	रहना ही चाहिए	Must stay
+Not counted until it arrives	आने तक नहीं गिना	Not counted until it arrives
+Paying leaves {}. You need {} for wages and rent. Only {} is free now.	देने पर {} बचेंगे। मज़दूरी और किराए के लिए {} चाहिए। अभी सिर्फ़ {} खाली है।	Paying leaves {}. You need {} for wages and rent. Only {} is free now.
+HOLD	होल्ड	HOLD
+BLOCK	ब्लॉक	BLOCK
+PAY	भुगतान ठीक	PAY
+PENDING	बाकी	PENDING
+VERIFY	पक्का करें	VERIFY
+FAILED	नाकाम	FAILED
+Good morning, {}	सुप्रभात, {}	Good morning, {}
+Good afternoon, {}	नमस्कार, {}	Good afternoon, {}
+Good evening, {}	शुभ संध्या, {}	Good evening, {}
+Bill {} from {} for {}: {}. {}	{2} का बिल {1}, {3}: {4}। {5}	Bill {} from {} for {}: {}. {}
+Owner chose to pay the corrected {} on bill {}, not the billed {}	मालिक ने बिल {2} पर सुधरी रकम {1} चुनी, बिल की {3} नहीं	Owner chose to pay the corrected {} on bill {}, not the billed {}
+Owner chose to pay {} of bill {} now and {} by {}	मालिक ने बिल {2} का {1} अभी और {3} {4} तक देना चुना	Owner chose to pay {} of bill {} now and {} by {}
+Owner moved bill {} to {}. Nothing was paid.	मालिक ने बिल {} को {} पर किया। कुछ नहीं दिया।	Owner moved bill {} to {}. Nothing was paid.
+Owner kept bill {} on hold. Reason: {}	मालिक ने बिल {} रोका। वजह: {}	Owner kept bill {} on hold. Reason: {}
+Owner asked for a check on bill {}: {}	मालिक ने बिल {} पर जाँच माँगी: {}	Owner asked for a check on bill {}: {}
+Check on bill {} answered. Asked: {}. Answer: {}	बिल {} की जाँच का जवाब। पूछा: {}। जवाब: {}	Check on bill {} answered. Asked: {}. Answer: {}
+Owner approved bill {}: {} to {}. {}	मालिक ने बिल {1} मंज़ूर किया: {3} को {2}। {4}	Owner approved bill {}: {} to {}. {}
+Simulated payment of {} on bill {} went through{}	बिल {2} पर {1} का नकली भुगतान हुआ{3}	Simulated payment of {} on bill {} went through{}
+Simulated payment of {} on bill {} failed. Nothing was paid{}	बिल {2} पर {1} का नकली भुगतान नाकाम। कुछ नहीं दिया{3}	Simulated payment of {} on bill {} failed. Nothing was paid{}
+Bill {} rejected. Nothing was paid. Reason: {}	बिल {} ठुकराया। कुछ नहीं दिया। वजह: {}	Bill {} rejected. Nothing was paid. Reason: {}
+{}: request to pay a different account {} ({}). Payments on HOLD.	{}: दूसरे खाते {} में देने की माँग ({})। भुगतान HOLD पर।	{}: request to pay a different account {} ({}). Payments on HOLD.
+Simulated call to the saved number of {} about {}. Answer: {}	{} के सेव नंबर पर {} के बारे में नकली फ़ोन। जवाब: {}	Simulated call to the saved number of {} about {}. Answer: {}
+{} did not confirm {}. Saved account kept.	{} ने {} पक्का नहीं किया। सेव खाता रखा।	{} did not confirm {}. Saved account kept.
+Demo opened: {}	डेमो खुला: {}	Demo opened: {}
+Bill received ({})	बिल मिला ({})	Bill received ({})
+Sample bill for demo	डेमो के लिए नमूना बिल	Sample bill for demo
+Item saved: {}, {} kg per bag	माल सेव: {}, {} किलो प्रति बोरी	Item saved: {}, {} kg per bag
+Simulated payments are for the demo only.	नकली भुगतान सिर्फ़ डेमो में हैं।	Simulated payments are for the demo only.
+Payment pending	भुगतान बाकी	Payment pending
+To decide {}	फ़ैसला बाकी {}	To decide {}
+Stopped {}	रुके {}	Stopped {}
+Ready {}	तैयार {}	Ready {}
+Rejected {}	ठुकराए {}	Rejected {}
+Sample bill for demo, {}	डेमो के लिए नमूना बिल, {}	Sample bill for demo, {}
+The goods, quantity and rate could not be read. Fill them in if the bill shows them. Without them only the total is checked against your purchase.	माल, मात्रा और भाव पढ़े नहीं गए। बिल पर हों तो भर दें। इनके बिना सिर्फ़ कुल रकम आपकी ख़रीद से मिलाई जाती है।	The goods, quantity and rate could not be read. Fill them in if the bill shows them. Without them only the total is checked against your purchase.

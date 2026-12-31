@@ -62,6 +62,7 @@ fun given(v: String) = Slot(v, given = v)
 fun <T> Read<T>.slot(show: (T) -> String) = value?.let { show(it).let { s -> Slot(s, s, source, sure) } } ?: Slot()
 fun plain(p: Long) = Money.format(p).removePrefix("₹").replace(",", "")
 private val soon get() = dates("EEE d MMM")
+/** The same word inside a sentence. */ fun dayIn(day: Long) = dayWord(day).let { if (it in setOf("Today", "Tomorrow", "Yesterday")) it.lowercase() else it }
 fun dayWord(day: Long): String = when (val n = day - today().toEpochDay()) { 0L -> "Today"; 1L -> "Tomorrow"; else -> LocalDate.ofEpochDay(day).format(soon) + if (n < 0) ", ${-n} days ago" else "" }
 
 data class OrderState(
@@ -354,7 +355,7 @@ data class OrderState(
             Chips(listOf(if (sale) "Wrong buyer" else "Wrong supplier", "Wrong quantity", "Wrong rate", "Deal called off"), t, { it }) { t = it }; Entry("Reason", t, { t = it }); Problem(vm.problem)
             Main("Cancel the deal", color = Ink.Block, enabled = t.trim().length >= 5 && !vm.busy) { vm.act { Gate.owner(a, tr("Cancel this deal?"), "${deal.slipNo}, ${r.partyName}, ${Money.format(sum)}"); vm.repo.cancelDeal(id, t); sheet = null } }; Second("Keep it") { sheet = null } }
         "reply", "complaint" -> Sheet(if (sheet == "reply") "What did they reply?" else "What went wrong?", { sheet = null }) { var t by remember { mutableStateOf("") }; val step = if (sheet == "reply") DealStep.REPLY else DealStep.COMPLAINT
-            Entry(if (step == DealStep.REPLY) "Their words" else "Complaint", t, { t = it }, lines = 2, hint = if (step == DealStep.REPLY) "Copy it from WhatsApp. Gaddi records that you added it." else null); Problem(vm.problem); Main("Save", enabled = t.isNotBlank() && !vm.busy) { vm.act { vm.ops.step(id, step, t); sheet = null } } }
+            Entry(if (step == DealStep.REPLY) "Their words" else "Complaint", t, { t = it }, lines = 2, hint = if (step == DealStep.REPLY) "Copy it from WhatsApp. GallaPay records that you added it." else null); Problem(vm.problem); Main("Save", enabled = t.isNotBlank() && !vm.busy) { vm.act { vm.ops.step(id, step, t); sheet = null } } }
         "return" -> Sheet("Goods returned", { sheet = null }) { var q by remember { mutableStateOf("") }; var t by remember { mutableStateOf("") }; val action = remember { newId() }; var which by remember { mutableStateOf(r) }; val g = which.deal; val n = Quantity.parse(q); val back1 = n?.let { Trade.lineTotal(it, g.unit, g.ratePaise, g.rateUnit, g.bagGrams).amountPaise }
             if (many) Chips(all, which, { it.itemName }) { which = it }
             Entry("How many ${g.unit.label}", q, { q = it }, number = true, error = q.isNotEmpty() && n == null); Entry("Reason", t, { t = it }); Fact(if (sale) "Comes off what they owe" else "Comes off what you owe", Money.format(back1 ?: 0), true); Problem(vm.problem)
@@ -365,9 +366,9 @@ data class OrderState(
 /** "1%" or "₹20 per bag". */
 fun dalaliText(per: DalaliPer, v: Long) = when (per) { DalaliPer.PERCENT -> MarginRule.percent(v); DalaliPer.BAG -> "${Money.format(v)} per bag"; DalaliPer.QUINTAL -> "${Money.format(v)} per quintal" }
 
-/** Held up for the buyer to scan. Gaddi cannot see the bank, so the owner still says when the money has come. */
+/** Held up for the buyer to scan. GallaPay cannot see the bank, so the owner still says when the money has come. */
 @Composable fun PaySheet(p: PayMe, close: () -> Unit, paid: () -> Unit) = Sheet(if (p.fixed) "Scan to pay ${Money.format(p.paise)}" else "Scan to pay", close) { val qr = remember(p) { Slip.qr(p.link, 900).asImageBitmap() }; val demo = Mode.isPractice(LocalContext.current)
     Box(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(12.dp), Alignment.Center) { Image(qr, "Payment QR for any UPI app", Modifier.size(280.dp)) }
     Text(if (p.fixed) "GPay, PhonePe, Paytm or any UPI app" else "${Money.format(p.paise)} is due. UPI usually stops at ₹1 lakh a day, so they type the amount.", style = MaterialTheme.typography.titleMedium); Fact("UPI ID", p.upi, true)
     if (demo) Panel(edge = Ink.Warn) { Text("Test code. This ID does not exist, so no money can move.") }
-    Soft("Gaddi cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen."); Main("They paid me", icon = R.drawable.ic_account_balance_wallet, onClick = paid) }
+    Soft("GallaPay cannot see your bank. Write the payment down after it shows in your own UPI app, not from the buyer's screen."); Main("They paid me", icon = R.drawable.ic_account_balance_wallet, onClick = paid) }

@@ -1,7 +1,11 @@
 package com.axiom.gaddi.rules
 
 import java.math.BigDecimal
+import kotlin.math.absoluteValue
 import java.math.RoundingMode
+
+/** Indian grouping: 1234567 -> "12,34,567" */
+private fun grouped(digits: String): String { val head = digits.dropLast(3).reversed().chunked(2).joinToString(",").reversed(); return if (head.isEmpty()) digits else head + "," + digits.takeLast(3) }
 
 /** All money is whole paise in a Long. Nothing in Gaddi uses Double for money. */
 object Money {
@@ -10,9 +14,7 @@ object Money {
         val abs = BigDecimal(paise).abs()
         val rupees = abs.divideToIntegralValue(BigDecimal(100)).toPlainString()
         val rest = abs.remainder(BigDecimal(100)).toInt()
-        val head = rupees.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
-        val grouped = if (head.isEmpty()) rupees else head + "," + rupees.takeLast(3)
-        return (if (paise < 0) "−₹" else "₹") + grouped + if (rest == 0) "" else ".%02d".format(rest)
+        return (if (paise < 0) "−₹" else "₹") + grouped(rupees) + if (rest == 0) "" else ".%02d".format(rest)
     }
 
     /** "2,760", "₹91.50", "१२०" -> paise. Null when it is not a clean non-negative amount. */
@@ -30,7 +32,7 @@ object Quantity {
         if (!Regex("\\d{1,9}(\\.\\d{1,3})?").matches(clean)) return null
         return BigDecimal(clean).movePointRight(3).longValueExact().takeIf { it > 0 }
     }
-    fun format(milli: Long): String = BigDecimal(milli).movePointLeft(3).stripTrailingZeros().toPlainString()
+    fun format(milli: Long): String = BigDecimal(milli.absoluteValue).movePointLeft(3).stripTrailingZeros().toPlainString().split(".").let { p -> (if (milli < 0) "-" else "") + grouped(p[0]) + p.drop(1).joinToString("") { ".$it" } }
 }
 
 enum class MandiUnit(val label: String) {

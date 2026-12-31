@@ -19,12 +19,13 @@ enum class InboxStatus(val label: String) { NEW("New"), DONE("Done") }
 enum class DealKind { SALE, PURCHASE, SAUDA }
 /** Who pays the broker. */ enum class DalaliFrom(val label: String) { BOTH("Both"), BUYER("Buyer"), SELLER("Seller") }
 enum class ClaimStatus { OPEN, VERIFIED, REJECTED }
-enum class BillStatus(val label: String) { OPEN("To check"), APPROVED("Approved"), HANDED_OFF("Sent to UPI app"), PAID("Paid"), REJECTED("Rejected") }
+enum class BillStatus(val label: String) { OPEN("To check"), APPROVED("Approved"), HANDED_OFF("Payment pending"), PAID("Paid"), REJECTED("Rejected") }
 enum class PayEvent { APPROVED, HANDED_OFF, PAID, NOT_PAID }
 
 @Entity data class Business(@PrimaryKey val id: Int = 1, val name: String, val owner: String, val role: String, val maxOverdueDays: Int = 30,
     val upiId: String? = null, val gstin: String? = null, val minMarginBp: Int? = null, val dalaliBp: Int? = null,
     val weeklyBudgetPaise: Long? = null, val weeklyFixedPaise: Long? = null, val cashPaise: Long? = null, val cashAt: Long? = null,
+    /** Rent, power and other costs that cannot wait. weeklyFixedPaise is the wage reserve. */ val essentialPaise: Long? = null, /** Collections the owner expects. Shown, never counted as cash. */ val expectedPaise: Long? = null, val expectedDay: Long? = null,
     @ColumnInfo(defaultValue = "4") val frequentDeals: Int = 4, @ColumnInfo(defaultValue = "200") val tierGapPaise: Long = 200,
     val address: String? = null, /** Where buyers pay, printed on invoices. */ val bank: String? = null,
     @ColumnInfo(defaultValue = "PERCENT") val dalaliPer: DalaliPer = DalaliPer.PERCENT, /** For each bag or quintal. A percentage stays in dalaliBp. */ val dalaliPaise: Long? = null, @ColumnInfo(defaultValue = "0") val dalaliGstBp: Int = 0) {
@@ -94,7 +95,7 @@ data class BuyerOrder(@PrimaryKey val id: String, val partyId: String, val itemI
 
 enum class RateChoice(val label: String) { KEEP("Keep"), RAISE("Raise"), LOWER("Lower"), TYPED("Typed") }
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId"), Index("inboxId")])
-data class ReplyDraft(@PrimaryKey val id: String, val inboxId: String?, val partyId: String, val text: String, val ratePaise: Long, val choice: RateChoice, /** Text or voice. Gaddi opens the share screen; it cannot see whether it was sent. */ val channel: String, val at: Long)
+data class ReplyDraft(@PrimaryKey val id: String, val inboxId: String?, val partyId: String, val text: String, val ratePaise: Long, val choice: RateChoice, /** Text or voice. GallaPay opens the share screen; it cannot see whether it was sent. */ val channel: String, val at: Long)
 
 @Entity(foreignKeys = [ForeignKey(Party::class, ["id"], ["partyId"])], indices = [Index("partyId", "at")])
 data class ReminderLog(@PrimaryKey val id: String, val partyId: String, val step: ReminderStep, val duePaise: Long, /** The oldest unpaid sale when it was shared. A new one starts the steps again. */ val forDealId: String, val channel: String, val at: Long)
@@ -137,13 +138,16 @@ data class Bill(
     val qtyMilli: Long? = null, val unit: MandiUnit? = null, val ratePaise: Long? = null, val rateUnit: MandiUnit? = null,
     val photo: String?, val inboxId: String?, val status: BillStatus, val createdAt: Long, val actionId: String,
     val dueDay: Long? = null,
-)
+    val itemId: String? = null, val upiId: String? = null, /** Tax and charges inside the total. */ val chargesPaise: Long? = null, /** Fingerprint of the photo or message, to catch the same paper twice. */ val docHash: String? = null,
+    /** The owner chose to pay the worked-out amount. */ val correctedPaise: Long? = null, /** The owner chose to pay only this much now. */ val partPaise: Long? = null,
+    @ColumnInfo(defaultValue = "0") val paidPaise: Long = 0, /** What the owner asked the munim to find out. */ val ask: String? = null,
+) { val payablePaise get() = correctedPaise ?: amountPaise; val leftPaise get() = payablePaise - paidPaise; /** What an approval given now would cover. */ val nowPaise get() = partPaise ?: leftPaise }
 
 @Entity(foreignKeys = [ForeignKey(Bill::class, ["id"], ["billId"])], indices = [Index("billId", "rule", "relatedId", unique = true)])
 data class BillException(@PrimaryKey val id: String, val billId: String, val rule: Rule, val relatedId: String, val warning: String, val reason: String, val at: Long)
 
 @Entity(foreignKeys = [ForeignKey(Bill::class, ["id"], ["billId"])], indices = [Index("billId")])
-data class PaymentEvent(@PrimaryKey val id: String, val billId: String, val event: PayEvent, val amountPaise: Long, val accountNo: String, val at: Long)
+data class PaymentEvent(@PrimaryKey val id: String, val billId: String, val event: PayEvent, val amountPaise: Long, val accountNo: String, val at: Long, val ref: String? = null)
 
 /** What was read automatically, how sure the reader was, and whether a person changed it. */
 @Entity(primaryKeys = ["recordId", "field"])

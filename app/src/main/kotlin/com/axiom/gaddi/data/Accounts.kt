@@ -96,7 +96,7 @@ class Accounts(private val prefs: SharedPreferences, private val box: Sealer, pr
 
 /**
  * Checks by SMS that a mobile number belongs to the person. The screens and the sign-up steps for it are complete, but no
- * provider is set up, so [ready] is false and Gaddi says plainly that numbers are not verified. To switch it on: make a Firebase
+ * provider is set up, so [ready] is false and GallaPay says plainly that numbers are not verified. To switch it on: make a Firebase
  * project with Phone sign-in (its SMS needs the paid Blaze plan), add google-services.json and the internet permission,
  * and return a Firebase version from [Otp.service].
  */
@@ -109,4 +109,4 @@ interface Otp {
 }
 
 /** Who is at the phone. The database writer asks this before anything only an owner may do. */
-class Who(val name: String = "", val staff: Boolean = false, val holdUntil: Long = 0, /** Set only on a munim's own phone. It goes into every number made there. */ val tag: String = "")
+class Who(val name: String = "", val staff: Boolean = false, val holdUntil: Long = 0, /** Set only on a munim's own phone. It goes into every number made there. */ val tag: String = "", /** The demo file is open, so pretend payments are allowed. */ val demo: Boolean = false)

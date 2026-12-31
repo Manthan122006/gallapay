@@ -60,10 +60,10 @@ class Carry @Inject constructor(@param:ApplicationContext private val c: Context
         f
     }
     suspend fun backup(password: String): File { repo.ownerOnly("back up the khata"); Locked.weak(password)?.let { throw IllegalArgumentException(it) }; val me = Mode.account(c)!!; val book = Accounts.on(c)
-        return whole(out("Gaddi-backup-${today()}.gaddi"), password, Load.BACKUP, listOf(me) + book.team(me), true).also { repo.log("Backup file made") } }
+        return whole(out("GallaPay-backup-${today()}.gaddi"), password, Load.BACKUP, listOf(me) + book.team(me), true).also { repo.log("Backup file made") } }
     /** The munim's phone gets the records but no owner's PIN, so nothing on it can ever approve a payment. */
     suspend fun forMunim(m: Account, secret: String): File { repo.ownerOnly("set up a munim's phone"); require(m.link.isNotEmpty())
-        return whole(out("Gaddi-for-${m.name.filter(Char::isLetterOrDigit).ifEmpty { "munim" }}.gaddi"), secret, Load.MUNIM, listOf(m.copy(away = true, quick = false, fails = 0, waitUntil = 0)), false).also { repo.log("Khata copy made for ${m.name}'s phone") } }
+        return whole(out("GallaPay-for-${m.name.filter(Char::isLetterOrDigit).ifEmpty { "munim" }}.gaddi"), secret, Load.MUNIM, listOf(m.copy(away = true, quick = false, fails = 0, waitUntil = 0)), false).also { repo.log("Khata copy made for ${m.name}'s phone") } }
 
     // ---- A munim's own phone ----
     private fun last(t: String): Long = sql.query("SELECT COALESCE(MAX(rowid), 0) FROM $t").use { it.moveToFirst(); it.getLong(0) }
@@ -72,7 +72,7 @@ class Carry @Inject constructor(@param:ApplicationContext private val c: Context
     /** Everything written here since the owner's copy arrived. Sent whole each time: the owner's phone skips what it already has, so nothing is lost if a message is. */
     private fun mine(): JSONObject { val from = base(); val o = JSONObject(); for (t in TABLES) { val a = JSONArray(); sql.query("SELECT * FROM $t WHERE rowid > ${from.optLong(t)} ORDER BY rowid").use { while (it.moveToNext()) a.put(it.row()) }; o.put(t, a) }; return o }
     suspend fun waiting(): Int = withContext(Dispatchers.IO) { val m = mine(); listOf("Deal", "LedgerEntry", "BuyerOrder", "Bill", "StockCount", "DealEvent", "Party", "InboxItem").sumOf { m.getJSONArray(it).length() } }
-    suspend fun entries(): File = withContext(Dispatchers.IO) { val me = Mode.account(c)!!; check(me.away) { "Only a munim's own phone sends entries." }; val f = out("Gaddi-entries-${me.tag}-${today()}.gaddi")
+    suspend fun entries(): File = withContext(Dispatchers.IO) { val me = Mode.account(c)!!; check(me.away) { "Only a munim's own phone sends entries." }; val f = out("GallaPay-entries-${me.tag}-${today()}.gaddi")
         db.withTransaction { val rows = mine(); val shut = JSONArray(); sql.query("SELECT id, status FROM BuyerOrder WHERE status != 'OPEN'").use { while (it.moveToNext()) shut.put(it.row()) }
             check(TABLES.any { rows.getJSONArray(it).length() > 0 }) { "There is nothing new to send." }
             val used = TABLES.flatMap { t -> rows.getJSONArray(t).list().flatMap { r -> listOf("photo", "audio").mapNotNull { r.optString(it).ifEmpty { null } } } }.toSet()
@@ -88,7 +88,7 @@ class Carry @Inject constructor(@param:ApplicationContext private val c: Context
      * could have been tampered with: limits, approvals, verified accounts and settings never travel this way.
      */
     suspend fun take(m: Account, p: Parcel): Arrived = withContext(Dispatchers.IO) { repo.ownerOnly("take a munim's entries"); try { db.withTransaction {
-        check(p.info.getInt("version") == sql.version) { "The two phones have different versions of Gaddi. Update both, then try again." }
+        check(p.info.getInt("version") == sql.version) { "The two phones have different versions of GallaPay. Update both, then try again." }
         val all = JSONObject(File(p.dir, "rows.json").readText()); var deals = 0; var money = 0; var sum = 0L; var others = 0; val notes = mutableListOf<String>(); val skip = mutableSetOf<String>()
         fun one(q: String, vararg a: Any?) = sql.query(q, a).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
         fun has(t: String, id: String) = one("SELECT 1 FROM $t WHERE id = ?", id) != null
@@ -151,7 +151,7 @@ class Carry @Inject constructor(@param:ApplicationContext private val c: Context
          */
         suspend fun install(c: Context, p: Parcel, people: List<Account> = p.people) = withContext(Dispatchers.IO) { try {
             require(p.load != Load.ENTRIES && KHATA.matches(p.db) && people.isNotEmpty() && people.all { it.db == p.db }) { "This is not a khata file." }; val book = Accounts.on(c); val ids = people.map { it.id }.toSet()
-            require(p.info.getInt("version") <= GaddiDb.VERSION) { "This file was made by a newer Gaddi. Update Gaddi on this phone first." }
+            require(p.info.getInt("version") <= GaddiDb.VERSION) { "This file was made by a newer GallaPay. Update GallaPay on this phone first." }
             require(book.all.none { it.db == p.db && it.id !in ids && !it.staff }) { "Another khata on this phone is in the way." }
             look(p) { q -> require(q("SELECT COUNT(*) FROM Business", null) > 0) { "The khata in this file could not be opened." } }
             val at = c.getDatabasePath(p.db).apply { parentFile!!.mkdirs() }; val new = File(at.path + ".new"); File(p.dir, "khata").copyTo(new, true)

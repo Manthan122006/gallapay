@@ -33,7 +33,7 @@ class Speaker(private val c: Context) {
     suspend fun file(text: String, t: Tongue): File? = suspendCancellableCoroutine { k -> whenReady { ok ->
         if (!ok) { problem = "This phone has no text-to-speech voice. Send it as text."; k.resume(null); return@whenReady }
         if (!use(t)) { k.resume(null); return@whenReady }
-        val f = File(File(c.cacheDir, "slips").apply { mkdirs() }, "Gaddi voice message.wav"); val id = newId()
+        val f = File(File(c.cacheDir, "slips").apply { mkdirs() }, "GallaPay voice message.wav"); val id = newId()
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(u: String?) = Unit
             override fun onDone(u: String?) { if (u == id && k.isActive) k.resume(f) }
@@ -51,7 +51,7 @@ object VoiceNote {
     suspend fun import(c: Context, uri: Uri): File = withContext(Dispatchers.IO) {
         val out = File(Mode.folder(c, "voices"), newId())
         try { (c.contentResolver.openInputStream(uri) ?: error("The voice note could not be opened")).use { i -> out.outputStream().use { o -> val b = ByteArray(64 * 1024); var n = 0L; while (true) { val k = i.read(b); if (k < 0) break; n += k; require(n <= 25_000_000) { "That voice note is larger than 25 MB" }; o.write(b, 0, k) } } }
-            require(track(out.path) != null) { "That file is not a voice note Gaddi can open" } } catch (e: Exception) { out.delete(); throw e }
+            require(track(out.path) != null) { "That file is not a voice note GallaPay can open" } } catch (e: Exception) { out.delete(); throw e }
         out
     }
     private fun track(path: String): Pair<Int, MediaFormat>? { val x = MediaExtractor(); return try { x.setDataSource(path); (0 until x.trackCount).map { it to x.getTrackFormat(it) }.firstOrNull { it.second.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } } catch (_: java.io.IOException) { null } finally { x.release() } }

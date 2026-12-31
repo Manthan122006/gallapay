@@ -1,0 +1,9 @@
+Kutch Pulses Co.
+Wholesale Grain Merchants, Vashi
+To: Ramesh Kirana Store
+Inv. No : 623
+Dated : 26 Dec 2026
+Sr  Description   Bags   Weight   Rate   Value
+1  Toor Dal   16   800 kg   111.00   88,800.00
+Invoice Total  88,800.00
+Bank: DEMO BANK  A/c 50100000002208  IFSC DEMO0000001

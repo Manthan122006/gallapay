@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -116,7 +115,7 @@ internal fun nudges(a: com.axiom.gaddi.MainActivity, log: List<AuditEntry>, used
 /** The greeting shows on arriving, once in a part of the day. Later visits go straight to business. */
 internal fun hello(a: com.axiom.gaddi.MainActivity, name: String): String? { val now = System.currentTimeMillis(); val last = Mode.choice(a, "met")?.toLongOrNull() ?: 0L
     if (greeted == null && !Greet.due(last, now)) return null; if (greeted == null) { greeted = now; Mode.choose(a, "met", "$now") }
-    return Greet.line(greetOf(a), Mode.choice(a, "own").orEmpty(), name, java.time.LocalTime.now().hour, Lang.now) }
+    return Greet.line(greetOf(a), Mode.choice(a, "own").orEmpty(), name, java.time.Instant.ofEpochMilli(nowMs()).atZone(java.time.ZoneId.systemDefault()).hour, Lang.now) }
 private var greeted: Long? = null
 internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> { val t = today()
     return (deals.filter { it.deal.createdAt.toDay() == t }.map { Bead(it.deal.createdAt, it.deal.amountPaise, when (it.deal.kind) { DealKind.SALE -> "Sold to ${it.partyName}"; DealKind.PURCHASE -> "Bought from ${it.partyName}"; DealKind.SAUDA -> "${it.sellerName} to ${it.partyName}" }, 0, if (it.deal.kind == DealKind.SALE) Ink.Navy else Ink.Gold, "deal/${it.deal.id}") } +
@@ -131,7 +130,7 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
     val rows = all ?: return Loading(); val shown = rows.filter { it.status == tab }
     LazyPage("Inbox") {
         item { Chips(InboxStatus.entries, tab, { s -> "${s.label} ${rows.count { it.status == s }}" }) { tab = it }; Spacer(Modifier.height(8.dp)) }
-        if (shown.isEmpty()) item { Empty(R.drawable.ic_inbox, if (tab == InboxStatus.NEW) "All caught up" else "Nothing done yet", "Share a message, voice note, bill photo or PDF to Gaddi from WhatsApp, or capture one here.", "Capture", capture) }
+        if (shown.isEmpty()) item { Empty(R.drawable.ic_inbox, if (tab == InboxStatus.NEW) "All caught up" else "Nothing done yet", "Share a message, voice note, bill photo or PDF to GallaPay from WhatsApp, or capture one here.", "Capture", capture) }
         items(shown, key = { it.id }) { i -> Column(Modifier.animateItem()) { Line(i.title, i.line, icon = i.icon, tint = if (i.kind == InboxKind.ACCOUNT_CHANGE) Ink.Hold else Ink.Navy, trailing = { Soft(i.createdAt.toDay().format(dates("d MMM"))) }, onClick = { open("item/${i.id}") }); HorizontalDivider(color = Ink.Line) } }
     }
 }
@@ -148,12 +147,12 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
 @Composable fun InboxDetail(id: String, open: (String) -> Unit, back: () -> Unit) {
     val vm: HomeVm = hiltViewModel(); val all by vm.inbox.collectAsStateWithLifecycle(null)
     val i = (all ?: return Loading()).firstOrNull { it.id == id } ?: return Page("Message", back) { Empty(R.drawable.ic_inbox, "Not found", "This message is no longer here.") }
-    val mute = i.audio != null && i.text.isBlank(); val broker = LocalBroker.current; val kind = outKind()
+    val mute = i.audio != null && i.text.isBlank(); val broker = LocalBroker.current
     Page(i.title, back, bottom = if (mute) null else { {
         Problem(vm.problem)
         if (i.status == InboxStatus.DONE) Soft("This is done. The message stays here for your record.") else when (i.kind) {
-            InboxKind.ORDER -> { Main(if (broker) "Make the sauda" else "Make deal slip") { open("order?kind=$kind&inbox=$id") }; if (!broker) Second("Reply with a rate first", icon = R.drawable.ic_forum) { open("reply?inbox=$id") } }
-            InboxKind.PRICE_LIST -> Main("Read the rates") { open("prices?inbox=$id") }
+            InboxKind.ORDER -> Main("Record this purchase", icon = R.drawable.ic_shopping_cart) { open("order?kind=PURCHASE&inbox=$id") }
+            InboxKind.PRICE_LIST -> Main("Mark as done", enabled = !vm.busy) { vm.act { vm.repo.inboxDone(id); back() } }
             InboxKind.BILL -> if (broker) Main("Mark as done", enabled = !vm.busy) { vm.act { vm.repo.inboxDone(id); back() } } else Main("Check this bill") { open("billedit?inbox=$id") }
             InboxKind.ACCOUNT_CHANGE -> Main("Hold and verify", color = Ink.Hold, icon = R.drawable.ic_pause_circle) { open("claim?inbox=$id") }
             InboxKind.OTHER -> Main("Mark as done", enabled = !vm.busy) { vm.act { vm.repo.inboxDone(id); back() } }
@@ -162,7 +161,7 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
         i.audio?.let { VoiceCard(it, mute) { t -> vm.act { vm.repo.setWords(id, t) } }; if (mute) Problem(vm.problem) }
         if (!mute) Original(i.text, i.photo); Soft("${i.source}, ${i.createdAt.toDay().format(dayFormat)}")
         if (i.kind == InboxKind.ACCOUNT_CHANGE) Panel(edge = Ink.Hold) { StatusChip(Decision.HOLD.look); Text("This message asks you to pay a different account. Do not trust it until you have called the number you already saved.") }
-        if (i.status == InboxStatus.NEW && !mute) { Heading("What is this?"); Chips(InboxKind.entries, i.kind, { it.label }) { k -> vm.act { vm.repo.setKind(id, k) } } }
+        if (i.status == InboxStatus.NEW && !mute) { Heading("What is this?"); Chips(InboxKind.entries - InboxKind.PRICE_LIST, i.kind, { if (it == InboxKind.ORDER) "A purchase I agreed" else it.label }) { k -> vm.act { vm.repo.setKind(id, k) } } }
     }
 }
 
@@ -190,29 +189,25 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
         go(if (ids.size == 1) "item/${ids[0]}" else "inbox")
     }
     fun text(t: String, source: String, done: (String) -> Unit) = act { done(repo.receive(t, source)) }
-    fun picked(c: Context, uri: Uri, kind: InboxKind, done: (String) -> Unit) = act { done(photo(c, Papers.import(c, uri), "Photo", kind)) }
+    fun picked(c: Context, uri: Uri, kind: InboxKind, done: (String) -> Unit) = act { done(photo(c, Papers.import(c, uri), "Photo or PDF", kind)) }
     fun shot(c: Context, f: File, kind: InboxKind, done: (String) -> Unit) = act { Papers.tidy(f); done(photo(c, f, "Camera", kind)) }
     private suspend fun photo(c: Context, f: File, source: String, kind: InboxKind?): String {
         val text = Papers.read(f); return repo.receive(text, source, f.path, kind ?: repo.classify(text, true).takeIf { it != InboxKind.OTHER && it != InboxKind.ORDER } ?: InboxKind.BILL)
     }
 }
 
-@Composable fun CaptureSheet(vm: CaptureVm, close: () -> Unit, go: (String) -> Unit) {
-    val broker = LocalBroker.current; val both = LocalBoth.current; val kind = outKind(); val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var parchi by remember { mutableStateOf(false) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.picked(c, uri, if (parchi) InboxKind.ORDER else InboxKind.BILL) { go(if (parchi) "order?kind=$kind&inbox=$it" else "billedit?inbox=$it") } }
-    fun choose(p: Boolean) { parchi = p; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    Sheet(if (typing) "Speak or type it" else "Capture", close) {
+@Composable fun CaptureSheet(vm: CaptureVm, close: () -> Unit, go: (String) -> Unit) { val c = LocalContext.current; var typing by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.picked(c, uri, InboxKind.BILL) { go("billedit?inbox=$it") } }
+    Sheet(if (typing) "Speak or type it" else "Add a bill", close) {
         if (typing) {
-            Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(16.dp)) { CompositionLocalProvider(LocalContentColor provides Color.White) { SpeakPanel("“Trader B ka bill number 101, total 27,450 rupaye”") { t, _ -> text = t } } }
-            Entry("Or type or paste it", text, { text = it }, lines = 4, hint = "An order, a price list, a bill or a new-account message")
+            Column(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(22.dp)).padding(16.dp)) { CompositionLocalProvider(LocalContentColor provides Color.White) { SpeakPanel("“Patel Dal Mill ka bill number 417, total 96,000 rupaye”") { t, _ -> text = t } } }
+            Entry("Or type or paste it", text, { text = it }, lines = 4, hint = "A bill, or a message about a new bank account")
             Main("Read it", enabled = text.isNotBlank() && !vm.busy) { vm.text(text, "Spoken or typed") { go("item/$it") } }
         } else {
-            Row(Modifier.fillMaxWidth().tap { go("order?kind=$kind") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_mic, null, Ink.Thread, 32); Column { Text(if (broker) "Speak a sauda" else "Speak a deal", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft(if (broker) "Boli se Sauda" else "Boli se Deal Slip", color = Color(0xFFD5DBE8)) } }
-            if (both) Row(Modifier.fillMaxWidth().tap { go("order?kind=SAUDA") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_handshake, null, Ink.Thread, 32); Column { Text("Speak a sauda", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft("Boli se Sauda", color = Color(0xFFD5DBE8)) } }
-            if (!broker) Row(Modifier.fillMaxWidth().tap { go("camera") }.clip(RoundedCornerShape(18.dp)).background(Ink.Card).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_document_scanner, null, Ink.Gold, 32); Column { Text("Scan a bill", style = MaterialTheme.typography.titleLarge); Soft("Gaddi checks it before you pay") } }
-            Ledger(listOfNotNull<Pair<Triple<String, String, Int>, () -> Unit>>(
-                Triple("Scan a parchi", "A written order becomes a deal slip", R.drawable.ic_photo_camera) to { go("camera?parchi=1") }, if (broker) null else (Triple("Choose a bill photo", "From this phone", R.drawable.ic_image) to { choose(false) }),
-                Triple("Choose a parchi photo", "From this phone", R.drawable.ic_image) to { choose(true) }, Triple("Speak or type anything", if (broker) "An order or a price list" else "A bill, order, price list or account change", R.drawable.ic_edit_note) to { typing = true })) { (t, f) -> Line(t.first, t.second, icon = t.third, onClick = f) }
+            Row(Modifier.fillMaxWidth().tap { go("camera") }.clip(RoundedCornerShape(18.dp)).background(Ink.Navy).padding(18.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(R.drawable.ic_document_scanner, null, Ink.Thread, 32); Column { Text("Scan a bill", color = Color.White, style = MaterialTheme.typography.titleLarge); Soft("GallaPay checks it before you pay", color = Color(0xFFD5DBE8)) } }
+            Ledger(listOf<Pair<Triple<String, String, Int>, () -> Unit>>(Triple("Choose a photo or PDF", "From this phone. The first page of a PDF is read.", R.drawable.ic_image) to { pick.launch(arrayOf("image/*", "application/pdf")) }, Triple("Speak, type or paste", "A bill, or a message about a new bank account", R.drawable.ic_mic) to { typing = true }, Triple("Fill it in by hand", "When there is no photo", R.drawable.ic_edit_note) to { go("billedit") },
+                Triple("Record a purchase", "What you agreed to buy, so bills can be checked", R.drawable.ic_shopping_cart) to { go("order?kind=PURCHASE") })) { (t, f) -> Line(t.first, t.second, icon = t.third, onClick = f) }
+            Soft("From WhatsApp, open the bill, tap Share and choose GallaPay.")
         }
     }
 }
@@ -221,7 +216,7 @@ internal fun beads(deals: List<DealRow>, ledger: List<LedgerEntry>): List<Bead> 
 @Composable fun Camera(vm: CaptureVm, parchi: Boolean, done: (String) -> Unit, back: () -> Unit) {
     val c = LocalContext.current; val owner = LocalLifecycleOwner.current; val has = remember { c.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }; val title = if (parchi) "Scan parchi" else "Scan bill"
     var ok by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var failed by remember { mutableStateOf<String?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok = it; if (!it) failed = "Camera is off for Gaddi. Turn it on in phone settings, or choose a photo instead." }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok = it; if (!it) failed = "Camera is off for GallaPay. Turn it on in phone settings, or choose a photo instead." }
     LaunchedEffect(Unit) { if (has && !ok) ask.launch(Manifest.permission.CAMERA) }
     if (!has || !ok) return Page(title, back) { Empty(R.drawable.ic_photo_camera, "Camera not ready", failed ?: if (has) "Allow the camera to scan." else "This phone has no camera. Choose a photo instead.", if (has) "Allow camera" else null) { ask.launch(Manifest.permission.CAMERA) } }
     val cam = remember { LifecycleCameraController(c).apply { setEnabledUseCases(CameraController.IMAGE_CAPTURE or CameraController.IMAGE_ANALYSIS); imageCaptureMode = ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY } }

@@ -10,7 +10,7 @@ import com.axiom.gaddi.rules.ChatNumber
 /** One person's chat: which WhatsApp, and the number with its country code. */
 data class ChatTo(val app: String, val number: String)
 
-/** Opens one person's chat with the message or file ready. Gaddi never presses send; the owner does that in WhatsApp. */
+/** Opens one person's chat with the message or file ready. GallaPay never presses send; the owner does that in WhatsApp. */
 object WhatsApp {
     val APPS = mapOf("com.whatsapp" to "WhatsApp", "com.whatsapp.w4b" to "WhatsApp Business")
     fun here(c: Context): List<String> = APPS.keys.filter { try { c.packageManager.getPackageInfo(it, 0); true } catch (_: PackageManager.NameNotFoundException) { false } }

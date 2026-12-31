@@ -78,15 +78,36 @@ object ReminderRule {
 /** Frequent buyers get the base rate, occasional buyers pay the gap the owner sets. */
 object TierRule { fun rate(basePaise: Long, dealsIn30Days: Int, frequentFrom: Int, gapPaise: Long) = if (dealsIn30Days >= frequentFrom) basePaise else basePaise + gapPaise }
 
+/** The shop's money this week. Collections that have not arrived are shown but never spent: a promise is not cash. */
+data class CashPlan(val cashPaise: Long, val wagesPaise: Long, val essentialsPaise: Long, /** Approved bills that have not left the bank yet. */ val promisedPaise: Long, val expectedPaise: Long = 0, val expectedDay: LocalDate? = null) {
+    val keepPaise get() = wagesPaise + essentialsPaise
+    val freePaise get() = cashPaise - promisedPaise - keepPaise
+}
+/** How a bill could be paid without breaking a limit. Only ever offered; nothing is split or delayed by itself. */
+data class Split(val nowPaise: Long, val laterPaise: Long)
+
+/** Which waiting bills fit in the money that is free, soonest due first. A suggestion only: nothing is approved, moved or paid by it. */
+data class PlanLine(val id: String, val leftPaise: Long, val dueDay: Long?, val nowPaise: Long)
+object PayPlan { fun of(bills: List<Triple<String, Long, Long?>>, freePaise: Long): List<PlanLine> { var free = freePaise.coerceAtLeast(0)
+    // A bill that does not fit whole waits, so a smaller one due later may still go. Splitting is the owner's own choice.
+    return bills.sortedWith(compareBy({ it.third ?: Long.MAX_VALUE }, { it.second })).map { (id, left, due) -> PlanLine(id, left, due, if (left <= free) left.also { free -= it } else 0) } } }
+
 object CashRule {
     fun weekStart(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    fun budget(billPaise: Long, paidThisWeekPaise: Long, limitPaise: Long?, week: LocalDate): Finding? =
-        if (limitPaise == null || paidThisWeekPaise + billPaise <= limitPaise) null
-        else Finding(Rule.WEEKLY_BUDGET, Decision.HOLD, "This takes the week to ${Money.format(paidThisWeekPaise + billPaise)}. Your weekly budget is ${Money.format(limitPaise)}.", "week:$week")
-    fun cash(billPaise: Long, cashPaise: Long?, keepPaise: Long?, week: LocalDate): Finding? {
-        if (cashPaise == null || keepPaise == null || cashPaise - billPaise >= keepPaise) return null
-        val free = (cashPaise - keepPaise).coerceAtLeast(0)
-        return Finding(Rule.LOW_CASH, Decision.WARN, "Paying leaves ${Money.format(cashPaise - billPaise)}. You need ${Money.format(keepPaise)} for wages and rent. " + if (free > 0) "Ask to split it: ${Money.format(free)} is free now." else "Nothing is free to pay this week.", "cash:$week")
+    fun split(billPaise: Long, freePaise: Long): Split = freePaise.coerceIn(0, billPaise).let { Split(it, billPaise - it) }
+    private fun advice(s: Split, wait: String) = if (s.nowPaise > 0) "Pay ${Money.format(s.nowPaise)} now and ${Money.format(s.laterPaise)} later, or wait $wait." else "Wait $wait."
+    fun budget(billPaise: Long, paidThisWeekPaise: Long, limitPaise: Long?, week: LocalDate): Finding? {
+        val total = paidThisWeekPaise + billPaise; if (limitPaise == null || total <= limitPaise) return null
+        return Finding(Rule.WEEKLY_BUDGET, Decision.HOLD, "This takes the week to ${Money.format(total)}. Your weekly budget is ${Money.format(limitPaise)}.", "week:$week",
+            listOf(Proof("Used this week", Money.format(paidThisWeekPaise), Money.format(total)), Proof("Weekly budget", Money.format(limitPaise), "${Money.format(total - limitPaise)} over")), total - limitPaise, advice(split(billPaise, limitPaise - paidThisWeekPaise), "for next week's budget"))
+    }
+    fun cash(billPaise: Long, plan: CashPlan?, week: LocalDate): Finding? {
+        if (plan == null || plan.freePaise >= billPaise) return null
+        val left = plan.cashPaise - plan.promisedPaise - billPaise; val short = billPaise - plan.freePaise.coerceAtLeast(0)
+        val proof = listOfNotNull(Proof("Cash in hand", Money.format(plan.cashPaise - plan.promisedPaise), "${Money.format(left)} after this bill"), Proof("Wages", Money.format(plan.wagesPaise), "Must stay"),
+            plan.essentialsPaise.takeIf { it > 0 }?.let { Proof("Rent and essentials", Money.format(it), "Must stay") }, plan.expectedPaise.takeIf { it > 0 }?.let { Proof("Expected collections", Money.format(it), "Not counted until it arrives") })
+        return Finding(Rule.LOW_CASH, Decision.HOLD, "Paying leaves ${Money.format(left)}. You need ${Money.format(plan.keepPaise)} for wages and rent. " + if (plan.freePaise > 0) "Only ${Money.format(plan.freePaise)} is free now." else "Nothing is free to pay this week.", "cash:$week",
+            proof, short, advice(split(billPaise, plan.freePaise), if (plan.expectedPaise > 0) "until collections arrive" else "until wages are paid"))
     }
 }
 

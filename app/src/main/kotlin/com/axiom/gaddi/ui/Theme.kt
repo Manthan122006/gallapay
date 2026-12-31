@@ -79,7 +79,7 @@ val AmountStyle = style(30, 800, 36, -0.5)
     content = content,
 )
 
-/** One light tap for a step, a firm one when something is confirmed, a double one when Gaddi stops you. */
+/** One light tap for a step, a firm one when something is confirmed, a double one when GallaPay stops you. */
 enum class Buzz { TICK, DONE, STOP }
 @Composable fun rememberBuzz(): (Buzz) -> Unit { val v = LocalView.current; return remember(v) { { b -> v.performHapticFeedback(when {
     b == Buzz.TICK -> HapticFeedbackConstants.CLOCK_TICK; Build.VERSION.SDK_INT < 30 -> HapticFeedbackConstants.LONG_PRESS; b == Buzz.DONE -> HapticFeedbackConstants.CONFIRM; else -> HapticFeedbackConstants.REJECT }) } } }
@@ -179,7 +179,7 @@ val Decision.look get() = when (this) {
 @Composable private fun Bar(title: String, back: (() -> Unit)?, dark: Boolean, color: Color, actions: @Composable RowScope.() -> Unit) = CompositionLocalProvider(LocalContentColor provides if (dark) Color.White else Ink.Text) {
     Row(Modifier.fillMaxWidth().background(color).heightIn(min = 60.dp).padding(start = if (back != null) 4.dp else 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) IconButton(back) { Ico(R.drawable.ic_arrow_back, "Back") }
-        Text(title, Modifier.weight(1f).semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = if (back == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge); actions()
+        Text(title, Modifier.weight(1f).semantics { heading() }, maxLines = if (back == null) 2 else 1, overflow = TextOverflow.Ellipsis, style = if (back == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge); actions()
     }
 }
 @Composable private fun Foot(bottom: @Composable ColumnScope.() -> Unit) = Surface(color = Ink.Card, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = bottom) }

@@ -1,0 +1,7 @@
+Shah Grain Traders
+TAX INVOICE
+Invoice No: A-467   Date: 25/12/2026
+Toor Dal  700 kg  @ 106.00  74,200
+Grand Total  Rs. 74,200
+Bank A/c No: 50100000004471
+IFSC: DEMO0000001

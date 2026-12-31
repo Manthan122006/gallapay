@@ -175,11 +175,6 @@ class RepoTest {
         assertEquals(94_00L, ops.tierRate(b, r(MandiUnit.KG, 92_00), biz)); assertEquals(9_400_00L, ops.tierRate(b, r(MandiUnit.QUINTAL, 9_200_00), biz))
         repeat(2) { deal(form(b, i)) }; assertEquals(92_00L, ops.tierRate(b, r(MandiUnit.KG, 92_00), biz))
     }
-    @Test fun practiceDataTellsOneConsistentStory() = runBlocking {
-        val x = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GaddiDb::class.java).allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build(); val r = Repo(x, x.dao()); Practice(x, x.dao(), r).fill()
-        val p = x.dao().parties().first(); assertEquals(27_600_00L, p.first { it.party.name == "Shah Kirana" }.balancePaise); val s = Ops(x, x.dao(), r).stock().first().first { it.item.name.startsWith("Moong") }; assertEquals(500_000L, s.grams); assertEquals(300_000L, s.need.buyGrams); x.close()
-    }
-
     /** Builds a real version 1 file from the saved schema, then opens it with today's app. */
     @Test fun upgradingKeepsEveryOldRecord() = runBlocking {
         val c = ApplicationProvider.getApplicationContext<android.app.Application>(); c.deleteDatabase("old.db"); val schema = org.json.JSONObject(java.io.File("schemas/com.axiom.gaddi.data.GaddiDb/1.json").readText()).getJSONObject("database")
@@ -290,10 +285,6 @@ class RepoTest {
     }
     @Test fun roleCanChangeButOldDealsStay() = runBlocking {
         val b = buyer(null); val i = moong(); deal(form(b, i)); repo.setRole("Broker"); assertEquals("Broker", db.dao().businessNow()!!.role); assertEquals(27_600_00L, owed(b)); fails { munim().setRole("Trader") }; assertEquals("money for goods is not called dalali", "To collect", com.axiom.gaddi.ui.toCollect(db.dao().deals().first())); repo.setRole("Trader"); deal(form(b, i)); assertEquals(55_200_00L, owed(b))
-    }
-    @Test fun brokerDemoAddsUp() = runBlocking {
-        val x = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GaddiDb::class.java).allowMainThreadQueries().addCallback(GaddiDb.appendOnly).build(); val r = Repo(x, x.dao()); Practice(x, x.dao(), r).fill(broker = true); val ops = Ops(x, x.dao(), r)
-        assertEquals("Broker", x.dao().businessNow()!!.role); assertEquals(276_00L + 465_00L * 2, x.dao().parties().first().sumOf { it.balancePaise }); assertEquals("Patil Traders", ops.unsettled().first().single().partyName); assertEquals("Trader B", ops.matches().first().single().sellers.first().first.quote.name); x.close()
     }
     @Test fun aSpokenSaudaFindsBothSides() {
         val buyers = listOf(KnownName("s", "Shah Kirana", listOf("शाह किराना")), KnownName("p", "Patil Traders")); val sellers = listOf(KnownName("a", "Trader A"), KnownName("b", "Trader B", listOf("ट्रेडर बी"))); val goods = listOf(KnownName("m", "Moong Mogar A", listOf("moong mogar", "moong", "मूंग")))

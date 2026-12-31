@@ -45,6 +45,6 @@ import com.axiom.gaddi.rules.ChatNumber
 @Composable fun ToPerson(text: String, id: String, chat: Chat, modifier: Modifier = Modifier, first: Boolean = true, send: suspend (ChatTo?) -> Unit) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
     val p by remember(id) { chat.repo.dao.party(id) }.collectAsStateWithLifecycle(null)
     if (first) Main(text, color = Ink.Pay, icon = R.drawable.ic_forum, enabled = !chat.vm.busy) { chat.to(id, send) } else Second(text, Modifier.fillMaxWidth(), color = Ink.Pay, icon = R.drawable.ic_forum, enabled = !chat.vm.busy) { chat.to(id, send) }
-    p?.party?.let { Soft(ChatNumber.of(it.phone)?.let { n -> "WhatsApp ${ChatNumber.show(n)}" } ?: "Gaddi will ask for their number once") }
+    p?.party?.let { Soft(ChatNumber.of(it.phone)?.let { n -> "WhatsApp ${ChatNumber.show(n)}" } ?: "GallaPay will ask for their number once") }
 }
 @Composable fun OtherWay(vm: BaseVm, modifier: Modifier = Modifier, send: suspend () -> Unit) = TextButton({ vm.act { send() } }, modifier, enabled = !vm.busy) { Text("Send another way") }

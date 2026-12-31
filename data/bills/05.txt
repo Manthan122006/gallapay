@@ -1,0 +1,7 @@
+SHAH GRAIN TRADERS
+Bill No. INV600
+Date 21-12-2026
+Particulars   Qty   Rate   Amount
+Chana Dal   600 kg   103   61800
+Total Amount ₹61,800/-
+Pay to A/c 50100000004471

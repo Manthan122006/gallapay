@@ -34,7 +34,7 @@ class OpsTest {
         val bill = BillFacts("n", "s", "1", 27_600_00, d, null); fun v(e: List<OwnerException>) = BillRule.check(bill, emptyList(), SlipFacts("P", 27_600_00), AccountFacts("501000004471"), e, listOf(over))
         assertEquals(Decision.HOLD, v(emptyList()).decision); assertEquals(Decision.PAY, v(listOf(OwnerException(Rule.WEEKLY_BUDGET, "week:$week", "Festival stock"))).decision)
         assertEquals(Decision.HOLD, v(listOf(OwnerException(Rule.WEEKLY_BUDGET, "week:2026-12-07", "old week"))).decision)
-        assertTrue(CashRule.cash(80_00, 100_00, 50_00, week)!!.reason.contains("₹50 is free now")); assertNull(CashRule.cash(50_00, 100_00, 50_00, week))
+        CashRule.cash(80_00, CashPlan(100_00, 50_00, 0, 0), week)!!.let { assertEquals(Decision.HOLD, it.decision); assertTrue(it.reason.contains("₹50 is free now")); assertEquals(30_00L, it.impactPaise); assertTrue(it.next.startsWith("Pay ₹50 now and ₹30 later")) }; assertNull(CashRule.cash(50_00, CashPlan(100_00, 50_00, 0, 0), week))
     }
     @Test fun ownLimitsCannotSmuggleInOtherRules() {
         val fake = Finding(Rule.ACCOUNT_CHANGED, Decision.PAY, "x"); assertTrue(BillRule.check(BillFacts("n", "s", "1", 1, d, null), emptyList(), SlipFacts("P", 1), AccountFacts("501000004471"), ownLimits = listOf(fake)).findings.isEmpty())

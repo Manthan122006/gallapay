@@ -31,7 +31,7 @@ data class BillRead(
     val accountUnread: Boolean = false,
     val dueDate: Read<LocalDate> = Read(null),
     /** The seller's name as printed, when it is not a saved supplier. Offered as a new one, never mixed with a similar saved name. */
-    val printedName: Read<String> = Read(null), val gstin: String? = null,
+    val printedName: Read<String> = Read(null), val gstin: String? = null, val upi: String? = null, /** Tax, freight and charges printed as lines of their own. */ val chargesPaise: Long? = null,
 )
 
 /** One goods line of a printed bill. It is given only when quantity times rate really makes the amount printed beside them. */
@@ -129,16 +129,21 @@ object MandiReader {
     }
 
     private val lineNumber = Regex("(?<![\\p{L}\\d/-])(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d/-]\\d|%)")
-    private val betweenRx = rx("$unitAlt|$RUPEE|per|@")
+    private val betweenRx = rx("$unitAlt|$RUPEE|per|@|x|rate|bhav|दर|भाव|ભાવ")
+    private val chargeRx = rx("$L(?:[cis]gst|gst|tax|freight|transport|hamali|bhada|cartage|charges|कर|भाड़ा|भाडे|हमाली)$E")
     private val headUnit = rx("(qty|quantity|weight|wt|rate|price)[^\\p{L}\\n]{0,4}(?:per\\s*)?($unitAlt)$E")
     fun readGoods(text: String, items: List<KnownName>): List<GoodsRead> {
         val lines = text.asciiDigits().replace('\u00A0', ' ').lines(); val heads = lines.filter { l -> rx("qty|quantity|weight|rate|price").containsMatchIn(l) && totalRx.find(l) == null }.joinToString("\n")
         // Only "Qty (kg)" or "Rate/Qtl" in the heading says the unit; with nothing printed the owner is asked.
         val named = headUnit.findAll(heads).associate { (if (rx("rate|price").matches(it.groupValues[1])) "rate" else "qty") to unitOf(it.groupValues[2]) }
+        // "300 kg, rate 85" with no amount beside it counts only when it comes to exactly the printed total.
+        val totals = lines.filter { totalRx.containsMatchIn(it) && !countRx.containsMatchIn(it) }.flatMap { l -> lineNumber.findAll(misread(l)).mapNotNull { it.groupValues[1].replace(",", "").toBigDecimalOrNull() } }
         return lines.mapNotNull { raw -> val l = misread(raw); if (totalRx.containsMatchIn(l)) return@mapNotNull null
-            val n = lineNumber.findAll(l).mapNotNull { m -> m.groupValues[1].replace(",", "").toBigDecimalOrNull()?.let { it to m.range } }.filter { it.first.signum() > 0 }.toList(); if (n.size < 3) return@mapNotNull null
+            val n = lineNumber.findAll(l).mapNotNull { m -> m.groupValues[1].replace(",", "").toBigDecimalOrNull()?.let { it to m.range } }.filter { it.first.signum() > 0 }.toList(); if (n.size < 2) return@mapNotNull null
             val name = l.take(n.firstOrNull { (_, r) -> l.take(r.first).count(Char::isLetter) >= 3 }?.second?.first ?: return@mapNotNull null).replace(Regex("^[\\s\\d.)|-]+"), "").trim(' ', '-', ':', '|', '.', '*'); if (name.count(Char::isLetter) < 3) return@mapNotNull null
-            for (a in n.indices.reversed()) for (r in a - 1 downTo 1) for (q in r - 1 downTo 0) { val (qty, at) = n[q]; val (rate, by) = n[r]; val want = n[a].first; if (want < 10.toBigDecimal() || at.first < name.length) continue
+            for (a in n.indices.reversed()) for (r in a - 1 downTo 1) for (q in r - 1 downTo 0) { val (qty, at) = n[q]; val (rate, by) = n[r]; val seen = n[a].first
+                // A camera can read 48,000 as 48.000. Only the sum itself may prove that.
+                val want = if (seen.scale() == 3 && qty.multiply(rate).compareTo(seen.movePointRight(3)) == 0) seen.movePointRight(3) else seen; if (want < 10.toBigDecimal() || at.first < name.length) continue
                 // An address can multiply by chance: "Shop 12, Plot 5, Sector 60". Between real figures there are only units.
                 if (betweenRx.replace(l.substring(at.last + 1, n[a].second.first), " ").any(Char::isLetter)) continue
                 val gap = qty.multiply(rate).subtract(want).abs(); if (gap > java.math.BigDecimal.ONE) continue
@@ -146,17 +151,21 @@ object MandiReader {
                 fun after(x: IntRange) = rx("^\\s*(?:/|per)?\\s*($unitAlt)$E").find(l.drop(x.last + 1))?.let { unitOf(it.groupValues[1]) }
                 val u = after(at) ?: named["qty"]; val per = after(by) ?: named["rate"] ?: u
                 return@mapNotNull GoodsRead(match(name, items), name, milli, u ?: per, paise, per, want.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong(), raw.trim()) }
+            for (r in n.indices.reversed()) for (q in r - 1 downTo 0) { val (qty, at) = n[q]; val (rate, by) = n[r]; val want = qty.multiply(rate); if (at.first < name.length || totals.none { it.compareTo(want) == 0 } || betweenRx.replace(l.substring(at.last + 1, by.first), " ").any(Char::isLetter)) continue
+                fun after(x: IntRange) = rx("^\\s*(?:$RUPEE)?\\s*(?:/|per)?\\s*($unitAlt)$E").find(l.drop(x.last + 1))?.let { unitOf(it.groupValues[1]) }
+                val u = after(at) ?: named["qty"] ?: continue; val milli = runCatching { qty.movePointRight(3).longValueExact() }.getOrNull() ?: continue; val paise = runCatching { rate.movePointRight(2).longValueExact() }.getOrNull() ?: continue
+                return@mapNotNull GoodsRead(match(name, items), name, milli, u, paise, after(by) ?: named["rate"] ?: u, want.movePointRight(2).toLong(), raw.trim()) }
             null }
     }
 
     /** Between a label and its value: "No.", "No. :", "No -", but never the next line. */
     private const val GAP = "[ \\t.:#-]*"
-    private val billNoRx = rx("$L(?:b[il1|]{2,3}|invoice|inv|voucher|memo|challan|बिल|બિલ)[ \\t]*(?:no|number|num|#|नंबर|नम्बर|नं|क्र|નંબર|નં)?$GAP((?=[A-Z0-9/-]*\\d)[A-Z0-9][A-Z0-9/-]*)")
+    private val billNoRx = rx("$L(?:b[il1|]{2,3}|invoice|inv(?!\\d)|voucher|memo|challan|बिल|पावती|બિલ)[ \\t.]*(?:no|number|num|#|नंबर|नम्बर|नं|क्रमांक|क्र|નંબર|નં)?$GAP((?=[A-Z0-9/-]*\\d)[A-Z0-9][A-Z0-9/-]*)")
     /** The label stands above its value, or a bill book prints only "No. 1789". */
-    private val looseNoRx = listOf(rx("$L(?:b[il1|]{2,3}|invoice|inv|voucher|memo|challan|बिल|બિલ)[ \\t]*(?:no|number|num|नंबर|नं|નંબર|નં)$GAP(?:[ \\t]{2}[^\\n]*)?\\n[ \\t]*((?=[A-Z0-9/-]*\\d)[A-Z0-9][A-Z0-9/-]*)(?![ \\t]?[/.]?\\d)"), Regex("(?im)(?:^|[ \\t]{2,})no$GAP(\\d{1,7})(?=[ \\t]{2}|[ \\t]*$)"))
+    private val looseNoRx = listOf(rx("$L(?:b[il1|]{2,3}|invoice|inv|voucher|memo|challan|बिल|બિલ)[ \\t]*(?:no|number|num|नंबर|नं|નંબર|નં)$GAP(?:[ \\t]{2}[^\\n]*)?\\n[ \\t]*((?=[A-Z0-9/-]*\\d)[A-Z0-9][A-Z0-9/-]*)(?![ \\t]?[/.]?\\d)"), Regex("(?im)(?:^|[ \\t]{2,})no$GAP([A-Z]{0,4}[/-]?\\d{1,7}(?:[/-]\\d{2}-\\d{2})?)(?=[ \\t]{2}|[ \\t]*$)"))
     /** "bill number TB 101": people do not say the dash. */
     private val spokenNoRx = rx("(?:bill|invoice|बिल|બિલ)\\s*(?:no|number|नंबर|नम्बर|નંબર)\\s+([A-Z]{1,4})\\s+(\\d{1,6})(?!\\d|,\\d)")
-    private val accountRx = rx("$L(?:a[ \\t]*[/il1|]?[ \\t]*c|acc|account|acct|खाता|ખાતા)[ \\t]*(?:no|number|num|नं|નં)?$GAP([\\dX*•][\\dXOIl*• -]{2,24}\\d)")
+    private val accountRx = rx("$L(?:a[ \\t]*[/il1|]?[ \\t]*c|acc|account|acct|khata|खाता|खाते|ખાતા)[ \\t]*(?:no|number|num|नंबर|नम्बर|क्रमांक|क्र|नं|નંબર|નં)?$GAP([\\dX*•][\\dXOIl*• -]{2,24}\\d)")
     private const val MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
     private const val YEAR = "(20\\d{2}|\\d{2})(?!\\d)"
     private val dateRx = rx("(?<![\\d/.-])(\\d{1,2}) ?[-/.] ?(\\d{1,2}) ?[-/.] ?$YEAR")
@@ -170,6 +179,9 @@ object MandiReader {
     private val amountRx = Regex("(?<![\\d/-])($NUM)(?![\\d/-]\\d)")
 
     private data class Dated(val at: IntRange, val day: LocalDate, val text: String)
+    /** Cameras read a slash as I, l or |. One real slash and a four-digit year must still be there. */
+    private val slashSlip = Regex("(?<![\\d/])(\\d{1,2})(?:/(?=\\d{1,2}[Il|])|[Il|](?=\\d{1,2}/))(\\d{1,2})[/Il|](20\\d{2})(?!\\d)")
+    private val monthNames = listOf("जनवरी|जानेवारी", "फ़रवरी|फरवरी|फेब्रुवारी", "मार्च", "अप्रैल|एप्रिल", "मई|मे", "जून", "जुलाई|जुलै", "अगस्त|ऑगस्ट", "सितंबर|सितम्बर|सप्टेंबर", "अक्टूबर|अक्तूबर|ऑक्टोबर", "नवंबर|नवम्बर|नोव्हेंबर", "दिसंबर|दिसम्बर|डिसेंबर").map { Regex("(?<=\\d )(?:$it)(?=,? \\d{4})") }
     private fun dates(t: String): List<Dated> {
         fun of(rx: Regex, d: Int, m: Int, y: Int) = rx.findAll(t).mapNotNull { x -> val g = x.groupValues
             val month = g[m].toIntOrNull() ?: (MONTHS.split("|").indexOf(g[m].lowercase()) + 1)
@@ -190,7 +202,7 @@ object MandiReader {
      */
     fun readBill(text: String, suppliers: List<KnownName>, photo: Boolean = false, big: List<String> = emptyList(), own: String = ""): BillRead {
         // On paper, "Thirty Two Thousand" is the total written out, not a figure in a sum.
-        val t = if (photo) Normalizer.normalize(text.asciiDigits().replace('\u00A0', ' '), Normalizer.Form.NFC) else prepare(text)
+        val t = monthNames.foldIndexed(if (photo) Normalizer.normalize(text.asciiDigits().replace('\u00A0', ' '), Normalizer.Form.NFC) else prepare(text)) { i, x, rx -> rx.replace(x, MONTHS.split("|")[i]) }.replace(slashSlip, "$1/$2/$3")
         val lines = t.lines().map { notFinal.replace(it, " ").trim() }.filter(String::isNotEmpty)
         val totals = lines.withIndex().filter { totalRx.containsMatchIn(it.value) && !countRx.containsMatchIn(it.value) }.let { all -> all.filter { finalRx.containsMatchIn(it.value) }.ifEmpty { all } }
         fun amounts(s: String) = amountRx.findAll(misread(s)).mapNotNull { Money.parse(it.groupValues[1]) }.filter { it > 0 }.toList()
@@ -221,8 +233,11 @@ object MandiReader {
             accountRx.find(t)?.let { m -> val raw = m.groupValues[1].uppercase(); val fixed = raw.replace('O', '0').replace('I', '1').replace('L', '1'); Read(fixed.filter { it.isLetterOrDigit() }, m.value.trim(), if (fixed == raw) Sure.HIGH else Sure.CHECK) } ?: Read(null),
             // The fifth IFSC character is always zero; cameras often read it as the letter O.
             Regex("$L([A-Z]{4})[0O]([A-Z0-9]{6})$E").find(t.uppercase())?.let { m -> val end = m.groupValues[2].replace('O', '0').takeIf { it.all(Char::isDigit) } ?: m.groupValues[2]; Read(m.groupValues[1] + "0" + end, m.value) } ?: Read(null),
-            rx("a\\s*/\\s*c|account|acct|ifsc|bank|खाता|ખાતા").containsMatchIn(t) && accountRx.find(t) == null, due?.let { Read<LocalDate>(it.day, it.text) } ?: terms ?: Read(null),
+            rx("a\\s*/\\s*c|account|acct|ifsc|bank|khata n|खाता|खाते|बैंक|बँक|ખાતા").containsMatchIn(t) && accountRx.find(t) == null, due?.let { Read<LocalDate>(it.day, it.text) } ?: terms ?: Read(null),
             if (same && saved.value != null) Read(null) else printed, Regex("\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]").find(seller.uppercase())?.value,
+            // A UPI ID has no dot after the @; an email address does.
+            Regex("(?<![\\w.-])[A-Za-z0-9][A-Za-z0-9._-]+@[A-Za-z]{2,}(?![\\w.])").find(t)?.value?.lowercase(),
+            lines.filter { chargeRx.containsMatchIn(it) && !totalRx.containsMatchIn(it) && !rx("gstin|gst no|before|excl").containsMatchIn(it) }.mapNotNull { amounts(it).lastOrNull() }.filter { it < (total.value ?: 0) }.sum().takeIf { it > 0 },
         )
     }
 
@@ -274,6 +289,9 @@ object MandiReader {
     private val countRx = rx("$L(?:total|कुल|एकूण|કુલ)\\s*(?:no\\.?\\s*(?:of)?\\s*)?(?:qty|quantity|weight|wt|items?|pcs|pieces|nos|$unitAlt)$E|$L(?:total|कुल|एकूण|કુલ)\\s*[:=-]?\\s*$NUM\\s*(?:qty|items?|pcs|pieces|nos|$unitAlt)$E")
     private val mixedRx = Regex("(?<![\\p{L}\\d])(?=[\\d,.OoIl]*\\d[\\d,.OoIl]*\\d)\\d[\\d,.]*[OoIl][\\dOoIl,.]*(?![\\p{L}])")
     /** Cameras read 0 as O and 1 as l inside figures. The repaired figure is always shown to the owner. */
+    private val splitRx = Regex("(?<![\\d,.])(\\d{1,3}(?:,\\d{2,3})*), (\\d{3})(?![\\d,])")
+    /** For one line from the camera, where columns are already apart: "62, 000" is 62,000. Never for typed words. */
+    fun cameraLine(s: String) = splitRx.replace(s, "$1,$2")
     private fun misread(s: String) = mixedRx.replace(s) { it.value.replace(Regex("[Oo]"), "0").replace(Regex("[Il]"), "1") }
     private val groupedRx = Regex("\\d{1,3}(?:,\\d{2})*,\\d{3}(?:\\.\\d+)?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?")
 

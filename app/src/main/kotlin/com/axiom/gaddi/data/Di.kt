@@ -1,5 +1,8 @@
 package com.axiom.gaddi.data
 
+import com.axiom.gaddi.rules.CashRule
+import java.time.LocalDate
+import java.time.ZoneId
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -30,11 +33,21 @@ object Mode {
     fun account(c: Context): Account? = if (isPractice(c)) null else Accounts.on(c).active
     /** False on the sign-in screen. No khata may be opened then, not even for the widget. */
     fun isOpen(c: Context) = isPractice(c) || account(c) != null
-    /** Which of the two demo khatas is open. */
-    fun demoBroker(c: Context) = prefs(c).getBoolean("demo_broker", false)
-    fun setDemoBroker(c: Context, on: Boolean) = prefs(c).edit(commit = true) { putBoolean("demo_broker", on) }
-    fun dbName(c: Context) = if (isPractice(c)) (if (demoBroker(c)) "practice_broker.db" else "practice.db") else checkNotNull(account(c)) { "Sign in first" }.db
-    fun folder(c: Context, kind: String, db: String = dbName(c)): File = File(c.filesDir, db.let { if (it == "practice.db") "practice_$kind" else if (it == "practice_broker.db") "practice_broker_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
+    /** Which day of the demo week is open, 1 to 6. */
+    fun demoDay(c: Context) = prefs(c).getInt("demo_day", 1)
+    /** The demo can be looked at as the munim, so the limits on them can be tried. */
+    fun demoMunim(c: Context) = isPractice(c) && prefs(c).getBoolean("demo_munim", false)
+    fun setDemoMunim(c: Context, on: Boolean) = prefs(c).edit(commit = true) { putBoolean("demo_munim", on) }
+    /** Opens the demo on one day of its week, always from a clean start. A real khata is another file and is never touched. */
+    fun startDemo(c: Context, day: Int) { val at = CashRule.weekStart(LocalDate.now()).plusDays(day - 1L).atTime(10, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        prefs(c).edit(commit = true) { putBoolean("practice", true); putInt("demo_day", day); putBoolean("demo_munim", false); putLong("demo_shift", at - System.currentTimeMillis()); putBoolean("demo_fresh", true) } }
+    /** Stays set until the demo's records are complete, so a demo stopped half way starts again. */
+    fun demoReady(c: Context) = prefs(c).edit(commit = true) { putBoolean("demo_fresh", false) }
+    internal fun openDemo(c: Context) { Clock.shiftMs = if (isPractice(c)) prefs(c).getLong("demo_shift", 0) else 0
+        if (isPractice(c) && prefs(c).getBoolean("demo_fresh", true)) { c.deleteDatabase(DEMO); folder(c, "photos", DEMO).deleteRecursively() } }
+    private const val DEMO = "practice.db"
+    fun dbName(c: Context) = if (isPractice(c)) DEMO else checkNotNull(account(c)) { "Sign in first" }.db
+    fun folder(c: Context, kind: String, db: String = dbName(c)): File = File(c.filesDir, db.let { if (it == "practice.db") "practice_$kind" else if (it == Accounts.OLD) kind else "${kind}_${it.removeSuffix(".db")}" }).apply { mkdirs() }
     /** A khata from before accounts that nobody has claimed yet. */
     fun hasUnclaimed(c: Context) = c.getDatabasePath(Accounts.OLD).exists() && Accounts.on(c).all.none { it.db == Accounts.OLD }
 
@@ -88,10 +101,10 @@ object Di {
     @Provides @Singleton
     fun db(@ApplicationContext c: Context): GaddiDb {
         System.loadLibrary("sqlcipher")
-        val name = Mode.dbName(c)
+        Mode.openDemo(c); val name = Mode.dbName(c)
         return Room.databaseBuilder(c, GaddiDb::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(fastKey(c.getDatabasePath(name), Vault.password(c, name)))).addCallback(GaddiDb.appendOnly).build()
     }
     @Provides fun dao(db: GaddiDb) = db.dao()
-    @Provides @Singleton fun who(@ApplicationContext c: Context): Who = Mode.account(c)?.let { Who(it.name, it.staff, it.holdUntil, if (it.away) it.tag else "") } ?: Who()
+    @Provides @Singleton fun who(@ApplicationContext c: Context): Who = Mode.account(c)?.let { Who(it.name, it.staff, it.holdUntil, if (it.away) it.tag else "") } ?: if (Mode.demoMunim(c)) Who("Suresh", true, demo = true) else Who(demo = Mode.isPractice(c))
 }

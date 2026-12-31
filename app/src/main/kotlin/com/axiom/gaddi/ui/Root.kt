@@ -50,7 +50,7 @@ abstract class BaseVm : ViewModel() {
         if (busy) return
         busy = true; problem = null
         viewModelScope.launch {
-            try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { if (com.axiom.gaddi.BuildConfig.DEBUG) android.util.Log.w("Gaddi", e); problem = when (e) { is IllegalArgumentException, is IllegalStateException -> e.message; is java.io.IOException, is SecurityException -> "That file could not be opened. Try sharing it again."; else -> null } ?: "That did not work. Try again." } finally { busy = false }
+            try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { if (com.axiom.gaddi.BuildConfig.DEBUG) android.util.Log.w("GallaPay", e); problem = when (e) { is IllegalArgumentException, is IllegalStateException -> e.message; is java.io.IOException, is SecurityException -> "That file could not be opened. Try sharing it again."; else -> null } ?: "That did not work. Try again." } finally { busy = false }
         }
     }
 }
@@ -60,7 +60,8 @@ abstract class BaseVm : ViewModel() {
     /** null while loading, false when this khata has just been made. */
     val ready = repo.dao.business().map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val role = repo.dao.business().map { it?.role }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    fun first(a: Account?, demoBroker: Boolean) = act { if (a == null) practice.fill(demoBroker) else repo.setUp(a.business.ifBlank { a.name }, a.name, a.trade.ifBlank { "Trader" }) }
+    fun first(a: Account?, c: android.content.Context) = act {
+        if (a == null) { practice.fill(DemoDay.entries[Mode.demoDay(c) - 1]) { s -> val f = com.axiom.gaddi.device.SampleArt.draw(c, s); repo.receive(com.axiom.gaddi.device.Papers.read(f), "Sample bill for demo", f.path, InboxKind.BILL) }; Mode.demoReady(c) } else repo.setUp(a.business.ifBlank { a.name }, a.name, "Trader") }
 }
 
 val LocalActivity = staticCompositionLocalOf<MainActivity> { error("no activity") }
@@ -75,7 +76,7 @@ val LocalBoth = compositionLocalOf { false }
     LaunchedEffect(light) { WindowCompat.getInsetsController(a.window, view).isAppearanceLightStatusBars = light }
     Column(Modifier.fillMaxSize().background(Ink.Paper)) {
         Column(Modifier.fillMaxWidth().background(top).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            if (practice) Row(Modifier.fillMaxWidth().background(Ink.Thread).padding(start = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Demo. Made-up data.", Modifier.weight(1f), color = Ink.Navy, style = MaterialTheme.typography.labelSmall); val other = !Mode.demoBroker(a); Text(if (other) "See broker" else "See trader", Modifier.tap { a.demo(true, other) }.padding(horizontal = 10.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium); Text("Leave demo", Modifier.tap("Leave demo") { a.demo(false) }.padding(horizontal = 14.dp, vertical = 7.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium) }
+            if (practice) Row(Modifier.fillMaxWidth().background(Ink.Thread).padding(start = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("Demo, made-up data. Clock on ${today().format(dates("EEEE"))}" + if (a.staff) ". Munim view" else "", Modifier.weight(1f), color = Ink.Navy, style = MaterialTheme.typography.labelSmall); Text("Change day", Modifier.tap("Change day") { a.goTo = "demo" }.padding(horizontal = 14.dp, vertical = 9.dp), color = Ink.Navy, style = MaterialTheme.typography.labelMedium) }
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             if (!a.open) Entrance(a, null) else if (a.locked) Entrance(a, Mode.account(a)) else Inside(a)
@@ -84,19 +85,19 @@ val LocalBoth = compositionLocalOf { false }
     GateDialog(a)
 }
 @Composable private fun Inside(a: MainActivity) { val vm: SetupVm = hiltViewModel(); val ready by vm.ready.collectAsStateWithLifecycle()
-    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a), Mode.demoBroker(a)) }; Loading(); Problem(vm.problem) }; else -> { val role by vm.role.collectAsStateWithLifecycle(); CompositionLocalProvider(LocalBroker provides (role == "Broker"), LocalBoth provides (role == "Both")) { Shell(a) } } } }
+    when (ready) { null -> Loading(); false -> { LaunchedEffect(Unit) { vm.first(Mode.account(a), a.applicationContext) }; Loading(); Problem(vm.problem) }; else -> { val role by vm.role.collectAsStateWithLifecycle(); CompositionLocalProvider(LocalBroker provides (role == "Broker"), LocalBoth provides (role == "Both")) { Shell(a) } } } }
 
 private data class Tab(val route: String, val label: String, val icon: Int)
-private val tabs = listOf(Tab("aaj", "Aaj", R.drawable.ic_home), Tab("inbox", "Inbox", R.drawable.ic_inbox), Tab("khata", "Khata", R.drawable.ic_menu_book), Tab("more", "More", R.drawable.ic_more_horiz))
+private val tabs = listOf(Tab("home", "Home", R.drawable.ic_home), Tab("bills", "Bills", R.drawable.ic_receipt_long), Tab("suppliers", "Suppliers", R.drawable.ic_storefront), Tab("more", "More", R.drawable.ic_more_horiz))
 
-private fun NavHostController.tab(route: String) = navigate(route) { popUpTo("aaj") { saveState = true }; launchSingleTop = true; restoreState = true }
+private fun NavHostController.tab(route: String) = navigate(route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }
 private fun opt(name: String) = navArgument(name) { type = NavType.StringType; nullable = true; defaultValue = null }
 
 @Composable private fun Shell(a: MainActivity) {
     val kind = outKind(); val nav = rememberNavController(); val here = nav.currentBackStackEntryAsState().value?.destination?.route
     var capture by remember { mutableStateOf(false) }
     val cap: CaptureVm = hiltViewModel(); val c = LocalContext.current
-    LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { nav.navigate(it) } } }
+    LaunchedEffect(a.shared) { a.shared?.let { s -> a.shared = null; cap.shared(c, s) { if (it == "inbox") nav.tab("bills") else nav.navigate(it) } } }
     LaunchedEffect(a.goTo) { a.goTo?.let { r -> a.goTo = null; nav.navigate(r) { launchSingleTop = true } } }
     LaunchedEffect(a.parcel) { if (a.parcel != null) nav.navigate("parcel") { launchSingleTop = true } }
     LaunchedEffect(cap.problem) { cap.problem?.let { Toast.makeText(c, tr(it), Toast.LENGTH_LONG).show(); cap.problem = null } }
@@ -106,14 +107,23 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
     Column {
         Box(Modifier.weight(1f)) {
             // Going deeper slides in from the right, coming back slides out, and tabs only fade, so direction always means depth.
-            NavHost(nav, "aaj",
+            NavHost(nav, "home",
                 enterTransition = { if (tabbed(targetState.destination.route)) fadeIn(tween(160)) else slideIntoContainer(SlideDirection.Start, tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(200)) },
                 exitTransition = { fadeOut(tween(140)) }, popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = { if (tabbed(initialState.destination.route)) fadeOut(tween(140)) else slideOutOfContainer(SlideDirection.End, tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(180)) }) {
+                composable("home") { Home(open) }
+                composable("suppliers") { Suppliers(open) }
+                composable("money") { MoneyScreen(open, back) }
+                composable("payments") { Payments(open, back) }
+                composable("pay/{id}") { PayScreen(it.arguments!!.getString("id")!!, { r -> if (r == "home") nav.popBackStack("home", false) else open(r) }, back) }
+                composable("ask?bill={bill}", listOf(opt("bill"))) { AskScreen(it.arguments?.getString("bill"), open, back) }
+                composable("demo") { DemoWeek(back) }
+                composable("next") { ComingNext(back) }
+                // From here down, "aaj" and others marked wider belong to the shop platform that comes after GallaPay. Nothing links to them.
                 composable("aaj") { if (LocalBroker.current) BrokerAaj(open) else Aaj(open) }
                 composable("inbox") { Inbox(open) { capture = true } }
                 composable("khata") { Khata(open) }
-                composable("more") { More(open) }
+                composable("more") { ShopMore(open) }
                 composable("item/{id}") { InboxDetail(it.arguments!!.getString("id")!!, open, back) }
                 composable("camera?parchi={parchi}", listOf(opt("parchi"))) { e -> val order = e.arguments?.getString("parchi") != null; Camera(cap, order, { id -> replace(if (order) "order?kind=$kind&inbox=$id" else "billedit?inbox=$id") }, back) }
                 composable("order?kind={kind}&inbox={inbox}&party={party}&item={item}&rate={rate}&unit={unit}&order={order}&seller={seller}", listOf("kind", "inbox", "party", "item", "rate", "unit", "order", "seller").map(::opt)) { OrderScreen({ replace("deal/$it?fresh=1") }, back) }
@@ -123,7 +133,7 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("verify/{id}") { Verify(it.arguments!!.getString("id")!!, back) }
                 composable("billedit?inbox={inbox}", listOf(opt("inbox"))) { BillEdit({ replace("bill/$it") }, open, back) }
                 composable("bill/{id}") { BillScreen(it.arguments!!.getString("id")!!, open, back) }
-                composable("bills") { Bills(open, back) }
+                composable("bills") { Bills(open) { capture = true } }
                 composable("buy") { Buy(open, back) }
                 composable("prices?inbox={inbox}", listOf(opt("inbox"))) { Prices(back) }
                 composable("reply?inbox={inbox}", listOf(opt("inbox"))) { Reply(open, back) }
@@ -141,9 +151,9 @@ private fun opt(name: String) = navArgument(name) { type = NavType.StringType; n
                 composable("match") { MatchScreen(open, back) }
                 composable("unsettled") { Unsettled(open, back) }
                 composable("reports") { if (LocalBroker.current) BrokerReports(open, back) else Reports(open, back) }
-                composable("audit") { Audit(back) }
+                composable("audit") { ShopLog(open, back) }
                 composable("items") { Items(back) }
-                composable("settings") { SettingsScreen(open, back) }
+                composable("settings") { ShopSettings(open, back) }
                 composable("account") { AccountScreen(open, back) }
                 composable("team") { Team(back) }
                 composable("taste") { TasteScreen(back) }

@@ -91,6 +91,7 @@ interface GaddiDao {
     @Query("SELECT * FROM BillException WHERE billId = :id") suspend fun exceptions(id: String): List<BillException>
     @Insert suspend fun add(e: BillException)
     @Query("SELECT * FROM PaymentEvent WHERE billId = :id ORDER BY at") fun payments(id: String): Flow<List<PaymentEvent>>
+    @Query("SELECT * FROM BankAccount WHERE active = 1") fun activeAccounts(): Flow<List<BankAccount>>
     @Insert suspend fun add(p: PaymentEvent)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun addFields(f: List<ReadField>)
@@ -142,15 +143,19 @@ interface GaddiDao {
     /** Money that has left for supplier bills since a moment. */
     @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM PaymentEvent WHERE event = 'PAID' AND at >= :since") suspend fun paidSince(since: Long): Long
     /** Approved or handed-off bills that are not marked paid yet also use up the week's budget. */
-    @Query("SELECT COALESCE(SUM(amountPaise), 0) FROM Bill WHERE status IN ('APPROVED','HANDED_OFF') AND id != :except") suspend fun committed(except: String): Long
+    @Query("SELECT COALESCE(SUM(COALESCE(partPaise, COALESCE(correctedPaise, amountPaise) - paidPaise)), 0) FROM Bill WHERE status IN ('APPROVED','HANDED_OFF') AND id != :except") suspend fun committed(except: String): Long
 
+    /** Money typed into the khata by hand since a moment: received counts up, paid counts down. */
+    @Query("SELECT COALESCE(-SUM(amountPaise), 0) FROM LedgerEntry WHERE at >= :since AND (note LIKE 'Money received%' OR note LIKE 'Money paid%')") suspend fun movedSince(since: Long): Long
+    @Query("SELECT * FROM PaymentEvent WHERE event = 'PAID' AND billId = :id ORDER BY at DESC LIMIT 1") suspend fun lastPaid(id: String): PaymentEvent?
+    @Query("SELECT * FROM PaymentEvent ORDER BY at DESC, rowid DESC") fun allPayments(): Flow<List<PaymentEvent>>
     /** Fires whenever anything a bill decision depends on changes. */
-    @Query("SELECT (SELECT COUNT(*) FROM Bill) + (SELECT COUNT(*) FROM BillException) + (SELECT COUNT(*) FROM BankAccount) + (SELECT COUNT(*) FROM AccountClaim) + (SELECT COUNT(*) FROM Deal) + (SELECT COUNT(*) FROM Party) + (SELECT COUNT(*) FROM GoodsReturn) + (SELECT COUNT(*) FROM PaymentEvent) + (SELECT COUNT(*) FROM AccountClaim WHERE status != 'OPEN') + COALESCE((SELECT SUM(LENGTH(COALESCE(weeklyBudgetPaise,'')||COALESCE(cashPaise,'')||COALESCE(weeklyFixedPaise,''))) FROM Business), 0)")
+    @Query("SELECT (SELECT COUNT(*) FROM Bill) + (SELECT COUNT(*) FROM BillException) + (SELECT COUNT(*) FROM BankAccount) + (SELECT COUNT(*) FROM AccountClaim) + (SELECT COUNT(*) FROM Deal) + (SELECT COUNT(*) FROM Party) + (SELECT COUNT(*) FROM GoodsReturn) + (SELECT COUNT(*) FROM PaymentEvent) + (SELECT COUNT(*) FROM AccountClaim WHERE status != 'OPEN') + (SELECT COUNT(*) FROM LedgerEntry) + (SELECT COUNT(*) FROM InboxItem) + COALESCE((SELECT SUM(LENGTH(COALESCE(weeklyBudgetPaise,'')||COALESCE(cashPaise,'')||COALESCE(weeklyFixedPaise,''))) FROM Business), 0)")
     fun billInputs(): Flow<Int>
 }
 
 @Database(
-    version = GaddiDb.VERSION, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    version = GaddiDb.VERSION, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
     entities = [Business::class, Party::class, BankAccount::class, AccountClaim::class, Item::class, InboxItem::class, Deal::class, LedgerEntry::class, Quote::class,
         QualityRating::class, Bill::class, BillException::class, PaymentEvent::class, ReadField::class, AuditEntry::class,
         DealEvent::class, GoodsReturn::class, StockCount::class, BuyerOrder::class, ReplyDraft::class, ReminderLog::class, OwnRate::class, Invoice::class, InvoiceLine::class, DalaliBill::class],
@@ -159,7 +164,7 @@ abstract class GaddiDb : RoomDatabase() {
     abstract fun dao(): GaddiDao
 
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         /** The database itself refuses edits to money history, so no screen or bug can rewrite it. */
         val appendOnly = object : Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {

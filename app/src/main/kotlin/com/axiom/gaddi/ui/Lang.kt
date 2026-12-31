@@ -17,17 +17,19 @@ import com.axiom.gaddi.rules.Show
 
 /**
  * The display language. Screens are written in English and looked up here on the way to the screen, from res/raw/words.tsv:
- * English, Hindi, Gujarati. "{}" stands for a name or figure. Anything not in the list, such as a buyer's name, is shown as it is.
+ * English, Hindi, Gujarati, with Marathi in marathi.tsv. "{}" stands for a name or figure. Anything not in the list, such as a buyer's name, is shown as it is.
  */
 object Lang {
     var now by mutableStateOf(Show.EN); private set
-    private var whole: Map<String, List<String>> = emptyMap(); private var parts: Map<Char, List<Pair<Regex, List<String>>>> = emptyMap(); private val seen = android.util.LruCache<String, String>(600)
+    private var whole: Map<String, List<String?>> = emptyMap(); private var parts: Map<Char, List<Pair<Regex, List<String?>>>> = emptyMap(); private val seen = android.util.LruCache<String, String>(600)
 
     fun use(c: Context, s: Show) {
         if (whole.isEmpty()) {
-            val rows = c.resources.openRawResource(R.raw.words).bufferedReader().useLines { l -> l.filter { it.isNotBlank() && !it.startsWith("#") }.map { it.replace('⏎', '\n').split("\t") }.filter { it.size == 3 }.toList() }
-            whole = rows.filter { "{}" !in it[0] }.associate { it[0] to it.drop(1) }
-            parts = rows.filter { "{}" in it[0] }.sortedByDescending { it[0].length }.map { Regex(it[0].split("{}").joinToString("(.+?)") { p -> Regex.escape(p) }, RegexOption.DOT_MATCHES_ALL) to it }.groupBy { it.second[0].first().let { ch -> if (ch == '{') '*' else ch } }.mapValues { (_, v) -> v.map { it.first to it.second.drop(1) } }
+            fun file(id: Int) = c.resources.openRawResource(id).bufferedReader().useLines { l -> l.filter { it.isNotBlank() && !it.startsWith("#") }.map { it.replace('⏎', '\n').split("\t") }.toList() }
+            val mr = file(R.raw.marathi).filter { it.size == 2 }.associate { it[0] to it[1] }
+            val rows = file(R.raw.words).filter { it.size == 3 }.map { listOf(it[0], it[1], mr[it[0]], it[2]) }
+            whole = rows.filter { "{}" !in it[0]!! }.associate { it[0]!! to it.drop(1) }
+            parts = rows.filter { "{}" in it[0]!! }.sortedByDescending { it[0]!!.length }.map { Regex(it[0]!!.split("{}").joinToString("(.+?)") { p -> Regex.escape(p) }, RegexOption.DOT_MATCHES_ALL) to it }.groupBy { it.second[0]!!.first().let { ch -> if (ch == '{') '*' else ch } }.mapValues { (_, v) -> v.map { it.first to it.second.drop(1) } }
         }
         if (s != now) { seen.evictAll(); now = s }
     }
@@ -36,13 +38,13 @@ object Lang {
     fun tr(s: String): String {
         if (now == Show.EN || s.isEmpty() || s.none { it in 'a'..'z' || it in 'A'..'Z' }) return s
         seen.get(s)?.let { return it }; val n = now.ordinal - 1
-        val t = whole[s]?.get(n) ?: (parts[s[0]].orEmpty() + parts['*'].orEmpty()).firstNotNullOfOrNull { (rx, to) -> rx.matchEntire(s)?.let { m -> var k = 0; Regex("\\{(\\d?)\\}").replace(to[n]) { x -> k++; tr(m.groupValues[x.groupValues[1].toIntOrNull() ?: k]) } } } ?: s
+        val t = whole[s]?.get(n) ?: (parts[s[0]].orEmpty() + parts['*'].orEmpty()).filter { "\n" !in s || "\n" in it.first.pattern }.firstNotNullOfOrNull { (rx, to) -> val t = to[n] ?: return@firstNotNullOfOrNull null; rx.matchEntire(s)?.let { m -> var k = 0; Regex("\\{(\\d?)\\}").replace(t) { x -> k++; tr(m.groupValues[x.groupValues[1].toIntOrNull() ?: k]) } } } ?: if ("\n" in s) s.split("\n").joinToString("\n") { tr(it) } else s
         seen.put(s, t); return t
     }
 }
 fun tr(s: String) = Lang.tr(s)
 
-private val places = mapOf(Show.EN to java.util.Locale.ENGLISH, Show.HI to java.util.Locale.forLanguageTag("hi-IN"), Show.GU to java.util.Locale.forLanguageTag("gu-IN"))
+private val places = mapOf(Show.EN to java.util.Locale.ENGLISH, Show.HI to java.util.Locale.forLanguageTag("hi-IN"), Show.MR to java.util.Locale.forLanguageTag("mr-IN"), Show.GU to java.util.Locale.forLanguageTag("gu-IN"))
 /** Dates on screen follow the display language. Slips and invoices stay in English, because buyers of any language open them. */
 fun dates(pattern: String): java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern(pattern, places.getValue(Lang.now))
 val dayFormat get() = dates("d MMM yyyy")

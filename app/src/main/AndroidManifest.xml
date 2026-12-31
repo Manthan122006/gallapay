@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Gaddi makes no network calls. ML Kit asks for these only to send usage statistics. -->
+    <!-- GallaPay makes no network calls. ML Kit asks for these only to send usage statistics. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,7 +12,6 @@
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
-        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" android:host="pay" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -22,7 +21,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
         android:icon="@mipmap/ic_launcher"
-        android:label="Gaddi"
+        android:label="GallaPay"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gaddi">
         <activity
@@ -34,7 +33,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter android:label="Gaddi">
+            <intent-filter android:label="GallaPay">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
@@ -43,19 +42,20 @@
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
-            <intent-filter android:label="Gaddi">
+            <intent-filter android:label="GallaPay">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/octet-stream" android:scheme="content" />
             </intent-filter>
-            <intent-filter android:label="Gaddi">
+            <intent-filter android:label="GallaPay">
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
-        <receiver android:name=".device.HisaabWidget" android:exported="true" android:label="Aaj ka hisaab">
+        <!-- Shows customer dues, which come after GallaPay, so it is off for now. -->
+        <receiver android:name=".device.HisaabWidget" android:enabled="false" android:exported="true" android:label="Aaj ka hisaab">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/hisaab_widget" />
         </receiver>

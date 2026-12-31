@@ -38,7 +38,7 @@ import com.axiom.gaddi.rules.Show
 import com.axiom.gaddi.rules.Tongue
 
 /** The language last spoken in, else the display language. */
-fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Tongue.entries.firstOrNull { it.name == v } } ?: when (Lang.now) { Show.GU -> Tongue.GU; else -> Tongue.HI }
+fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Tongue.entries.firstOrNull { it.name == v } } ?: when (Lang.now) { Show.GU -> Tongue.GU; Show.MR -> Tongue.MR; else -> Tongue.HI }
 
 /**
  * Every place that takes speech uses this: tap, speak, see the words arrive, correct them. [onWords] gets the words as they
@@ -61,7 +61,7 @@ fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Ton
         AnimatedContent(when { voice.listening && voice.partial.isNotBlank() -> "Tap the square when you finish"; voice.listening -> "Listening…"; else -> "Tap and speak" }, transitionSpec = { fadeIn(tween(160)).togetherWith(fadeOut(tween(90))) }, label = "state") { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge) }
         if (!voice.listening && showExample) Soft(example, Modifier.padding(horizontal = 12.dp), color = Ink.Mist)
         voice.notice?.let { Soft(it, color = Ink.Thread) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) { Tongue.entries.forEach { t -> val on = t == lang; Box(Modifier.tap { if (!voice.listening) { lang = t; Mode.choose(c, "voice", t.name) } }.clip(RoundedCornerShape(12.dp)).background(if (on) Color.White.copy(alpha = .16f) else Color.Transparent).heightIn(min = 48.dp).padding(horizontal = 12.dp).semantics { selected = on }, Alignment.Center) { Text(t.label, color = if (on) Ink.Thread else Color.White, style = MaterialTheme.typography.labelMedium) } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) { Tongue.entries.filter { it != Tongue.GU }.forEach { t -> val on = t == lang; Box(Modifier.tap { if (!voice.listening) { lang = t; Mode.choose(c, "voice", t.name) } }.clip(RoundedCornerShape(12.dp)).background(if (on) Color.White.copy(alpha = .16f) else Color.Transparent).heightIn(min = 48.dp).padding(horizontal = 12.dp).semantics { selected = on }, Alignment.Center) { Text(t.label, color = if (on) Ink.Thread else Color.White, style = MaterialTheme.typography.labelMedium) } } }
         voice.problem?.let { Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .10f), RoundedCornerShape(16.dp)).padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_warning, null, Ink.Thread, 20); Soft(it, color = Color.White) }
             if (voice.stuck && canWindow && voice.available) Second("Use the phone's voice window", color = Ink.Thread, icon = R.drawable.ic_mic) { openWindow() }
@@ -77,7 +77,7 @@ fun spoken(c: android.content.Context) = Mode.choice(c, "voice")?.let { v -> Ton
 }
 
 /**
- * The sentence with the words Gaddi used lit up in gold, one after another in the order they were spoken. It shows what was
+ * The sentence with the words GallaPay used lit up in gold, one after another in the order they were spoken. It shows what was
  * understood and what was passed over, so a wrong reading is easy to spot.
  */
 @Composable fun HeardWords(text: String, used: List<String>, onEdit: () -> Unit) {

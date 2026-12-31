@@ -38,7 +38,7 @@ object Gate {
 
     /** Returns only after the owner has confirmed; otherwise throws with words for the screen. */
     suspend fun owner(a: MainActivity, title: String, sub: String) {
-        check(Mode.account(a)?.staff != true) { "Only the owner can do this." }
+        check(!a.staff) { "Only the owner can do this." }
         if (fingerOk(a)) when (finger(a, title, sub)) { true -> return; false -> error(NO); null -> Unit }
         val q = Ask(title, sub); ask?.answer?.complete(false); ask = q
         try { check(q.answer.await()) { NO } } finally { if (ask === q) ask = null }
@@ -46,8 +46,8 @@ object Gate {
     suspend fun check(c: Context, pin: String): SignIn = Mode.account(c)?.let { Accounts.on(c).check(it.id, pin) } ?: if (pin == DEMO_PIN) SignIn.Ok else SignIn.Wrong(99)
 
     /** True when matched, false when refused, null when the person would rather use the PIN. */
-    suspend fun finger(a: MainActivity, title: String, sub: String): Boolean? = prompt(a) { setNegativeButtonText("Use Gaddi PIN").setTitle(title).setSubtitle(sub).setAllowedAuthenticators(BIOMETRIC_WEAK) }
-    /** The phone's own lock, used only to recover a forgotten Gaddi PIN. */
+    suspend fun finger(a: MainActivity, title: String, sub: String): Boolean? = prompt(a) { setNegativeButtonText("Use GallaPay PIN").setTitle(title).setSubtitle(sub).setAllowedAuthenticators(BIOMETRIC_WEAK) }
+    /** The phone's own lock, used only to recover a forgotten GallaPay PIN. */
     suspend fun phoneLock(a: MainActivity, title: String, sub: String): Boolean = prompt(a) { setTitle(title).setSubtitle(sub).setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) } == true
 
     private suspend fun prompt(a: MainActivity, build: BiometricPrompt.PromptInfo.Builder.() -> BiometricPrompt.PromptInfo.Builder): Boolean? = suspendCancellableCoroutine { k ->

@@ -1,0 +1,9 @@
+node_modules/
+render/
+.hyperframes/
+raw/
+__pycache__/
+*.wav
+*.mp4
+*.mp3
+.DS_Store

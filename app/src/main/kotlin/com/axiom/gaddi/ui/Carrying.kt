@@ -44,7 +44,7 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
     val keep = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { u -> if (u != null) vm.act { withContext(Dispatchers.IO) { (c.contentResolver.openOutputStream(u, "wt") ?: error("The file could not be saved on this phone.")).use { o -> f.inputStream().use { it.copyTo(o) } } }; android.widget.Toast.makeText(c, tr("Saved in the folder"), android.widget.Toast.LENGTH_LONG).show(); done() } }
     Main(send, icon = R.drawable.ic_share, enabled = !vm.busy) { Slip.send(c, f, type, tr(title)); done() }; Second("Save it in a folder", icon = R.drawable.ic_backup, enabled = !vm.busy) { keep.launch(f.name) } }
 
-/** One locked file holds the whole khata with its photos. The owner keeps it wherever they like; Gaddi has no internet to do it alone. */
+/** One locked file holds the whole khata with its photos. The owner keeps it wherever they like; GallaPay has no internet to do it alone. */
 @Composable fun BackupScreen(back: () -> Unit) {
     val vm: CarryVm = hiltViewModel(); val a = LocalActivity.current; val me = Mode.account(a); if (me?.staff == true) return Nope("Backup", back)
     var saved by remember { mutableStateOf(Mode.choice(a, "backup_key") != null) }; var one by remember { mutableStateOf("") }; var two by remember { mutableStateOf("") }; var change by remember { mutableStateOf(false) }; var made by remember { mutableStateOf<File?>(null) }; var line by remember { mutableStateOf(backupLine(a)) }
@@ -52,13 +52,13 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
     Page("Backup", back, color = Ink.Navy, hero = { Text(line, color = androidx.compose.ui.graphics.Color.White, style = AmountStyle); Soft("If this phone is lost or broken, a backup brings your whole khata to a new one.", color = Ink.Mist) }) {
         if (me == null) { Panel { Text("The demo khata has nothing to back up.", style = MaterialTheme.typography.titleMedium); Soft("In your own khata, one tap makes a locked file. You keep it in Drive, WhatsApp or on a computer.") }; return@Page }
         if (!saved || change) { Heading(if (change) "New backup password" else "Choose a backup password"); Panel(edge = Ink.Hold) { Text("Write it down somewhere safe. Nobody can open a backup without it, not even us.", style = MaterialTheme.typography.titleSmall) }
-            Entry("Backup password", one, { one = it.take(60) }, hint = "At least 8 letters or numbers. Not your Gaddi PIN or UPI PIN.", error = one.length >= 8 && Locked.weak(one) != null); Entry("The same password again", two, { two = it.take(60) }, error = two.isNotEmpty() && two.length >= one.length && two != one); Problem(vm.problem)
+            Entry("Backup password", one, { one = it.take(60) }, hint = "At least 8 letters or numbers. Not your GallaPay PIN or UPI PIN.", error = one.length >= 8 && Locked.weak(one) != null); Entry("The same password again", two, { two = it.take(60) }, error = two.isNotEmpty() && two.length >= one.length && two != one); Problem(vm.problem)
             Main("Save password", icon = R.drawable.ic_lock, enabled = one.isNotEmpty() && one == two && !vm.busy) { vm.act { Locked.weak(one)?.let { error(it) }; Gate.owner(a, tr("Set the backup password"), me.shown); Mode.choose(a, "backup_key", Vault.seal(one.trim().toByteArray())); saved = true; change = false; one = ""; two = "" } }
             if (change) Second("Keep the old one") { change = false } }
         else { Problem(vm.problem)
             Main(if (vm.busy) "Making the backup…" else "Back up now", icon = R.drawable.ic_backup, enabled = !vm.busy) { vm.act { made = vm.carry.backup(String(Vault.open(Mode.choice(a, "backup_key")!!))) } }
             Soft("The file has every deal, khata line, bill and photo, locked with your password.")
-            Panel { Text("To bring it back", style = MaterialTheme.typography.titleSmall); Soft("Install Gaddi on the new phone. On the first screen tap “I have a Gaddi file”, choose the backup and type this password. Your number and PIN stay the same.") }
+            Panel { Text("To bring it back", style = MaterialTheme.typography.titleSmall); Soft("Install GallaPay on the new phone. On the first screen tap “I have a GallaPay file”, choose the backup and type this password. Your number and PIN stay the same.") }
             TextButton({ vm.problem = null; change = true }) { Text("Change the backup password") }; Soft("Older backups keep opening with the older password.") }
     }
     made?.let { f -> Sheet("Backup is ready", { made = null }) { Fact("File", f.name); Fact("Size", "${(f.length() + 1_048_575) / 1_048_576} MB", true); Soft("Keep it somewhere other than this phone."); Problem(vm.problem)
@@ -76,11 +76,11 @@ fun backupDue(a: android.content.Context) = Mode.account(a)?.staff == false && (
     Page("Computer and Excel", back) { Problem(vm.problem)
         Heading("Khata in Excel"); Chips(spans, span, { it.first }) { span = it }
         Soft("Balances, deals, khata entries and invoices, each on its own sheet. The file is not locked, so send it only to someone you trust.")
-        Main("Make the Excel file", icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { val f = excel("Gaddi ${span.first} $t", vm.books.tables(span.second.first, span.second.second)); vm.repo.log("Khata taken out to Excel: ${span.first.lowercase()}"); ready = f } }
-        Heading("Bring your old parties in"); Soft("Take the list of parties and balances from your computer, in Excel or CSV. Gaddi adds each one with their opening balance. Nobody already in your khata is changed.")
+        Main("Make the Excel file", icon = R.drawable.ic_description, enabled = !vm.busy) { vm.act { val f = excel("GallaPay ${span.first} $t", vm.books.tables(span.second.first, span.second.second)); vm.repo.log("Khata taken out to Excel: ${span.first.lowercase()}"); ready = f } }
+        Heading("Bring your old parties in"); Soft("Take the list of parties and balances from your computer, in Excel or CSV. GallaPay adds each one with their opening balance. Nobody already in your khata is changed.")
         told?.let { Panel(edge = Ink.Pay) { Text(it, style = MaterialTheme.typography.titleMedium) } }
         Second("Choose the file", icon = R.drawable.ic_group, enabled = !vm.busy) { pick.launch(arrayOf(EXCEL, "text/csv", "text/comma-separated-values", "application/vnd.ms-excel", "text/plain", ANY)) }
-        TextButton({ vm.act { ready = excel("Gaddi parties", listOf(Table("Parties", listOf("Name", "Type", "Phone", "Balance", "GSTIN", "Address"), listOf(listOf("Example Kirana", "Buyer", "9800000000", "12500 Dr", "", "Vashi"), listOf("Example Supplier", "Supplier", "", "8000 Cr", "", ""))))) } }, enabled = !vm.busy) { Text("Give me an empty list to fill in") }
+        TextButton({ vm.act { ready = excel("GallaPay parties", listOf(Table("Parties", listOf("Name", "Type", "Phone", "Balance", "GSTIN", "Address"), listOf(listOf("Example Kirana", "Buyer", "9800000000", "12500 Dr", "", "Vashi"), listOf("Example Supplier", "Supplier", "", "8000 Cr", "", ""))))) } }, enabled = !vm.busy) { Text("Give me an empty list to fill in") }
         Heading("Printing"); Soft("Open any deal slip, invoice or statement and tap the printer. It goes to any printer your phone can reach, by Wi-Fi or cable.")
     }
     ready?.let { f -> Sheet("The Excel file is ready", { ready = null }) { Fact("File", f.name); Problem(vm.problem); TakeOut(f, EXCEL, "Send the Excel file", "Send the Excel file", vm) } }
@@ -113,9 +113,9 @@ fun unseen(a: android.content.Context, log: List<AuditEntry>): List<AuditEntry> 
         val k = code; val f = file; val g = got
         if (g != null) { Came(g, m.name); Main("Done", onClick = close) }
         else if (k != null && f != null) { Text("1. Send this file to ${m.name}", style = MaterialTheme.typography.titleMedium); TakeOut(f, ANY, "Send the file", "Send the file", vm)
-            Text("2. Call them and read out this code", style = MaterialTheme.typography.titleMedium); Box(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(16.dp)).padding(18.dp), Alignment.Center) { androidx.compose.material3.Text(k, color = Ink.Thread, style = AmountStyle) }; Soft("Do not write the code in the same chat as the file. Gaddi will not show it again.")
-            Text("3. On their phone", style = MaterialTheme.typography.titleMedium); Soft("Install Gaddi, tap “I have a Gaddi file”, choose this file and type the code. They sign in with the PIN you gave them.") }
-        else if (now.link.isEmpty()) { Text("They can write on this phone with their own PIN. They can also have Gaddi on their own phone.", style = MaterialTheme.typography.bodyMedium); Soft("Both phones work without internet. They send you what they wrote as a locked file on WhatsApp, and you add it here. They can never approve a payment."); Main(if (vm.busy) "Making the file…" else "Set up their own phone", icon = R.drawable.ic_call, enabled = !vm.busy) { setUp() } }
+            Text("2. Call them and read out this code", style = MaterialTheme.typography.titleMedium); Box(Modifier.fillMaxWidth().background(Ink.Navy, RoundedCornerShape(16.dp)).padding(18.dp), Alignment.Center) { androidx.compose.material3.Text(k, color = Ink.Thread, style = AmountStyle) }; Soft("Do not write the code in the same chat as the file. GallaPay will not show it again.")
+            Text("3. On their phone", style = MaterialTheme.typography.titleMedium); Soft("Install GallaPay, tap “I have a GallaPay file”, choose this file and type the code. They sign in with the PIN you gave them.") }
+        else if (now.link.isEmpty()) { Text("They can write on this phone with their own PIN. They can also have GallaPay on their own phone.", style = MaterialTheme.typography.bodyMedium); Soft("Both phones work without internet. They send you what they wrote as a locked file on WhatsApp, and you add it here. They can never approve a payment."); Main(if (vm.busy) "Making the file…" else "Set up their own phone", icon = R.drawable.ic_call, enabled = !vm.busy) { setUp() } }
         else { Soft("Their phone is linked. Numbers made there carry ${now.tag}."); Main("Add entries they sent", icon = R.drawable.ic_inbox, enabled = !vm.busy) { pick.launch(arrayOf("*/*")) }
             Second(if (vm.busy) "Working…" else "Send them a fresh copy", icon = R.drawable.ic_share, enabled = !vm.busy) { vm.act { Slip.send(a, vm.carry.forMunim(Accounts.on(a).all.first { it.id == m.id }, now.link), ANY, tr("Send the file")) } }; Soft("A fresh copy shows them your newest balances. Add their entries first.")
             TextButton({ setUp() }, enabled = !vm.busy) { Text("New phone? Set it up again") } }
@@ -131,11 +131,11 @@ private suspend fun takeFrom(vm: CarryVm, a: MainActivity, u: Uri): Arrived { va
         Main("Send my entries to the owner", icon = R.drawable.ic_share, enabled = n > 0 && !vm.busy) { vm.act { Slip.send(a, vm.carry.entries(), ANY, tr("Send to the owner")) } }; Second("Open the owner's fresh copy", icon = R.drawable.ic_inbox, enabled = !vm.busy) { pick.launch(arrayOf("*/*")) } } }
 private suspend fun renew(vm: CarryVm, a: MainActivity, u: Uri) { val p = try { Carry.open(a, a.contentResolver.openInputStream(u) ?: error("That file could not be opened. Try sharing it again."), Mode.account(a)!!.link) } catch (_: Locked.WrongPassword) { error("This file is for another phone.") }; vm.carry.renew(p); a.reload() }
 
-/** A Gaddi file opened from WhatsApp or Files while a khata is open. */
+/** A GallaPay file opened from WhatsApp or Files while a khata is open. */
 @Composable fun ParcelScreen(back: () -> Unit) { val vm: CarryVm = hiltViewModel(); val a = LocalActivity.current; var got by remember { mutableStateOf<Arrived?>(null) }
     LaunchedEffect(Unit) { val u = a.parcel; a.parcel = null; if (u != null) vm.act { if (Mode.account(a) == null) error("Leave the demo first, then open the file again."); if (Mode.account(a)!!.away) renew(vm, a, u) else got = takeFrom(vm, a, u) } }
-    Page("Gaddi file", back) { if (vm.busy) Loading(); Problem(vm.problem); got?.let { Came(it, "the munim"); Main("Done", onClick = back) }
-        if (vm.problem != null) Soft("To bring back a backup, log out first. Then tap “I have a Gaddi file” on the first screen.") } }
+    Page("GallaPay file", back) { if (vm.busy) Loading(); Problem(vm.problem); got?.let { Came(it, "the munim"); Main("Done", onClick = back) }
+        if (vm.problem != null) Soft("To bring back a backup, log out first. Then tap “I have a GallaPay file” on the first screen.") } }
 
 /** From the sign-in screen: a backup coming back, or a munim's first day on their own phone. No khata is open here, so it can be put in place safely. */
 @Composable fun ColumnScope.Bring(vm: EntranceVm, a: MainActivity, book: Accounts) {
