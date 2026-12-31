@@ -8,7 +8,7 @@ Team AXIOM, Incursion 2027, RP-1 Autonomous Supplier Payment Assistant.
 |---|---|
 | ▶️ **Try it live in your browser** | [Open GallaPay on Appetize](https://appetize.io/app/b_rx3xwam46w5sr6iq4spjkxzbcy) (no install, tap **Tap to Start**) |
 | 📱 **Download the APK** | [Latest release](https://github.com/Manthan122006/gallapay/releases/latest) |
-| 🎥 **Demo video** | [Watch on Google Drive](https://drive.google.com/file/d/1uXd4ZMxWXlL5I6M4aHH984idzANYT05g/view?usp=share_link) |
+| 🎥 **Demo video** | [Watch on Google Drive](https://drive.google.com/file/d/1Q1YEK4QohL-s1SJjVErqCojX3LIFOMnz/view?usp=sharing) |
 | 📋 **What is proven** | [docs/STATUS.md](docs/STATUS.md) |
 
 > Every payment in this app is **simulated**. No money moves and no bank is connected. The app has no internet permission.
